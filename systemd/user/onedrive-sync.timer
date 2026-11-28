@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly OneDrive sync (switched in the settings app's Sync panel)
+
+[Timer]
+# Off until switched on in the settings app (sync-toggle.sh enable onedrive).
+# Persistent=true runs a missed sync after the laptop wakes or boots.
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

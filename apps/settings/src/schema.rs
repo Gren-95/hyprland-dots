@@ -1612,7 +1612,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::REFRESH_CW,
         group: Group::System,
         page: Page::Sync,
-        keywords: "sync immich photos upload jellyfin music download server folder schedule",
+        keywords: "sync immich photos upload jellyfin music download server folder schedule onedrive microsoft cloud files",
         sections: &[
             Section {
                 title: "Immich",
@@ -1642,6 +1642,16 @@ pub const PANELS: &[Panel] = &[
                         "Music",
                     ),
                 ],
+            },
+            Section {
+                title: "OneDrive",
+                settings: &[folder(
+                    "onedrive-folder",
+                    "Folder",
+                    "The whole OneDrive is kept here; Sync now syncs both ways, deletions included",
+                    "~/OneDrive",
+                    "OneDrive",
+                )],
             },
         ],
     },

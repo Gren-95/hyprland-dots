@@ -41,6 +41,7 @@ DEPS_OPTIONAL=(
     fprintd-list         # fprintd: fingerprints (settings Users panel, hyprlock unlock)
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light
     boltctl              # bolt: Thunderbolt devices (settings Privacy, thunderbolt.sh)
+    onedrive             # scripts/onedrive-sync.sh (manual OneDrive sync, Sync panel)
 )
 
 DEPS_DNF=(

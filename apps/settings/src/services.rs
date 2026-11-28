@@ -37,8 +37,11 @@ struct Switchable {
     label: &'static str,
     detail: &'static str,
     toggle: &'static [&'static str],
-    /// The script that runs it once now (Sync now), for scheduled ones.
-    run_now: Option<&'static str>,
+    /// The script, and its arguments, that run it once now (Sync now), for
+    /// scheduled ones.
+    run_now: Option<&'static [&'static str]>,
+    /// The folder it syncs: (setting, default), for the open-folder button.
+    folder: Option<(&'static str, &'static str)>,
 }
 
 const SCHEDULED: &[Switchable] = &[
@@ -47,14 +50,25 @@ const SCHEDULED: &[Switchable] = &[
         label: "Immich sync",
         detail: "Photos, every hour",
         toggle: &["sync-toggle.sh", "toggle", "immich"],
-        run_now: Some("immich-sync.sh"),
+        run_now: Some(&["immich-sync.sh"]),
+        folder: Some(("immich-folder", "~/Pictures")),
     },
     Switchable {
         key: "jellyfin",
         label: "Jellyfin sync",
         detail: "Music, every day",
         toggle: &["sync-toggle.sh", "toggle", "jellyfin"],
-        run_now: Some("jellyfin-music-sync.sh"),
+        run_now: Some(&["jellyfin-music-sync.sh"]),
+        folder: Some(("jellyfin-folder", "~/Music")),
+    },
+    // The login, the last result and Stop are in the OneDrive section below.
+    Switchable {
+        key: "onedrive",
+        label: "OneDrive sync",
+        detail: "Files, every hour; off syncs only by hand",
+        toggle: &["sync-toggle.sh", "toggle", "onedrive"],
+        run_now: Some(&["onedrive-sync.sh", "run"]),
+        folder: Some(("onedrive-folder", "~/OneDrive")),
     },
 ];
 
@@ -65,6 +79,7 @@ const ON_DEMAND: &[Switchable] = &[
         detail: "The WinApps container",
         toggle: &["winvm-toggle.sh", "toggle"],
         run_now: None,
+        folder: None,
     },
     Switchable {
         key: "games-browser",
@@ -72,6 +87,7 @@ const ON_DEMAND: &[Switchable] = &[
         detail: "Web page of the games library on port 8080",
         toggle: &["games-browser-toggle.sh", "toggle"],
         run_now: None,
+        folder: None,
     },
 ];
 
@@ -130,14 +146,45 @@ fn probe() -> Status {
     st
 }
 
-fn start(name: &'static str) -> Result<(), String> {
+/// Start a script (and its arguments) detached, so it runs on when the window closes.
+fn start(list: &'static [&'static str]) -> Result<(), String> {
+    let Some((name, rest)) = list.split_first() else {
+        return Ok(());
+    };
     std::process::Command::new("setsid")
         .args(["-f", "bash", &script(name)])
+        .args(rest)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .status()
         .map_err(|e| e.to_string())
         .and_then(|s| s.success().then_some(()).ok_or_else(|| format!("{name} did not start")))
+}
+
+/// A folder setting as a path: `~` and paths relative to the home folder
+/// resolved, the default when unset.
+pub fn folder_path(value: Option<&str>, default: &str) -> std::path::PathBuf {
+    let value = value.map(str::trim).filter(|v| !v.is_empty()).unwrap_or(default);
+    let home = crate::store::home();
+    match value.strip_prefix('~') {
+        Some(rest) => home.join(rest.trim_start_matches('/')),
+        None if value.starts_with('/') => std::path::PathBuf::from(value),
+        None => home.join(value),
+    }
+}
+
+/// Open a sync's folder in the file manager.
+fn open_folder(file: &'static str, default: &'static str) -> Result<(), String> {
+    let store = crate::store::Store::new(crate::store::Store::default_dir());
+    let value = match store.read(file, crate::store::Kind::Text) {
+        Some(crate::store::Value::Text(t)) => Some(t),
+        _ => None,
+    };
+    let path = folder_path(value.as_deref(), default);
+    if !path.is_dir() {
+        return Err(format!("{} does not exist yet", path.display()));
+    }
+    system::run_blocking("xdg-open", &[path.to_string_lossy().into_owned()], None).map(|_| ())
 }
 
 #[derive(Default)]
@@ -156,7 +203,9 @@ pub enum Msg {
     Start(usize),
     Toggle(&'static str),
     /// Run a scheduled sync once now, detached.
-    RunNow(&'static str),
+    RunNow(&'static [&'static str]),
+    /// Open a sync's folder: (setting, default).
+    OpenFolder(&'static str, &'static str),
     OpenGamesBrowser,
     Done(Result<(), String>),
 }
@@ -172,8 +221,8 @@ impl State {
             Msg::Start(i) => {
                 let daemon = &DAEMONS[i];
                 self.busy = Some(daemon.key);
-                let name = daemon.script;
-                return Task::perform(system::spawn(move || start(name)), |r| {
+                let list = std::slice::from_ref(&daemon.script);
+                return Task::perform(system::spawn(move || start(list)), |r| {
                     Msg::Done(r.unwrap_or_else(|| Err("starting stopped unexpectedly".into())))
                 });
             }
@@ -186,10 +235,15 @@ impl State {
                 list.extend(s.toggle[1..].iter().map(|a| a.to_string()));
                 return Task::perform(system::run("bash", list, None), |r| Msg::Done(r.map(|_| ())));
             }
-            Msg::RunNow(name) => {
+            Msg::RunNow(list) => {
                 self.note = Some("Syncing in the background; a notification tells how it went".into());
-                return Task::perform(system::spawn(move || start(name)), |r| {
+                return Task::perform(system::spawn(move || start(list)), |r| {
                     Msg::Done(r.unwrap_or_else(|| Err("starting stopped unexpectedly".into())))
+                });
+            }
+            Msg::OpenFolder(file, default) => {
+                return Task::perform(system::spawn(move || open_folder(file, default)), |r| {
+                    Msg::Done(r.unwrap_or_else(|| Err("stopped unexpectedly".into())))
                 });
             }
             Msg::OpenGamesBrowser => {
@@ -246,6 +300,10 @@ impl State {
         };
         let mut rows = Vec::new();
         for s in list {
+            // The OneDrive row needs its client.
+            if s.key == "onedrive" && !crate::hardware::now().onedrive {
+                continue;
+            }
             let on = st.up(s.key);
             let busy = self.busy == Some(s.key);
             let mut detail = s.detail.to_string();
@@ -257,11 +315,19 @@ impl State {
             }
             let key = s.key;
             let mut controls = Vec::new();
-            if let Some(script) = s.run_now {
+            if let Some((file, default)) = s.folder {
+                controls.push(ui::icon_action(
+                    ico::FOLDER_OPEN,
+                    "Open the folder",
+                    Some(Msg::OpenFolder(file, default)),
+                    Action::Normal,
+                ));
+            }
+            if let Some(list) = s.run_now {
                 controls.push(ui::icon_action(
                     ico::REFRESH_CW,
                     "Sync now",
-                    Some(Msg::RunNow(script)),
+                    Some(Msg::RunNow(list)),
                     Action::Normal,
                 ));
             }
@@ -298,6 +364,7 @@ fn service_glyph(key: &str) -> ui::Icon {
     match key {
         "immich" => ico::IMAGES,
         "jellyfin" => ico::AUDIO_LINES,
+        "onedrive" => ico::CLOUD,
         "winvm" => ico::APP_WINDOW,
         _ => ico::GAMEPAD_2,
     }
@@ -313,6 +380,19 @@ fn next_run(secs: u64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resolves_folder_settings() {
+        let home = crate::store::home();
+        assert_eq!(folder_path(Some("~/OneDrive"), "~/x"), home.join("OneDrive"));
+        assert_eq!(folder_path(Some("Music"), "~/x"), home.join("Music"));
+        assert_eq!(
+            folder_path(Some("/mnt/DATA/Photos"), "~/x"),
+            std::path::PathBuf::from("/mnt/DATA/Photos")
+        );
+        assert_eq!(folder_path(Some("  "), "~/Pictures"), home.join("Pictures"));
+        assert_eq!(folder_path(None, "~/Pictures"), home.join("Pictures"));
+    }
 
     #[test]
     fn reads_the_probe() {

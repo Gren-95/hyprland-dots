@@ -104,6 +104,7 @@ const ICONS: &[(&str, Icon)] = &[
     ("immich-folder", ico::IMAGES),
     ("jellyfin-url", ico::SERVER),
     ("jellyfin-folder", ico::LIST_MUSIC),
+    ("onedrive-folder", ico::FOLDER_SYNC),
     // Power & lock
     ("power-on-ac", ico::PLUG),
     ("power-on-battery", ico::BATTERY_MEDIUM),

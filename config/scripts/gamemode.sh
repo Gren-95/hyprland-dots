@@ -17,7 +17,7 @@
 #   gamemode-performance  the performance power profile
 #   gamemode-hugepages    transparent huge pages for every program ("always");
 #                         needs system/tmpfiles.d/90-dots-thp.conf (dots.sh setup)
-#   gamemode-syncs        pause the Immich and Jellyfin syncs
+#   gamemode-syncs        pause the Immich, Jellyfin and OneDrive syncs, end a running OneDrive sync
 #   gamemode-night        pause night light
 #   gamemode-docker       pause running Docker containers
 #   gamemode-awake        keep the screen from dimming and locking
@@ -76,12 +76,14 @@ pause_background() {
 
     status=""
     does syncs && status=$(bash "$SYNC_TOGGLE" status all 2>/dev/null || true)
-    for kind in immich jellyfin; do
+    for kind in immich jellyfin onedrive; do
         if [[ "$status" == *"$kind=1"* ]]; then
             bash "$SYNC_TOGGLE" disable "$kind" >/dev/null 2>&1 || true
             echo "sync_$kind=1" >>"$PAUSED_FILE"
         fi
     done
+    # OneDrive syncs only by hand: a running one ends, nothing to resume.
+    does syncs && bash "$SCRIPTS_DIR/onedrive-sync.sh" stop >/dev/null 2>&1
 
     if does night && [[ "$(bash "$NIGHT" status 2>/dev/null)" == on ]]; then
         bash "$NIGHT" off >/dev/null 2>&1 || true
@@ -113,7 +115,7 @@ resume_background() {
         kill "$holder_pid" 2>/dev/null || true
     fi
 
-    for kind in immich jellyfin; do
+    for kind in immich jellyfin onedrive; do
         if [[ "$(paused_value "sync_$kind")" == 1 ]]; then
             bash "$SYNC_TOGGLE" enable "$kind" >/dev/null 2>&1 || true
         fi

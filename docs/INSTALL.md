@@ -33,7 +33,8 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - Optional, per feature: `zoxide` (directory jumping), `wayvnc` (remote access, `Super+Ctrl+R`), `btop`
   (TUI system monitor), `hyprsunset` (night light), `tailscale`, `docker` (Windows VM, games browser),
   `evtest` (hold-Super detection for the overview and wallpaper deck), `cronie` (Immich schedule),
-  `expect` (`ledvance.sh`), `unzip`, the Immich CLI, and Disktree (below)
+  `expect` (`ledvance.sh`), `unzip`, `onedrive` (the manual OneDrive sync), the Immich CLI, and
+  Disktree (below)
 - Optional, per hardware (setup does not install them; the settings app shows each feature only
   with the hardware): `fprintd` (fingerprints in the Users panel, unlocking the lock screen),
   `iio-sensor-proxy` (automatic screen brightness and keyboard light from a light sensor), `bolt`
