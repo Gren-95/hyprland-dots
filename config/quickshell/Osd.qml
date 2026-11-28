@@ -146,7 +146,8 @@ Scope {
             const seeded = root.kbLast !== -1;
             const changed = kb !== root.kbLast;
             root.kbLast = kb;
-            if (seeded && changed && root._ready) root.showKbBacklight(kb);
+            // Automatic keyboard light changes are not shown.
+            if (seeded && changed && root._ready && !autoKbdBacklight.writing) root.showKbBacklight(kb);
         }
     }
 
