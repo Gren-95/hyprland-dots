@@ -132,7 +132,8 @@ Scope {
             const seeded = root.blLast !== -1;
             const changed = bl !== root.blLast;
             root.blLast = bl;
-            if (seeded && changed && root._ready) root.showBrightness(bl);
+            // Automatic brightness steps are not shown.
+            if (seeded && changed && root._ready && !autoBrightness.writing) root.showBrightness(bl);
         }
     }
     FileView {

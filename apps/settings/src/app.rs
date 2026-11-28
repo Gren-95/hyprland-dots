@@ -1267,8 +1267,9 @@ impl App {
                 .find(|(f, _)| *f == s.file)
                 .map(|(_, w)| *w);
             // A search result still shows its row.
-            switch.is_none_or(|w| matches!(self.values.get(w), Some(Value::Bool(true))))
-                || self.highlight.is_some_and(|(file, _)| file == s.file)
+            let on = switch.is_none_or(|w| matches!(self.values.get(w), Some(Value::Bool(true))))
+                || self.highlight.is_some_and(|(file, _)| file == s.file);
+            on && crate::schema::has_hardware(s.file)
         };
         let rows = section.settings.iter().filter(shown).map(|s| {
             let highlighted = self.highlight.is_some_and(|(file, _)| file == s.file);
@@ -1282,7 +1283,12 @@ impl App {
                 self.open_list,
             )
         });
-        ui::section(body, section.title, rows.chain(extra).collect())
+        let rows: Vec<_> = rows.chain(extra).collect();
+        // A section whose hardware is missing is left out, header and all.
+        if rows.is_empty() {
+            return body;
+        }
+        ui::section(body, section.title, rows)
     }
 }
 

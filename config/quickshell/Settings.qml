@@ -64,6 +64,7 @@ Scope {
     property bool osdMic: true
     property bool osdBrightness: true
     property bool osdKbBacklight: true
+    property bool autoBrightness: false        // AutoBrightness.qml: follow the light sensor
     property int sysmonInterval: 1500          // ms between system-monitor refreshes
     property int calendarFetchInterval: 10     // minutes between ICS fetches
     property string wallpaperDir: Quickshell.env("HOME") + "/Pictures/wallpapers"
@@ -336,6 +337,7 @@ Scope {
         { name: "nightSchedule",        file: "night-schedule",         type: "bool" },
         { name: "nightFrom",            file: "night-from",             type: "string" },
         { name: "nightTo",              file: "night-to",               type: "string" },
+        { name: "autoBrightness",       file: "auto-brightness",        type: "bool" },
         { name: "eventToasts",          file: "event-toasts.json",      type: "json" },
         { name: "weatherLocation",      file: "weather-location",       type: "string" },
         { name: "weatherFahrenheit",    file: "weather-fahrenheit",     type: "bool" },
