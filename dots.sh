@@ -1186,6 +1186,29 @@ setup_user_units() {
     fi
 }
 
+# The IPU6 webcam on laptops with a Himax HM1092 IR sensor but no kernel
+# driver for it (system/dkms/ipu-bridge-noir/README.md): ipu-bridge rebuilt
+# without that sensor, through DKMS, so the RGB camera gets its device node.
+# Applies after a restart. Skipped on machines without that sensor, and once
+# the kernel has the hm1092 driver.
+setup_webcam_ir_fix() {
+    local src="$DOTS_DIR/system/dkms/ipu-bridge-noir" name=ipu-bridge-noir version
+    [[ -e /sys/bus/i2c/devices/i2c-HIMX1092:00 ]] || return 0
+    modinfo hm1092 >/dev/null 2>&1 && return 0
+    version=$(sed -n 's/^PACKAGE_VERSION="\(.*\)"/\1/p' "$src/dkms.conf")
+    log_info "Installing $name $version for the webcam (DKMS, needs sudo)..."
+    if sudo dnf install -y dkms "kernel-devel-$(uname -r)" &&
+        sudo install -d "/usr/src/$name-$version" &&
+        sudo install -m644 "$src/dkms.conf" "$src/Makefile" "$src/ipu-bridge.c" "/usr/src/$name-$version/" &&
+        sudo install -Dm644 "$src/$name.conf" "/etc/depmod.d/$name.conf" &&
+        { sudo dkms status "$name/$version" | grep -q installed || sudo dkms install "$name/$version"; } &&
+        sudo depmod -a; then
+        log_success "$name installed; the webcam works after a restart"
+    else
+        log_warning "Could not install $name: see system/dkms/$name/README.md"
+    fi
+}
+
 # Kernel settings the session needs (system/sysctl.d), installed to
 # /etc/sysctl.d and applied now.
 setup_sysctl() {
@@ -1212,6 +1235,7 @@ system_setup() {
         log_success "GTK theme configured"
     fi
 
+    setup_webcam_ir_fix
     setup_sysctl
 
     # Allow current user to manage Tailscale without sudo

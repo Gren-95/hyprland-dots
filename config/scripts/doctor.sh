@@ -138,11 +138,24 @@ check_lock_pam() {
     fi
 }
 
+# A Himax HM1092 IR sensor without its kernel driver blocks the IPU6 webcam
+# unless ipu-bridge-noir (system/dkms/ipu-bridge-noir) is the ipu-bridge in use.
+check_webcam_ir_fix() {
+    [[ -e /sys/bus/i2c/devices/i2c-HIMX1092:00 ]] || return 0
+    modinfo hm1092 >/dev/null 2>&1 && return 0
+    if [[ $(modinfo -n ipu_bridge 2>/dev/null) == */extra/* ]]; then
+        pass "webcam: ipu-bridge-noir in use (IR sensor left out)"
+    else
+        warn "webcam: the kernel's ipu-bridge waits for the IR sensor; run dots.sh setup (system/dkms/ipu-bridge-noir)"
+    fi
+}
+
 check_commands
 check_user_units
 check_scripts_executable
 check_symlinks
 check_lock_pam
+check_webcam_ir_fix
 
 echo
 echo "Summary: $pass_count passed, $fail_count failed, $warn_count warnings"
