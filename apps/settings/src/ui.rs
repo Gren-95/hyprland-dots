@@ -148,24 +148,60 @@ fn share(label: &str) -> Length {
 /// Height of every part of a joined group, so they line up.
 const GROUP_TEXT: f32 = 14.0;
 
-/// A segmented control: joined buttons, one per option, the selected one
-/// filled. Each item is (label, selected, message when pressed).
-pub fn segmented<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: Length) -> Element<'a, M> {
-    let count = items.len();
-    // Left and Right pick the option before or after the selected one.
-    let messages: Vec<Option<M>> = items.iter().map(|(_, _, m)| m.clone()).collect();
-    let steps = neighbours(&messages, items.iter().position(|(_, on, _)| *on));
-    let buttons = items.into_iter().enumerate().map(|(i, (label, selected, on_press))| {
-        let activate = on_press.clone();
-        let b = button(text(label).size(GROUP_TEXT).center().width(Length::Fill))
-            .on_press_maybe(on_press)
-            .padding([8, 10])
-            .width(share(label))
-            .style(style::segment(selected, style::Joint::of(i, count)));
-        focusable(b, activate).steps(steps.clone()).into()
-    });
-    // Overlap by one pixel so neighbours share a single border line.
-    Row::with_children(buttons).spacing(-1.0).width(width).into()
+/// Several on/off options as a dropdown with a checkbox each (UI.md):
+/// closed, a field naming what is on; open, the options under it. Each item
+/// is (label, on, message that flips it).
+pub fn check_select<'a, M: Clone + 'a>(
+    items: Vec<(&'a str, bool, Option<M>)>,
+    open: bool,
+    on_toggle: M,
+    width: Length,
+) -> Element<'a, M> {
+    let summary = on_summary(&items.iter().map(|(l, on, _)| (*l, *on)).collect::<Vec<_>>());
+    let chevron = if open {
+        lucide_iced::bytes::CHEVRON_UP
+    } else {
+        lucide_iced::bytes::CHEVRON_DOWN
+    };
+    let head = button(
+        row![
+            text(summary)
+                .size(GROUP_TEXT)
+                .wrapping(text::Wrapping::None)
+                .width(Length::Fill),
+            icon(chevron, 14.0)
+        ]
+        .spacing(8)
+        .align_y(Alignment::Center),
+    )
+    .on_press(on_toggle.clone())
+    .padding([6, 10])
+    .width(Length::Fill)
+    .style(style::field_button);
+    let mut list = column![focusable(head, Some(on_toggle))].spacing(4).width(width);
+    if open {
+        let rows = items.into_iter().map(|(label, on, message)| {
+            let flip = message.clone().map(|m| move |_: bool| m.clone());
+            let mark = iced::widget::checkbox(on).size(16).on_toggle_maybe(flip);
+            let b = button(
+                row![mark, text(label).size(GROUP_TEXT)]
+                    .spacing(10)
+                    .align_y(Alignment::Center),
+            )
+            .on_press_maybe(message.clone())
+            .padding([6, 10])
+            .width(Length::Fill)
+            .style(style::nav(false));
+            focusable(b, message).into()
+        });
+        list = list.push(
+            container(Column::with_children(rows).spacing(2))
+                .padding(4)
+                .width(Length::Fill)
+                .style(style::card),
+        );
+    }
+    list.into()
 }
 
 /// A multi-select button group: joined buttons that are each on or off;
@@ -236,12 +272,6 @@ pub fn collapsed_list<'a, M: Clone + 'a>(
     let count = entries.len();
     rows.extend(entries.into_iter().enumerate().map(|(i, e)| branch(e, i + 1 == count)));
     rows
-}
-
-/// Whether on/off options become a switch tree (UI.md): more than two.
-/// Two stay a joined button group.
-pub fn is_switch_tree(count: usize) -> bool {
-    count > 2
 }
 
 /// What a switch tree's summary row says: the options that are on, "None",
@@ -488,14 +518,9 @@ fn disabled<'a, M: Clone + 'a>(label: String, width: Length) -> Element<'a, M> {
         .into()
 }
 
-/// One choice out of several (UI.md): two options are a joined button
-/// group, three or more a dropdown.
+/// One choice out of two or more (UI.md): a dropdown.
 pub fn choice<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: Length) -> Element<'a, M> {
-    if items.len() == 2 {
-        segmented(items, width)
-    } else {
-        select(items, width)
-    }
+    select(items, width)
 }
 
 /// Width of every "More" dropdown, so rows line up.
@@ -597,12 +622,6 @@ mod tests {
         assert_eq!(neighbours(&all, None), Some(('a', 'b')));
         assert_eq!(neighbours(&[Some('a'), None], Some(0)), None);
         assert_eq!(neighbours::<char>(&[], None), None);
-    }
-
-    #[test]
-    fn more_than_two_options_are_a_switch_tree() {
-        assert!(!is_switch_tree(2));
-        assert!(is_switch_tree(3));
     }
 
     #[test]

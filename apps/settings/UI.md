@@ -53,11 +53,10 @@ dialog, or further down the page.
 - **One option per row.** A symbol and a short label on the left (the
   symbol from `icons.rs`, which a test keeps complete), the control on the
   right, on one line. The help text shows on hover over the label
-  (`ui::tip`), not under it: toggles, dropdowns, two-option groups
+  (`ui::tip`), not under it: toggles, dropdowns, checkbox dropdowns
   and sliders all sit beside their label. In a narrow panel the control
-  moves under the label (`Layout::stacked`); a multi-select group, a pill
-  list and a search picker are always under their label, as they need the
-  width.
+  moves under the label (`Layout::stacked`); a pill list and a search
+  picker are always under their label, as they need the width.
 - **Order inside a panel:** the main switch first (Wi-Fi, Bluetooth), then
   what is in use, then lists of other things, then advanced options.
 - Every panel has an `id` for `settings -p <id>` and `keywords` for search,
@@ -68,21 +67,21 @@ dialog, or further down the page.
 | What the option is | Control |
 |---|---|
 | On or off | Toggle (`Control::Toggle`) |
-| One of **two** options | Joined button group, the picked one filled (`ui::segmented`) |
-| One of **three or more** options | Dropdown (`pick_list`) |
-| **Two** on/off options that belong together | Multi-select button group, on ones filled and checked (`ui::multi_select`) |
-| **Three or more** on/off options | Switch tree: the row says what is on, with Details; open, each option hangs under it as its own row with a switch (`ui::switch_tree_head`, `ui::switch_rows`) |
+| One of **two or more** options | Dropdown (`ui::choice`, `ui::select`) |
+| **Two or more** on/off options | Checkbox dropdown: closed, it names what is on ("All", "None" or the list); open, a checkbox per option under it (`ui::check_select`) |
 | A number in a range | Slider with its value and unit beside it |
 | One out of a long list (fonts, keyboard layouts) | Search picker: a search field with up to eight matches under it, fonts drawn in themselves (`ui::search_picker`) |
 | Free text | Text field, applied on Enter |
 | A folder or picture | Text field joined to a folder (or picture) icon button that opens a chooser (`Control::Folder`, `ui::input_icon_group`, zenity) |
 | A link | Text field; links are shortened when they hold tokens |
 
-**On/off options never go in a plain dropdown**, which holds one pick: two
-are a button group, more a switch tree. Keep labels short (one or two
-words) and put the detail in the help text. The one exception is the
-modifier keys of a key combo (Super, Shift, Ctrl, Alt): they are pressed
-together like keys, so they stay a button group.
+**On/off options never go in a plain dropdown**, which holds one pick: they
+go in a checkbox dropdown. Keep labels short (one or two words) and put the
+detail in the help text. The one exception is the modifier keys of a key
+combo (Super, Shift, Ctrl, Alt): they are pressed together like keys, so
+they stay a button group (`ui::multi_select`). Pages that list options of
+one thing as rows (Tailscale's options, OCR languages) keep a switch tree
+(`ui::switch_tree_head`, `ui::switch_rows`).
 
 ## Buttons on a row
 
@@ -183,7 +182,7 @@ together like keys, so they stay a button group.
   open a panel with its first control focused. Alt+Up/Alt+Down change the
   panel from anywhere, also from a text field.
 - Left and Right step the focused control: give `focusable` its `steps`
-  (back, onward). The `ui` switch, button group and dropdown and the
+  (back, onward). The `ui` switch and dropdown and the
   schema sliders and dropdowns already do.
 - Every control is reachable with Tab: build buttons, switches and
   dropdowns with the `ui` helpers (`ui::action`, `ui::switch`,

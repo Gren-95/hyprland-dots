@@ -74,7 +74,7 @@ text fields), round to the first after the last, and Up goes back, with a
 ring around the one in focus; the panel scrolls to keep it in sight. Enter
 or Space presses it (a dropdown steps to its next choice, a switch flips);
 Left and Right step it: a switch off or on, the choice before or after in a
-dropdown or button group, a slider one step down or up. Shift+Tab or
+dropdown, a slider one step down or up. Shift+Tab or
 Alt+Left go back to the sidebar (Alt+Left first leaves a page inside a
 panel, such as Key binds), where Up and Down move between panels and Enter
 or Alt+Right open one with the focus on its first control. Alt+Down and

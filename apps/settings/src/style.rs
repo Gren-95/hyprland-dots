@@ -233,8 +233,8 @@ pub fn wallpaper_card(theme: &Theme, status: button::Status, chosen: bool) -> bu
     }
 }
 
-/// One option of a segmented control: the selected one filled with the
-/// accent, the others like a plain button.
+/// One button of a multi-select group: an on one filled with the accent,
+/// the others like a plain button.
 pub fn segment(selected: bool, joint: Joint) -> impl Fn(&Theme, button::Status) -> button::Style {
     action_at(if selected { Action::Primary } else { Action::Normal }, joint)
 }

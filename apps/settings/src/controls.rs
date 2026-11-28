@@ -79,15 +79,6 @@ fn check_items(
     }
 }
 
-/// The labels of a Flags or Toggles setting.
-fn option_labels(s: &Setting) -> Vec<&'static str> {
-    match s.control {
-        Control::Flags(flags) => flags.iter().map(|(_, l)| *l).collect(),
-        Control::Toggles(toggles) => toggles.iter().map(|t| t.label).collect(),
-        _ => Vec::new(),
-    }
-}
-
 pub fn setting_row<'a>(
     s: &'static Setting,
     values: &HashMap<&'static str, Value>,
@@ -113,23 +104,17 @@ pub fn setting_row<'a>(
     }
     let label = title;
     let control = control(s, values, draft, fonts, stacked, open);
-    let buttons = !ui::is_switch_tree(option_labels(s).len());
     let line: Element<'a, Message> = match s.control {
         // A toggle is small enough to stay beside its label.
         Control::Toggle => row![label, control].spacing(16).align_y(Alignment::Center).into(),
-        // A group of toggle buttons goes under its label (a switch tree's
-        // summary sits beside it); so does every control when the panel is
-        // narrow.
-        Control::Flags(_) | Control::Toggles(_) if buttons => column![label, control].spacing(8).into(),
         Control::Pills { .. } => column![label, control].spacing(8).into(),
         _ if stacked => column![label, control].spacing(10).into(),
-        _ => row![label, control].spacing(16).align_y(Alignment::Center).into(),
+        // An open checkbox dropdown grows down from beside its label.
+        _ => row![label, control].spacing(16).align_y(Alignment::Start).into(),
     };
-    // An open switch tree lists its options under the row, a switch each;
-    // an open font picker its search and matches.
-    let line: Element<'a, Message> = match (open == Some(s.file), check_items(s, values), &s.control) {
-        (true, Some(items), _) => column![line].extend(ui::switch_rows(items)).into(),
-        (true, None, Control::Font) => {
+    // An open font picker lists its search and matches under the row.
+    let line: Element<'a, Message> = match (open == Some(s.file), &s.control) {
+        (true, Control::Font) => {
             let current = match values.get(s.file) {
                 Some(Value::Text(t)) => t.clone(),
                 _ => String::new(),
@@ -161,20 +146,16 @@ fn control<'a>(
     open: OpenTree,
 ) -> Element<'a, Message> {
     let file = s.file;
-    // On/off options: two are toggle buttons, more a switch tree.
-    let options = |items: Vec<(&'static str, bool, Option<Message>)>| -> Element<'a, Message> {
-        if ui::is_switch_tree(items.len()) {
-            ui::switch_tree_head(&items, open == Some(file), Message::ToggleList(file))
-        } else {
-            ui::multi_select(items, Length::Fill)
-        }
-    };
     // Under the label the control takes the full width; beside it, a fixed
     // one so the controls line up.
     let width = if stacked {
         Length::Fill
     } else {
         Length::Fixed(CONTROL_WIDTH)
+    };
+    // On/off options: a dropdown with a checkbox each (UI.md).
+    let checks = |items: Vec<(&'static str, bool, Option<Message>)>| -> Element<'a, Message> {
+        ui::check_select(items, open == Some(file), Message::ToggleList(file), width)
     };
     let value = values.get(s.file).cloned().unwrap_or_else(|| s.default_value());
     match (&s.control, value) {
@@ -213,16 +194,6 @@ fn control<'a>(
             let by = |d: f64| Message::Set(file, Value::Real((((n + d) / step).round() * step).clamp(*min, *max)));
             let bar = crate::focus::focusable(bar, None).steps(Some((by(-step), by(*step))));
             slider_row(bar.into(), label, width)
-        }
-        (Control::Choice(options), Value::Text(current)) if fits_segments(options) => {
-            let items = options
-                .iter()
-                .map(|(value, label)| {
-                    let msg = Message::Set(file, Value::Text(value.to_string()));
-                    (*label, *value == current, Some(msg))
-                })
-                .collect();
-            ui::segmented(items, width)
         }
         (Control::Choice(options), Value::Text(current)) => {
             let choices: Vec<Choice> = options.iter().map(|(value, label)| Choice { value, label }).collect();
@@ -277,7 +248,7 @@ fn control<'a>(
             }
         }
         (Control::Flags(_), Value::Json(_)) | (Control::Toggles(_), _) => {
-            options(check_items(s, values).unwrap_or_default())
+            checks(check_items(s, values).unwrap_or_default())
         }
         (Control::Pills { placeholder }, Value::Json(list)) => {
             let items: Vec<String> = list
@@ -363,7 +334,7 @@ fn control<'a>(
                     )
                 })
                 .collect();
-            ui::multi_select(items, width)
+            checks(items)
         }
         // Values are read with the setting's own type and defaults are tested
         // to match, so a mismatch is a schema bug.
@@ -397,11 +368,6 @@ pub fn is_default(s: &Setting, values: &HashMap<&'static str, Value>) -> bool {
     s.files()
         .into_iter()
         .all(|(file, _, default)| values.get(file).is_none_or(|v| *v == default))
-}
-
-/// Two options are a joined button group, more a dropdown (UI.md).
-fn fits_segments(options: &[(&str, &str)]) -> bool {
-    options.len() == 2
 }
 
 /// A slider with its value written beside it.
@@ -474,11 +440,5 @@ mod tests {
             .unwrap();
         values.insert("sysmon-show-ram", Value::Bool(false));
         assert!(!is_default(group, &values));
-    }
-
-    #[test]
-    fn only_two_options_become_segments() {
-        assert!(fits_segments(&[("center", "Top centre"), ("right", "Top right")]));
-        assert!(!fits_segments(&[("a", "A"), ("b", "B"), ("c", "C")]));
     }
 }
