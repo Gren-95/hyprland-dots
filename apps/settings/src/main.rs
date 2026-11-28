@@ -35,6 +35,7 @@ mod mouse;
 mod network;
 mod notifapps;
 mod ocr;
+mod onedrive;
 mod optional;
 mod placement;
 mod power;

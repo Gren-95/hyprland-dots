@@ -8,6 +8,7 @@ Sync jobs, timers and opt-in services.
 |---|---|---|
 | Immich photo sync | Hourly by default (30 min to 6 h, chosen at setup), when enabled | crontab entry between `# QSSYNC:immich` markers |
 | Jellyfin music sync | Daily | `jellyfin-sync.timer` (user timer, `Persistent=true`) |
+| OneDrive sync | Hourly when switched on (off by default: by hand only) | `onedrive-sync.timer` (user timer, `Persistent=true`) |
 
 Both sync jobs are toggled from the settings app's Sync panel (`settings -p
 sync`, also in the launcher), which calls `sync-toggle.sh`. It comments or uncomments the cron line for Immich and
@@ -17,7 +18,26 @@ schedule in place rather than losing it.
 `Persistent=true` matters on a laptop: a timer that fires while the machine is
 asleep runs on the next boot instead of being skipped.
 
+The OneDrive timer is off by default, so OneDrive syncs only by hand (below)
+until its switch is turned on.
+
 ## Optional Services
+
+### OneDrive (manual sync)
+
+The whole OneDrive is synced both ways into a folder (`~/OneDrive` by default,
+Sync in the settings app), deletions included, only when **Sync now** is
+pressed there: no timer, no daemon. `config/scripts/onedrive-sync.sh run`
+runs the [onedrive](https://github.com/abraunegg/onedrive) client once
+(`onedrive --sync`), notifies when it starts and with what changed, and keeps
+the client's output in `~/.cache/onedrive-sync.log`. Log in once with **Log
+in** in the same place, which opens a terminal for the Microsoft login
+(`onedrive --reauth`). Changing the folder makes the next sync start over
+(`--resync`), as the client requires. Game mode stops a running sync.
+
+Turning on **OneDrive sync** in the Syncs list enables `onedrive-sync.timer`
+(`sync-toggle.sh toggle onedrive`), which runs `onedrive-sync.sh auto` every
+hour: the same sync, notifying only when files changed or it failed.
 
 ### Immich (photo sync)
 

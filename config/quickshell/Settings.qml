@@ -144,6 +144,7 @@ Scope {
     property string immichFolder: Quickshell.env("HOME") + "/Pictures"
     property string jellyfinUrl: ""
     property string jellyfinFolder: Quickshell.env("HOME") + "/Music"
+    property string onedriveFolder: Quickshell.env("HOME") + "/OneDrive" // onedrive-sync.sh
     property string powerOnAc: "performance"   // power-auto.sh: profile on the charger
     property string powerOnBattery: "balanced" // power-auto.sh: profile on battery
     property int powerSaverBelow: 30           // power-auto.sh: power saver below this %; 0 = never
@@ -323,6 +324,7 @@ Scope {
         { name: "immichFolder",         file: "immich-folder",          type: "string" },
         { name: "jellyfinUrl",          file: "jellyfin-url",           type: "string" },
         { name: "jellyfinFolder",       file: "jellyfin-folder",        type: "string" },
+        { name: "onedriveFolder",       file: "onedrive-folder",        type: "string" },
         { name: "powerOnAc",            file: "power-on-ac",            type: "string" },
         { name: "powerOnBattery",       file: "power-on-battery",       type: "string" },
         { name: "powerSaverBelow",      file: "power-saver-below",      type: "int"  },

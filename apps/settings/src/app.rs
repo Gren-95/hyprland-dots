@@ -30,6 +30,7 @@ use crate::mouse;
 use crate::network;
 use crate::notifapps;
 use crate::ocr;
+use crate::onedrive;
 use crate::optional;
 use crate::placement;
 use crate::power;
@@ -173,6 +174,7 @@ pub struct App {
     units: units::State,
     sysunits: sysunits::State,
     optional: optional::State,
+    onedrive: onedrive::State,
     /// Installed font families, loaded once at start for the Font picker.
     fonts: Vec<&'static str>,
     error: Option<String>,
@@ -281,6 +283,7 @@ pub enum Message {
     Units(units::Msg),
     SysUnits(sysunits::Msg),
     Optional(optional::Msg),
+    OneDrive(onedrive::Msg),
     Fonts(Vec<&'static str>),
 }
 
@@ -344,6 +347,7 @@ impl App {
             units: units::State::default(),
             sysunits: sysunits::State::default(),
             optional: optional::State::default(),
+            onedrive: onedrive::State::default(),
             fonts: Vec::new(),
             error: None,
         };
@@ -402,6 +406,7 @@ impl App {
             Page::Sync => Task::batch([
                 self.services.update(services::Msg::Refresh).map(Message::Services),
                 self.sync.update(sync::Msg::Load).map(Message::Sync),
+                self.onedrive.update(onedrive::Msg::Load).map(Message::OneDrive),
             ]),
             Page::Sharing => self.sharing.update(sharing::Msg::Refresh).map(Message::Sharing),
             Page::Privacy => Task::batch([
@@ -593,6 +598,7 @@ impl App {
             Message::Units(msg) => return self.units.update(msg).map(Message::Units),
             Message::SysUnits(msg) => return self.sysunits.update(msg).map(Message::SysUnits),
             Message::Optional(msg) => return self.optional.update(msg).map(Message::Optional),
+            Message::OneDrive(msg) => return self.onedrive.update(msg).map(Message::OneDrive),
             Message::Proton(msg) => return self.proton.update(msg).map(Message::Proton),
             Message::GamingDisplay(msg) => {
                 return self
@@ -950,11 +956,26 @@ impl App {
                 let mut body = page_column(panel.title, layout);
                 body = ui::section(body, "Syncs", services_rows(self.services.scheduled_rows()));
                 for section in panel.sections {
-                    let extra: Vec<Element<'_, sync::Msg>> = match section.title {
-                        "Immich" => self.sync.immich_rows(),
-                        _ => self.sync.jellyfin_rows(),
+                    let extra: Vec<Element<'_, Message>> = match section.title {
+                        "Immich" => self
+                            .sync
+                            .immich_rows()
+                            .into_iter()
+                            .map(|r| r.map(Message::Sync))
+                            .collect(),
+                        "OneDrive" => self
+                            .onedrive
+                            .rows()
+                            .into_iter()
+                            .map(|r| r.map(Message::OneDrive))
+                            .collect(),
+                        _ => self
+                            .sync
+                            .jellyfin_rows()
+                            .into_iter()
+                            .map(|r| r.map(Message::Sync))
+                            .collect(),
                     };
-                    let extra = extra.into_iter().map(|r| r.map(Message::Sync)).collect();
                     body = self.section_with(body, section, layout, extra);
                 }
                 if let Some(error) = &self.error {

@@ -1,0 +1,11 @@
+[Unit]
+Description=Two-way sync of the whole OneDrive
+# Nothing to do until the Microsoft login (Log in on the Sync panel).
+ConditionPathExists=%h/.config/onedrive/refresh_token
+
+[Service]
+Type=oneshot
+# A large first sync can be long; bound it so a hung transfer cannot block the
+# next timer run forever.
+TimeoutStartSec=2h
+ExecStart=/bin/bash %h/.config/scripts/onedrive-sync.sh auto

@@ -25,6 +25,8 @@ pub enum Need {
     Battery,
     /// A lid switch.
     Lid,
+    /// The onedrive client (a program, not hardware, but shown the same way).
+    OneDriveClient,
 }
 
 /// Settings and the hardware they need. A setting not listed here needs
@@ -44,6 +46,7 @@ pub const NEEDS: &[(&str, Need)] = &[
     ("lock-show-battery", Need::Battery),
     ("idle-inhibit-power", Need::Battery),
     ("lid-close-action", Need::Lid),
+    ("onedrive-folder", Need::OneDriveClient),
 ];
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -53,6 +56,7 @@ pub struct Hardware {
     pub light_sensor: bool,
     pub battery: bool,
     pub lid: bool,
+    pub onedrive: bool,
 }
 
 impl Hardware {
@@ -64,6 +68,7 @@ impl Hardware {
             Need::KbdLightSensor => self.light_sensor && self.kbd_backlight,
             Need::Battery => self.battery,
             Need::Lid => self.lid,
+            Need::OneDriveClient => self.onedrive,
         }
     }
 
@@ -80,6 +85,8 @@ impl Hardware {
             }),
             lid: entries("/proc/acpi/button/lid").next().is_some()
                 || entries("/sys/class/input").any(|i| read(&format!("/sys/class/input/{i}/name")) == "Lid Switch"),
+            onedrive: std::env::var_os("PATH")
+                .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join("onedrive").is_file())),
         }
     }
 }

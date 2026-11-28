@@ -1,18 +1,18 @@
 #!/bin/bash
 # sync-toggle.sh — enable/disable/schedule background sync for immich (cron)
-# and jellyfin (a Persistent systemd user timer).
+# and jellyfin and onedrive (Persistent systemd user timers).
 #
 # QuickActions calls this to toggle background sync on/off. The schedule
 # lives in the user's crontab between marker comments. Toggling adds or
 # removes a `#` at the start of the schedule line so cron skips it.
 #
 # Usage:
-#   sync-toggle.sh status all                       -> "immich=0|1 jellyfin=0|1"
-#   sync-toggle.sh status   <immich|jellyfin>       -> "0" or "1"
-#   sync-toggle.sh toggle   <immich|jellyfin>       -> flips state, prints new state
-#   sync-toggle.sh enable   <immich|jellyfin>       -> uncomment
-#   sync-toggle.sh disable  <immich|jellyfin>       -> comment
-#   sync-toggle.sh schedule <immich|jellyfin> <cron-expr>
+#   sync-toggle.sh status all                       -> "immich=0|1 jellyfin=0|1 onedrive=0|1"
+#   sync-toggle.sh status   <immich|jellyfin|onedrive>       -> "0" or "1"
+#   sync-toggle.sh toggle   <immich|jellyfin|onedrive>       -> flips state, prints new state
+#   sync-toggle.sh enable   <immich|jellyfin|onedrive>       -> uncomment
+#   sync-toggle.sh disable  <immich|jellyfin|onedrive>       -> comment
+#   sync-toggle.sh schedule <immich|jellyfin|onedrive> <cron-expr>
 #                                                   -> rewrite the 5-field cron
 #                                                      schedule, preserving the
 #                                                      enabled/disabled state.
@@ -23,14 +23,21 @@ source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/shell-ipc.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/notify.sh"
 
-# jellyfin runs off a Persistent systemd user timer (catches up missed runs on a
-# laptop); immich stays on cron. uses_timer routes the two backends. Everything
-# below (status/toggle/enable/disable/schedule) branches on it.
-JELLYFIN_TIMER="jellyfin-sync.timer"
-# Schedule override for the timer. A drop-in, so `dots.sh units` can refresh
+# jellyfin and onedrive run off Persistent systemd user timers (they catch up
+# missed runs on a laptop); immich stays on cron. uses_timer routes the two
+# backends. Everything below (status/toggle/enable/disable/schedule) branches
+# on it.
+timer_for() {
+    case "$1" in
+        jellyfin) echo "jellyfin-sync.timer" ;;
+        onedrive) echo "onedrive-sync.timer" ;;
+        *) return 1 ;;
+    esac
+}
+uses_timer() { timer_for "$1" >/dev/null; }
+# Schedule override for a timer. A drop-in, so `dots.sh units` can refresh
 # the unit from the repo without undoing a schedule set here.
-JELLYFIN_SCHEDULE_DROPIN="$HOME/.config/systemd/user/jellyfin-sync.timer.d/schedule.conf"
-uses_timer() { [[ "$1" == "jellyfin" ]]; }
+schedule_dropin_for() { echo "$HOME/.config/systemd/user/$(timer_for "$1").d/schedule.conf"; }
 
 # Default cron schedule per kind (used when first installing the entry).
 default_schedule_for() {
@@ -92,7 +99,7 @@ ensure_installed() {
 status_one() {
     local kind=$1
     if uses_timer "$kind"; then
-        systemctl --user is-enabled "$JELLYFIN_TIMER" >/dev/null 2>&1 && echo 1 || echo 0
+        systemctl --user is-enabled "$(timer_for "$kind")" >/dev/null 2>&1 && echo 1 || echo 0
         return
     fi
     if ! have_cron; then
@@ -110,10 +117,12 @@ status_one() {
 flip_one() {
     local kind=$1
     if uses_timer "$kind"; then
-        if systemctl --user is-enabled "$JELLYFIN_TIMER" >/dev/null 2>&1; then
-            systemctl --user disable --now "$JELLYFIN_TIMER" >/dev/null 2>&1 || true
+        local timer
+        timer=$(timer_for "$kind")
+        if systemctl --user is-enabled "$timer" >/dev/null 2>&1; then
+            systemctl --user disable --now "$timer" >/dev/null 2>&1 || true
         else
-            systemctl --user enable --now "$JELLYFIN_TIMER" >/dev/null 2>&1 || true
+            systemctl --user enable --now "$timer" >/dev/null 2>&1 || true
         fi
         return
     fi
@@ -136,9 +145,9 @@ set_one() {
     local kind=$1 desired=$2
     if uses_timer "$kind"; then
         if [[ "$desired" == 1 ]]; then
-            systemctl --user enable --now "$JELLYFIN_TIMER" >/dev/null 2>&1 || true
+            systemctl --user enable --now "$(timer_for "$kind")" >/dev/null 2>&1 || true
         else
-            systemctl --user disable --now "$JELLYFIN_TIMER" >/dev/null 2>&1 || true
+            systemctl --user disable --now "$(timer_for "$kind")" >/dev/null 2>&1 || true
         fi
         return
     fi
@@ -158,8 +167,10 @@ schedule_set() {
         # For the timer $2 is a systemd OnCalendar expression (e.g. "daily" or
         # "*-*-* 04:00:00"), NOT a cron expression. The empty OnCalendar=
         # clears the unit's own schedule before setting the new one.
-        mkdir -p "$(dirname "$JELLYFIN_SCHEDULE_DROPIN")"
-        printf '[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$new_sched" >"$JELLYFIN_SCHEDULE_DROPIN"
+        local dropin
+        dropin=$(schedule_dropin_for "$kind")
+        mkdir -p "$(dirname "$dropin")"
+        printf '[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$new_sched" >"$dropin"
         systemctl --user daemon-reload >/dev/null 2>&1 || true
         return
     fi
@@ -185,48 +196,48 @@ arg=${2:-}
 case "$cmd" in
     status)
         case "$arg" in
-            all) echo "immich=$(status_one immich) jellyfin=$(status_one jellyfin)" ;;
-            immich | jellyfin) status_one "$arg" ;;
+            all) echo "immich=$(status_one immich) jellyfin=$(status_one jellyfin) onedrive=$(status_one onedrive)" ;;
+            immich | jellyfin | onedrive) status_one "$arg" ;;
             *)
-                echo "usage: $0 status {all|immich|jellyfin}" >&2
+                echo "usage: $0 status {all|immich|jellyfin|onedrive}" >&2
                 exit 2
                 ;;
         esac
         ;;
     toggle)
         case "$arg" in
-            immich | jellyfin)
+            immich | jellyfin | onedrive)
                 flip_one "$arg"
                 shell_ipc status refresh
                 # Print the new state so callers can react in one call.
                 status_one "$arg"
                 ;;
             *)
-                echo "usage: $0 toggle {immich|jellyfin}" >&2
+                echo "usage: $0 toggle {immich|jellyfin|onedrive}" >&2
                 exit 2
                 ;;
         esac
         ;;
     enable)
         case "$arg" in
-            immich | jellyfin)
+            immich | jellyfin | onedrive)
                 set_one "$arg" 1
                 shell_ipc status refresh
                 ;;
             *)
-                echo "usage: $0 enable {immich|jellyfin}" >&2
+                echo "usage: $0 enable {immich|jellyfin|onedrive}" >&2
                 exit 2
                 ;;
         esac
         ;;
     disable)
         case "$arg" in
-            immich | jellyfin)
+            immich | jellyfin | onedrive)
                 set_one "$arg" 0
                 shell_ipc status refresh
                 ;;
             *)
-                echo "usage: $0 disable {immich|jellyfin}" >&2
+                echo "usage: $0 disable {immich|jellyfin|onedrive}" >&2
                 exit 2
                 ;;
         esac
@@ -234,21 +245,21 @@ case "$cmd" in
     schedule)
         sched=${3:-}
         case "$arg" in
-            immich | jellyfin)
+            immich | jellyfin | onedrive)
                 [[ -z "$sched" ]] && {
-                    echo "usage: $0 schedule {immich|jellyfin} '<cron-expr>'" >&2
+                    echo "usage: $0 schedule {immich|jellyfin|onedrive} '<cron-expr>'" >&2
                     exit 2
                 }
                 schedule_set "$arg" "$sched"
                 ;;
             *)
-                echo "usage: $0 schedule {immich|jellyfin} '<cron-expr>'" >&2
+                echo "usage: $0 schedule {immich|jellyfin|onedrive} '<cron-expr>'" >&2
                 exit 2
                 ;;
         esac
         ;;
     *)
-        echo "usage: $0 {status|toggle|enable|disable|schedule} {all|immich|jellyfin} [args]" >&2
+        echo "usage: $0 {status|toggle|enable|disable|schedule} {all|immich|jellyfin|onedrive} [args]" >&2
         exit 2
         ;;
 esac

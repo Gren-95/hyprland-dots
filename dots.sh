@@ -53,6 +53,8 @@ USER_UNITS=(
 INSTALL_ONLY_UNITS=(
     "systemd/user/jellyfin-sync.service"
     "systemd/user/jellyfin-sync.timer"
+    "systemd/user/onedrive-sync.service"
+    "systemd/user/onedrive-sync.timer"
 )
 # Units that no longer exist; `dots.sh units` stops, disables and removes them.
 RETIRED_USER_UNITS=(
