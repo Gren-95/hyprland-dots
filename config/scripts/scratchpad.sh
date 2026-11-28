@@ -32,7 +32,7 @@ if [[ -n "$addr" ]]; then
     exit 0
 fi
 
-setsid -f kitty --class "$CLASS" >/dev/null 2>&1
+setsid -f kitty -1 --class "$CLASS" >/dev/null 2>&1
 
 for ((i = 0; i < SPAWN_TIMEOUT_DS; i++)); do
     addr=$(window_address)

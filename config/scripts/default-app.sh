@@ -21,8 +21,8 @@ CONF="${XDG_CONFIG_HOME:-$HOME/.config}/default-apps.conf"
 fallback_for() {
     case "$1" in
         browser) echo "xdg-open about:blank" ;;
-        terminal) echo "kitty" ;;
-        editor) echo "kitty -e nvim" ;;
+        terminal) echo "kitty -1" ;;
+        editor) echo "kitty -1 -e nvim" ;;
         filemanager) echo "nautilus" ;;
         *) echo "" ;;
     esac
