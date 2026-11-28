@@ -18,6 +18,7 @@ use crate::calendar;
 use crate::controls;
 use crate::defaultapps;
 use crate::displays;
+use crate::firmware;
 use crate::flatpak;
 use crate::gaming;
 use crate::hiddenapps;
@@ -147,6 +148,7 @@ pub struct App {
     backup: backup::State,
     sharing: sharing::State,
     flatpak: flatpak::State,
+    firmware: firmware::State,
     thunderbolt: thunderbolt::State,
     privacy: privacy::State,
     users: users::State,
@@ -244,6 +246,7 @@ pub enum Message {
     Backup(backup::Msg),
     Sharing(sharing::Msg),
     Flatpak(flatpak::Msg),
+    Firmware(firmware::Msg),
     Thunderbolt(thunderbolt::Msg),
     Privacy(privacy::Msg),
     Users(users::Msg),
@@ -301,6 +304,7 @@ impl App {
             backup: backup::State::default(),
             sharing: sharing::State::default(),
             flatpak: flatpak::State::default(),
+            firmware: firmware::State::default(),
             thunderbolt: thunderbolt::State::default(),
             privacy: privacy::State::default(),
             users: users::State::default(),
@@ -412,6 +416,7 @@ impl App {
             Page::Power => Task::batch([
                 self.power.update(power::Msg::Refresh).map(Message::Power),
                 self.idle.update(idle::Msg::Load).map(Message::Idle),
+                self.firmware.update(firmware::Msg::Load).map(Message::Firmware),
             ]),
         }
     }
@@ -553,6 +558,7 @@ impl App {
             }
             Message::Sharing(msg) => return self.sharing.update(msg).map(Message::Sharing),
             Message::Flatpak(msg) => return self.flatpak.update(msg).map(Message::Flatpak),
+            Message::Firmware(msg) => return self.firmware.update(msg).map(Message::Firmware),
             Message::Thunderbolt(msg) => return self.thunderbolt.update(msg).map(Message::Thunderbolt),
             Message::Privacy(msg) => return self.privacy.update(msg).map(Message::Privacy),
             Message::Users(msg) => return self.users.update(msg).map(Message::Users),
@@ -1187,6 +1193,13 @@ impl App {
                 }
                 if let Some(error) = &self.error {
                     lock = lock.push(text(error).color(style::RED));
+                }
+                if let Some(error) = self.firmware.error() {
+                    lock = lock.push(ui::error(error));
+                }
+                if let Some(rows) = self.firmware.rows() {
+                    let rows = rows.into_iter().map(|r| r.map(Message::Firmware)).collect();
+                    lock = ui::section(lock, "Firmware", rows);
                 }
                 column![battery, power, times, lock]
                     .width(Length::Fill)
