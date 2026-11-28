@@ -30,6 +30,7 @@ use crate::mouse;
 use crate::network;
 use crate::notifapps;
 use crate::ocr;
+use crate::optional;
 use crate::placement;
 use crate::power;
 use crate::privacy;
@@ -171,6 +172,7 @@ pub struct App {
     startup: startup::State,
     units: units::State,
     sysunits: sysunits::State,
+    optional: optional::State,
     /// Installed font families, loaded once at start for the Font picker.
     fonts: Vec<&'static str>,
     error: Option<String>,
@@ -278,6 +280,7 @@ pub enum Message {
     Startup(startup::Msg),
     Units(units::Msg),
     SysUnits(sysunits::Msg),
+    Optional(optional::Msg),
     Fonts(Vec<&'static str>),
 }
 
@@ -340,6 +343,7 @@ impl App {
             startup: startup::State::default(),
             units: units::State::default(),
             sysunits: sysunits::State::default(),
+            optional: optional::State::default(),
             fonts: Vec::new(),
             error: None,
         };
@@ -384,6 +388,7 @@ impl App {
                 self.units.update(units::Msg::Load).map(Message::Units),
                 self.startup.update(startup::Msg::Load).map(Message::Startup),
                 self.sysunits.update(sysunits::Msg::Load).map(Message::SysUnits),
+                self.optional.update(optional::Msg::Load).map(Message::Optional),
             ]),
             Page::Gaming => Task::batch([
                 self.gaming.update(gaming::Msg::Refresh).map(Message::Gaming),
@@ -587,6 +592,7 @@ impl App {
             Message::Startup(msg) => return self.startup.update(msg).map(Message::Startup),
             Message::Units(msg) => return self.units.update(msg).map(Message::Units),
             Message::SysUnits(msg) => return self.sysunits.update(msg).map(Message::SysUnits),
+            Message::Optional(msg) => return self.optional.update(msg).map(Message::Optional),
             Message::Proton(msg) => return self.proton.update(msg).map(Message::Proton),
             Message::GamingDisplay(msg) => {
                 return self
@@ -854,6 +860,10 @@ impl App {
                 background.extend(services_rows(self.services.daemon_rows()));
                 body = ui::section(body, "Background services", background);
                 body = ui::section(body, "On demand", services_rows(self.services.on_demand_rows()));
+                if let Some(rows) = self.optional.rows() {
+                    let rows = rows.into_iter().map(|r| r.map(Message::Optional)).collect();
+                    body = ui::section(body, "Optional services", rows);
+                }
                 let mut system: Vec<Element<'_, Message>> = self
                     .sysunits
                     .rows()
