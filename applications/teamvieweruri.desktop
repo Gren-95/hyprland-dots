@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TeamViewer
+# Starts teamviewerd for as long as TeamViewer runs (config/scripts/teamviewer.sh).
+Exec=dots-teamviewer --url "%u"
+NoDisplay=true
+StartupNotify=false
+MimeType=x-scheme-handler/teamviewer8;x-scheme-handler/teamviewer10;x-scheme-handler/teamviewerapi;x-scheme-handler/tvoneweblogin;

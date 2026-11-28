@@ -126,12 +126,14 @@ The setup script will:
 - Create required user directories (`~/Pictures/Screenshots`, `~/Music`, etc.)
 - Install Iosevka Nerd Font
 - Set script permissions and enable the tracked git hooks
+- Link the desktop entry overrides in `applications/` into `~/.local/share/applications`: kitty runs every window in one process, and TeamViewer starts its daemon only while the app is open (`dots-teamviewer` in `~/.local/bin`)
 - Link the Nautilus thumbnailers (3MF, PSD, STL, GLB, OBJ, WOFF2, AppImage), and install the programs the 3D and AppImage ones run to `/usr/local/bin` (sudo)
 - Build the settings app to `~/.local/bin/settings` and add its launcher entry
 - Build `upi`, the updater, to `~/.local/bin/upi`
 - Install and enable the systemd user units (`dots.sh units`)
 - Configure the GTK theme (and the Tailscale operator when Tailscale is installed)
 - Install `system/sysctl.d/90-dots-inotify.conf` to `/etc/sysctl.d` (sudo): 1024 inotify instances per user instead of 128, so the session D-Bus can always reload its config
+- Stop `teamviewerd` from starting at boot when TeamViewer is installed (sudo)
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)
 - Optionally generate an initials avatar for the lock screen
