@@ -4,7 +4,7 @@
 #
 # Keep in sync when adding or removing a .qml file here. `pragma Singleton`
 # types must be listed with the `singleton` prefix: Theme, Paths, Backlight, Cmd,
-# Hypr, TailscaleService and AirPodsBattery. Settings.qml is deliberately NOT a singleton (see its
+# Hypr, TailscaleService, AirPodsBattery and FirmwareProfile. Settings.qml is deliberately NOT a singleton (see its
 # header) and is listed as a plain type.
 
 AccentService AccentService.qml
@@ -33,6 +33,7 @@ EventToasts EventToasts.qml
 EventsPane EventsPane.qml
 singleton Backlight Backlight.qml
 singleton Cmd Cmd.qml
+singleton FirmwareProfile FirmwareProfile.qml
 singleton Hypr Hypr.qml
 GameLauncher GameLauncher.qml
 GameModeService GameModeService.qml

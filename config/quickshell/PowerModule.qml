@@ -21,7 +21,15 @@ Item {
     signal navigatePrev()
 
     // ===== Power state =====
+    // power-profiles-daemon's three, then the firmware modes it leaves out
+    // (FirmwareProfile: "cool", or "quiet" where power-saver is low-power).
     readonly property var profiles: [PowerProfile.Performance, PowerProfile.Balanced, PowerProfile.PowerSaver]
+        .concat(FirmwareProfile.extras)
+    // The profile on: a firmware mode while one is on (the daemon then
+    // still reports one of its own).
+    readonly property int activeProfile: FirmwareProfile.extraActive
+        ? profiles.indexOf(FirmwareProfile.current)
+        : Math.max(0, profiles.indexOf(PowerProfiles.profile))
     // Session actions (Sleep / Logout / Reboot / Shutdown). This is the shell's
     // power menu — the `powermenu` global shortcut opens this tab. Logout goes
     // through hyprshutdown, which asks every app to close before Hyprland exits.
@@ -31,9 +39,11 @@ Item {
         { glyph: "󰜉", label: "Reboot",   accent: Theme.accent.orange, cmd: ["systemctl", "reboot"] },
         { glyph: "󰐥", label: "Shutdown", accent: Theme.accent.red,    cmd: ["systemctl", "poweroff"] },
     ]
-    // pwrIndex stops: 0..2 profiles, 3 = screen slider, 4 = kb slider,
-    // 5.. session actions (see sessionActions).
-    readonly property int sessionFirstStop: 5
+    // pwrIndex stops: the profiles, then the screen slider, the keyboard
+    // slider and the session actions (see sessionActions).
+    readonly property int screenStop: profiles.length
+    readonly property int kbStop: profiles.length + 1
+    readonly property int sessionFirstStop: profiles.length + 2
     readonly property int stopCount: sessionFirstStop + sessionActions.length
     property int pwrIndex: 0
     property real screenLevel: 0.5
@@ -42,7 +52,17 @@ Item {
 
     function activateProfile(i) {
         if (i < 0 || i >= profiles.length) return;
-        PowerProfiles.profile = profiles[i];
+        const p = profiles[i];
+        if (typeof p === "string") {
+            if (p !== FirmwareProfile.current) FirmwareProfile.set(p);
+        } else if (FirmwareProfile.extraActive) {
+            FirmwareProfile.leaveTo(ppdName(p), PowerProfiles.profile === p);
+        } else {
+            PowerProfiles.profile = p;
+        }
+    }
+    function ppdName(p) {
+        return p === PowerProfile.Performance ? "performance" : p === PowerProfile.Balanced ? "balanced" : "power-saver";
     }
     // brightnessctl invocation for the screen (dev "") or a named device.
     function brightnessCmd(dev, args) {
@@ -76,11 +96,11 @@ Item {
     // machine has no keyboard backlight.
     function cyclePwr(delta) {
         let next = (pwrIndex + delta + stopCount) % stopCount;
-        if (next === 4 && Backlight.kbDev === "") next = (next + delta + stopCount) % stopCount;
+        if (next === kbStop && Backlight.kbDev === "") next = (next + delta + stopCount) % stopCount;
         pwrIndex = next;
     }
     function activatePwr() {
-        if (pwrIndex <= 2) activateProfile(pwrIndex);
+        if (pwrIndex < profiles.length) activateProfile(pwrIndex);
         else if (pwrIndex >= sessionFirstStop) runSession(pwrIndex - sessionFirstStop);
     }
 
@@ -102,8 +122,7 @@ Item {
         popupOpen = true;
     }
     onPopupOpenChanged: if (popupOpen) {
-        const i = profiles.indexOf(PowerProfiles.profile);
-        pwrIndex = i >= 0 ? i : 0;
+        pwrIndex = activeProfile;
         refreshBrightness();
     }
 
@@ -167,13 +186,13 @@ Item {
             } else if (e.key === Qt.Key_Up || e.key === Qt.Key_K) {
                 ap.cyclePwr(-1); e.accepted = true;
             } else if (e.key === Qt.Key_Right || e.key === Qt.Key_L) {
-                if (ap.pwrIndex === 3) ap.setScreen(ap.screenLevel + 0.05);
-                else if (ap.pwrIndex === 4) ap.setKb(ap.kbLevel + 1 / Math.max(1, ap.kbMax));
+                if (ap.pwrIndex === ap.screenStop) ap.setScreen(ap.screenLevel + 0.05);
+                else if (ap.pwrIndex === ap.kbStop) ap.setKb(ap.kbLevel + 1 / Math.max(1, ap.kbMax));
                 else ap.cyclePwr(1);
                 e.accepted = true;
             } else if (e.key === Qt.Key_Left || e.key === Qt.Key_H) {
-                if (ap.pwrIndex === 3) ap.setScreen(ap.screenLevel - 0.05);
-                else if (ap.pwrIndex === 4) ap.setKb(ap.kbLevel - 1 / Math.max(1, ap.kbMax));
+                if (ap.pwrIndex === ap.screenStop) ap.setScreen(ap.screenLevel - 0.05);
+                else if (ap.pwrIndex === ap.kbStop) ap.setKb(ap.kbLevel - 1 / Math.max(1, ap.kbMax));
                 else ap.cyclePwr(-1);
                 e.accepted = true;
             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
@@ -250,8 +269,8 @@ Item {
                             ProfileSelector {
                                 Layout.fillWidth: true
                                 profiles: ap.profiles
-                                activeIndex: Math.max(0, ap.profiles.indexOf(PowerProfiles.profile))
-                                highlightedIndex: ap.pwrIndex <= 2 ? ap.pwrIndex : -1
+                                activeIndex: ap.activeProfile
+                                highlightedIndex: ap.pwrIndex < ap.profiles.length ? ap.pwrIndex : -1
                                 onPicked: (i) => ap.activateProfile(i)
                                 onHovered: (i) => ap.pwrIndex = i
                             }
@@ -283,9 +302,9 @@ Item {
                                 glyph: "󰃞"
                                 label: "Screen"
                                 value: ap.screenLevel
-                                highlighted: ap.pwrIndex === 3
+                                highlighted: ap.pwrIndex === ap.screenStop
                                 onMoved: (v) => ap.setScreen(v)
-                                onHovered: ap.pwrIndex = 3
+                                onHovered: ap.pwrIndex = ap.screenStop
                             }
                             BrightnessRow {
                                 Layout.fillWidth: true
@@ -293,9 +312,9 @@ Item {
                                 glyph: "󰌌"
                                 label: "Keyboard"
                                 value: ap.kbLevel
-                                highlighted: ap.pwrIndex === 4
+                                highlighted: ap.pwrIndex === ap.kbStop
                                 onMoved: (v) => ap.setKb(v)
-                                onHovered: ap.pwrIndex = 4
+                                onHovered: ap.pwrIndex = ap.kbStop
                             }
                         }
                     }
