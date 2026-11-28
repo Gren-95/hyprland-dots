@@ -186,6 +186,9 @@ fn control<'a>(
             })
             .on_release(Message::Commit(file))
             .step(*step as i32);
+            // Left and Right move it one step, written at once.
+            let by = |d: i64| Message::Set(file, Value::Int((n + d).clamp(*min, *max)));
+            let bar = crate::focus::focusable(bar, None).steps(Some((by(-step), by(*step))));
             slider_row(bar.into(), format!("{n} {unit}").trim().to_string(), width)
         }
         (
@@ -207,6 +210,8 @@ fn control<'a>(
             })
             .on_release(Message::Commit(file))
             .step(*step);
+            let by = |d: f64| Message::Set(file, Value::Real((((n + d) / step).round() * step).clamp(*min, *max)));
+            let bar = crate::focus::focusable(bar, None).steps(Some((by(-step), by(*step))));
             slider_row(bar.into(), label, width)
         }
         (Control::Choice(options), Value::Text(current)) if fits_segments(options) => {
@@ -221,12 +226,19 @@ fn control<'a>(
         }
         (Control::Choice(options), Value::Text(current)) => {
             let choices: Vec<Choice> = options.iter().map(|(value, label)| Choice { value, label }).collect();
+            let at = options.iter().position(|(value, _)| *value == current);
+            let set = |i: usize| Some(Message::Set(file, Value::Text(options[i].0.to_string())));
+            // Enter picks the next choice, Left and Right the one before or after.
+            let messages: Vec<Option<Message>> = (0..options.len()).map(set).collect();
+            let activate = set(at.map_or(0, |i| (i + 1) % options.len()));
             let selected = choices.iter().find(|c| c.value == current).cloned();
-            pick_list(choices, selected, move |c| {
+            let list = pick_list(choices, selected, move |c| {
                 Message::Set(file, Value::Text(c.value.to_string()))
             })
-            .width(width)
-            .into()
+            .width(width);
+            crate::focus::focusable(list, activate)
+                .steps(ui::neighbours(&messages, at))
+                .into()
         }
         (Control::Entry { placeholder }, Value::Text(current)) => {
             let input = text_input(placeholder, draft.map(String::as_str).unwrap_or(&current))

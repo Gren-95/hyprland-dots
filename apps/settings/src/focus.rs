@@ -5,11 +5,14 @@
 //! message. A mouse click anywhere drops the focus, so the ring only shows
 //! while the keyboard is in use.
 //!
-//! The window has two zones: the sidebar and the open panel. Tab moves
-//! through the panel's controls (wrapping round inside it); Shift+Tab goes
-//! back to the sidebar entry of the open panel; Up and Down move along the
-//! sidebar, and Enter there opens the panel with the focus on its first
-//! control. After the focus moves the panel scrolls to keep it in sight.
+//! The window has two zones: the sidebar and the open panel. Tab, or Up and
+//! Down, move through the panel's controls (wrapping round inside it);
+//! Shift+Tab or Alt+Left go back to the sidebar entry of the open panel,
+//! where Up and Down move along the sidebar, and Enter or Alt+Right enter the
+//! panel with the focus on its first control. Left and Right step the
+//! focused control (a switch off or on, the previous or next choice, a
+//! slider down or up) when it has `steps`. After the focus moves the panel
+//! scrolls to keep it in sight.
 
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::renderer::{self, Quad};
@@ -44,6 +47,8 @@ impl Focusable for State {
 pub struct Focus<'a, M> {
     content: Element<'a, M>,
     on_activate: Option<M>,
+    /// Left and Right: (back, onward).
+    steps: Option<(M, M)>,
     radius: f32,
     id: Option<Id>,
 }
@@ -54,6 +59,7 @@ pub fn focusable<'a, M: Clone + 'a>(content: impl Into<Element<'a, M>>, on_activ
     Focus {
         content: content.into(),
         on_activate,
+        steps: None,
         radius: 6.0,
         id: None,
     }
@@ -69,6 +75,13 @@ impl<'a, M> Focus<'a, M> {
     /// Corner radius of the ring, to follow the control's shape.
     pub fn radius(mut self, radius: f32) -> Self {
         self.radius = radius;
+        self
+    }
+
+    /// What Left and Right send while focused: (back, onward). A control
+    /// with steps can take the focus even without an Enter action.
+    pub fn steps(mut self, steps: Option<(M, M)>) -> Self {
+        self.steps = steps;
         self
     }
 }
@@ -107,7 +120,7 @@ impl<M: Clone> Widget<M, Theme, iced::Renderer> for Focus<'_, M> {
         renderer: &iced::Renderer,
         operation: &mut dyn Operation,
     ) {
-        if self.on_activate.is_some() {
+        if self.on_activate.is_some() || self.steps.is_some() {
             let state = tree.state.downcast_mut::<State>();
             operation.focusable(self.id.as_ref(), layout.bounds(), state);
         }
@@ -138,6 +151,21 @@ impl<M: Clone> Widget<M, Theme, iced::Renderer> for Focus<'_, M> {
             shell.publish(message.clone());
             shell.capture_event();
             return;
+        }
+        if let (true, Some((back, onward)), Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. })) =
+            (focused, &self.steps, event)
+            && modifiers.is_empty()
+        {
+            let message = match key {
+                keyboard::Key::Named(key::Named::ArrowLeft) => Some(back),
+                keyboard::Key::Named(key::Named::ArrowRight) => Some(onward),
+                _ => None,
+            };
+            if let Some(message) = message {
+                shell.publish(message.clone());
+                shell.capture_event();
+                return;
+            }
         }
         self.content.as_widget_mut().update(
             &mut tree.children[0],
@@ -231,24 +259,48 @@ pub fn focus_id<T: Send + 'static>(id: Id) -> Task<T> {
     iced::widget::operation::focus(id)
 }
 
-/// Tab: the next control inside the panel `scroll`, round to its first
-/// after the last (and the first when the focus is elsewhere).
+/// Where the focus moves inside a panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Move {
+    First,
+    Next,
+    Previous,
+}
+
+/// Tab or Down: the next control inside the panel `scroll`, round to its
+/// first after the last (and the first when the focus is elsewhere).
 pub fn next<T: Send + 'static>(scroll: &'static str) -> Task<T> {
-    step(scroll, true)
+    step(scroll, Move::Next)
+}
+
+/// Up: the control before the focused one, round to the last (and the last
+/// when the focus is elsewhere).
+pub fn previous<T: Send + 'static>(scroll: &'static str) -> Task<T> {
+    step(scroll, Move::Previous)
 }
 
 /// The first control inside the panel `scroll`.
 pub fn first<T: Send + 'static>(scroll: &'static str) -> Task<T> {
-    step(scroll, false)
+    step(scroll, Move::First)
 }
 
-fn step<T: Send + 'static>(scroll: &'static str, onward: bool) -> Task<T> {
+/// Which control a move lands on, out of `count`, from the focused one.
+fn target(to: Move, current: Option<usize>, count: usize) -> usize {
+    match (to, current) {
+        (Move::Next, Some(i)) => (i + 1) % count,
+        (Move::Previous, Some(i)) => (i + count - 1) % count,
+        (Move::Previous, None) => count - 1,
+        _ => 0,
+    }
+}
+
+fn step<T: Send + 'static>(scroll: &'static str, to: Move) -> Task<T> {
     widget::operate(Count {
         scroll: Id::new(scroll),
         view: None,
         inside: 0,
         current: None,
-        onward,
+        to,
     })
     .discard()
     .chain(reveal(scroll))
@@ -266,7 +318,7 @@ struct Count {
     view: Option<Rectangle>,
     inside: usize,
     current: Option<usize>,
-    onward: bool,
+    to: Move,
 }
 
 impl Operation for Count {
@@ -300,15 +352,11 @@ impl Operation for Count {
         if self.inside == 0 {
             return Outcome::None;
         }
-        let target = match (self.onward, self.current) {
-            (true, Some(i)) => (i + 1) % self.inside,
-            _ => 0,
-        };
         Outcome::Chain(Box::new(Pick {
             scroll: self.scroll.clone(),
             view: None,
             seen: 0,
-            target,
+            target: target(self.to, self.current, self.inside),
         }))
     }
 }
@@ -423,6 +471,16 @@ impl Operation<Option<f32>> for FindFocused {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moves_round_the_panel() {
+        assert_eq!(target(Move::Next, Some(2), 3), 0);
+        assert_eq!(target(Move::Next, None, 3), 0);
+        assert_eq!(target(Move::Previous, Some(0), 3), 2);
+        assert_eq!(target(Move::Previous, None, 3), 2);
+        assert_eq!(target(Move::Previous, Some(2), 3), 1);
+        assert_eq!(target(Move::First, Some(2), 3), 0);
+    }
 
     fn at(y: f32) -> Rectangle {
         Rectangle {
