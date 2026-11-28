@@ -19,6 +19,8 @@ pub enum Need {
     KbdBacklight,
     /// An ambient light sensor (iio illuminance), next to a screen backlight.
     LightSensor,
+    /// An ambient light sensor next to a keyboard backlight.
+    KbdLightSensor,
     /// A system battery (not a mouse's or a headset's).
     Battery,
     /// A lid switch.
@@ -29,6 +31,7 @@ pub enum Need {
 /// nothing.
 pub const NEEDS: &[(&str, Need)] = &[
     ("auto-brightness", Need::LightSensor),
+    ("auto-kbd-backlight", Need::KbdLightSensor),
     ("brightness-step", Need::Backlight),
     ("osd-brightness", Need::Backlight),
     ("osd-kb-backlight", Need::KbdBacklight),
@@ -58,6 +61,7 @@ impl Hardware {
             Need::Backlight => self.backlight,
             Need::KbdBacklight => self.kbd_backlight,
             Need::LightSensor => self.light_sensor && self.backlight,
+            Need::KbdLightSensor => self.light_sensor && self.kbd_backlight,
             Need::Battery => self.battery,
             Need::Lid => self.lid,
         }

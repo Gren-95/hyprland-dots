@@ -96,8 +96,8 @@ pub enum Page {
     /// The user's picture and full name (users.rs), then the enrolled
     /// fingerprints (fingerprint.rs).
     Users,
-    /// Monitors (displays.rs), then automatic brightness (shown with a light
-    /// sensor) and the night light settings.
+    /// Monitors (displays.rs), then automatic screen and keyboard light
+    /// (shown with a light sensor) and the night light settings.
     Displays,
     /// Running upi and the Timeshift snapshots (updates.rs).
     Updates,
@@ -769,16 +769,24 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::MONITOR,
         group: Group::Appearance,
         page: Page::Displays,
-        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position night light blue warm brightness automatic auto ambient light sensor",
+        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position night light blue warm brightness automatic auto ambient light sensor keyboard backlight",
         sections: &[
             Section {
-                title: "Brightness",
-                settings: &[toggle(
-                    "auto-brightness",
-                    "Automatic",
-                    "Follows the light sensor and learns from the changes you make; switching it off forgets them",
-                    false,
-                )],
+                title: "Automatic brightness",
+                settings: &[
+                    toggle(
+                        "auto-brightness",
+                        "Screen",
+                        "Follows the light sensor and learns from the changes you make; switching it off forgets them",
+                        false,
+                    ),
+                    toggle(
+                        "auto-kbd-backlight",
+                        "Keyboard light",
+                        "On in the dark, off in bright light; a change you make holds until the light changes clearly",
+                        false,
+                    ),
+                ],
             },
             Section {
                 title: "Night light",

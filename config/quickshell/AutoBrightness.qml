@@ -12,7 +12,8 @@
 // moment after (hypridle restores the brightness then), nor right after a
 // suspend; changes in those moments are not learned either.
 // Instantiated once in shell.qml as autoBrightness; Osd asks `writing` so
-// these steps show no OSD.
+// these steps show no OSD. AutoKbdBacklight reads `lux` from here, so the
+// sensor also runs while only that one is on.
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -22,6 +23,7 @@ Scope {
     id: root
 
     readonly property bool wanted: settingsStore.autoBrightness && Backlight.blDev !== ""
+    readonly property bool sensorWanted: wanted || (settingsStore.autoKbdBacklight && Backlight.kbDev !== "")
     // A step of ours is being written, or was a moment ago.
     property bool writing: false
 
@@ -128,7 +130,7 @@ Scope {
     // keeps the decimal point a point.
     Process {
         id: sensor
-        running: root.wanted
+        running: root.sensorWanted
         command: ["env", "LC_ALL=C", "stdbuf", "-oL", "monitor-sensor", "--light"]
         stdout: SplitParser {
             onRead: line => {
@@ -143,12 +145,12 @@ Scope {
             }
         }
         // iio-sensor-proxy restarted, or monitor-sensor failed: try again.
-        onExited: if (root.wanted) restart.start()
+        onExited: if (root.sensorWanted) restart.start()
     }
     Timer {
         id: restart
         interval: 5000
-        onTriggered: if (root.wanted && !sensor.running) sensor.running = true
+        onTriggered: if (root.sensorWanted && !sensor.running) sensor.running = true
     }
 
     IdleMonitor {

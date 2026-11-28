@@ -13,6 +13,7 @@ AirPodsControls AirPodsControls.qml
 AudioAppRow AudioAppRow.qml
 AudioDeviceRow AudioDeviceRow.qml
 AutoBrightness AutoBrightness.qml
+AutoKbdBacklight AutoKbdBacklight.qml
 BarFlyout BarFlyout.qml
 BarHover BarHover.qml
 BarIcon BarIcon.qml

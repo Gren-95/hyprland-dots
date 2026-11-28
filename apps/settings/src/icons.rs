@@ -26,6 +26,7 @@ const ICONS: &[(&str, Icon)] = &[
     ("lock-picture", ico::IMAGE),
     // Displays
     ("auto-brightness", ico::SUN_MEDIUM),
+    ("auto-kbd-backlight", ico::KEYBOARD),
     ("night-temperature", ico::THERMOMETER),
     ("night-schedule", ico::CALENDAR_CLOCK),
     ("night-from", ico::SUNSET),
