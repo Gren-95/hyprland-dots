@@ -55,10 +55,24 @@ Scope {
         ).slice(0, 6);
     }
 
+    // Names a "=" calculation may use: Math's functions and constants, with
+    // or without "Math.". Nothing else is evaluated, so a pasted query
+    // cannot run code or hang the shell.
+    readonly property var mathNames: ["Math", "abs", "acos", "asin", "atan", "atan2", "cbrt", "ceil", "cos",
+        "exp", "floor", "hypot", "log", "log10", "log2", "max", "min", "pow", "round", "sign", "sin", "sqrt",
+        "tan", "trunc", "PI", "E"]
+    function arithmeticOnly(expr) {
+        if (!/^[\d+\-*/.()\s%,A-Za-z]+$/.test(expr)) return false;
+        const names = expr.match(/[A-Za-z][A-Za-z0-9]*/g) || [];
+        return names.every(n => root.mathNames.indexOf(n) !== -1);
+    }
     readonly property string calcExpr: {
         if (!settingsStore.spotlightCalc) return "";
         const q = root.query.trim();
-        if (q.startsWith("=")) return q.slice(1).trim();
+        if (q.startsWith("=")) {
+            const expr = q.slice(1).trim();
+            return root.arithmeticOnly(expr) ? expr : "";
+        }
         // auto-detect: has at least one digit and one operator
         if (/[+\-*/%]/.test(q) && /\d/.test(q) && /^[\d+\-*/.()\s%]+$/.test(q)) return q;
         return "";
@@ -66,7 +80,8 @@ Scope {
     readonly property string calcResult: {
         if (!root.calcExpr) return "";
         try {
-            const r = new Function("return (" + root.calcExpr + ")")();
+            // with(Math) lets "sqrt(2)" mean Math.sqrt(2).
+            const r = new Function("with (Math) { return (" + root.calcExpr + "); }")();
             if (typeof r === "number" && isFinite(r)) {
                 return Number.isInteger(r) ? String(r) : String(parseFloat(r.toFixed(10)));
             }
