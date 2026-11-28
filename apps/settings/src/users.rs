@@ -3,12 +3,13 @@
 //! a password. A new picture is copied by AccountsService to
 //! /var/lib/AccountsService/icons/<user>, which the lock screen shows
 //! (~/.config/hypr/avatar.png points there); "Make initials picture" runs
-//! scripts/generate-avatar.sh.
+//! scripts/generate-avatar.sh. The fingerprints follow (fingerprint.rs).
 
 use iced::widget::{Column, column, container, image, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
 use lucide_iced::bytes as ico;
 
+use crate::fingerprint;
 use crate::store::home;
 use crate::style::{self, Action};
 use crate::system::{self, args};
@@ -116,6 +117,7 @@ pub struct State {
     name_draft: Option<String>,
     busy: bool,
     error: Option<String>,
+    fingerprint: fingerprint::State,
 }
 
 #[derive(Debug, Clone)]
@@ -128,16 +130,21 @@ pub enum Msg {
     Picked(Result<Option<String>, String>),
     Initials,
     Done(Result<(), String>),
+    Fingerprint(fingerprint::Msg),
 }
 
 impl State {
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
             Msg::Load => {
-                return Task::perform(system::spawn(read), |r| {
-                    Msg::Loaded(r.unwrap_or_else(|| Err("stopped unexpectedly".into())))
-                });
+                return Task::batch([
+                    Task::perform(system::spawn(read), |r| {
+                        Msg::Loaded(r.unwrap_or_else(|| Err("stopped unexpectedly".into())))
+                    }),
+                    self.fingerprint.update(fingerprint::Msg::Load).map(Msg::Fingerprint),
+                ]);
             }
+            Msg::Fingerprint(msg) => return self.fingerprint.update(msg).map(Msg::Fingerprint),
             Msg::Loaded(r) => {
                 self.reading = Some(r);
                 self.busy = false;
@@ -192,7 +199,7 @@ impl State {
             Some(Err(e)) => return ui::section(body, "Account", vec![ui::note(e.clone())]),
             Some(Ok(r)) => r,
         };
-        if let Some(e) = &self.error {
+        for e in [self.error.as_deref(), self.fingerprint.error()].into_iter().flatten() {
             body = body.push(ui::error(e));
         }
         body = body.push(hero(r));
@@ -219,7 +226,15 @@ impl State {
             "Enter to save".into(),
             vec![field.into()],
         );
-        ui::section(body, "Account", vec![picture, name])
+        let body = ui::section(body, "Account", vec![picture, name]);
+        match self.fingerprint.rows() {
+            Some(rows) => ui::section(
+                body,
+                "Fingerprint",
+                rows.into_iter().map(|r| r.map(Msg::Fingerprint)).collect(),
+            ),
+            None => body,
+        }
     }
 }
 

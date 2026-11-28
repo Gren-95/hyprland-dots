@@ -2,7 +2,8 @@
 # doctor.sh - Read-only health check of the dotfiles install.
 #
 # Checks: required commands, PyGObject, systemd user units (daemons active, none
-# failed), scripts executable, and symlinks managed by dots.sh. Prints
+# failed), scripts executable, symlinks managed by dots.sh, and the PAM
+# service the lock screen checks passwords with. Prints
 # PASS/FAIL/WARN lines and a summary; exits 1 when anything FAILed. Changes
 # nothing.
 #
@@ -126,10 +127,22 @@ check_symlinks() {
     if ((bad == 0)); then pass "dotfiles-manager symlinks intact"; fi
 }
 
+# hyprlock.conf sends the password to password-auth (authselect's
+# password-only stack); without it PAM falls back to "other", which refuses
+# every password.
+check_lock_pam() {
+    if [[ -e /etc/pam.d/password-auth ]]; then
+        pass "lock screen PAM service found: /etc/pam.d/password-auth"
+    else
+        fail "/etc/pam.d/password-auth is missing: hyprlock cannot check passwords (auth:pam:module in hyprlock.conf)"
+    fi
+}
+
 check_commands
 check_user_units
 check_scripts_executable
 check_symlinks
+check_lock_pam
 
 echo
 echo "Summary: $pass_count passed, $fail_count failed, $warn_count warnings"

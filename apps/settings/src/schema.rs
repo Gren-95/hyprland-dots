@@ -92,7 +92,8 @@ pub enum Page {
     Sharing,
     /// Every setting not at its default (changed.rs).
     Changed,
-    /// The user's picture and full name (users.rs).
+    /// The user's picture and full name (users.rs), then the enrolled
+    /// fingerprints (fingerprint.rs).
     Users,
     /// Monitors (displays.rs), then the night light settings.
     Displays,
@@ -1512,7 +1513,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::CIRCLE_USER,
         group: Group::System,
         page: Page::Users,
-        keywords: "account avatar picture photo profile name full real face",
+        keywords: "account avatar picture photo profile name full real face fingerprint finger reader fprint enroll unlock",
         sections: &[],
     },
     Panel {
