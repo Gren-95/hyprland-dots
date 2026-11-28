@@ -254,14 +254,19 @@ fn control<'a>(
                 _ => input.into(),
             }
         }
-        (Control::Folder { placeholder, .. }, Value::Text(current)) => {
+        (Control::Folder { placeholder, picture }, Value::Text(current)) => {
             let shown = draft.map(String::as_str).unwrap_or(&current);
             let field = text_input(placeholder, shown)
                 .on_input(move |t| Message::Draft(file, t))
                 .on_submit(Message::Submit(file));
-            let group = container(ui::input_group(
+            let chooser = if *picture {
+                (lucide_iced::bytes::IMAGE, "Choose a picture")
+            } else {
+                (lucide_iced::bytes::FOLDER_OPEN, "Choose a folder")
+            };
+            let group = container(ui::input_icon_group(
                 field,
-                vec![("Browse…", Some(Message::Browse(file)), style::Action::Normal)],
+                vec![(chooser.0, chooser.1, Some(Message::Browse(file)))],
             ))
             .width(width);
             match draft {

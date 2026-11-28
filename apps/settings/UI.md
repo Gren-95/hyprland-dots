@@ -75,7 +75,7 @@ dialog, or further down the page.
 | A number in a range | Slider with its value and unit beside it |
 | One out of a long list (fonts, keyboard layouts) | Search picker: a search field with up to eight matches under it, fonts drawn in themselves (`ui::search_picker`) |
 | Free text | Text field, applied on Enter |
-| A folder | Text field joined to a Browse… button that opens a folder chooser (`Control::Folder`, zenity) |
+| A folder or picture | Text field joined to a folder (or picture) icon button that opens a chooser (`Control::Folder`, `ui::input_icon_group`, zenity) |
 | A link | Text field; links are shortened when they hold tokens |
 
 **On/off options never go in a plain dropdown**, which holds one pick: two
