@@ -81,7 +81,8 @@ pub enum Page {
     /// Window gaps, borders, effects and focus in Hyprland (windows.rs),
     /// then the per-app window rules (windowrules.rs).
     Windows,
-    /// What the system is (about.rs).
+    /// What the system is (about.rs), then the settings backup
+    /// (backup.rs) and every setting not at its default (changed.rs).
     About,
     /// The battery above the power settings (power.rs), then the idle
     /// timings from hypridle.conf (idle.rs) above the lock settings, then
@@ -91,8 +92,6 @@ pub enum Page {
     Recording,
     /// Remote access, remote login and the tailnet (sharing.rs).
     Sharing,
-    /// Every setting not at its default (changed.rs).
-    Changed,
     /// The user's picture and full name (users.rs), then the enrolled
     /// fingerprints (fingerprint.rs).
     Users,
@@ -1603,15 +1602,6 @@ pub const PANELS: &[Panel] = &[
         ],
     },
     Panel {
-        id: "changed",
-        title: "Changed settings",
-        glyph: ico::LIST_CHECKS,
-        group: Group::System,
-        page: Page::Changed,
-        keywords: "modified customised customized non-default defaults reset",
-        sections: &[],
-    },
-    Panel {
         id: "sync",
         title: "Sync",
         glyph: ico::REFRESH_CW,
@@ -1824,7 +1814,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::INFO,
         group: Group::System,
         page: Page::About,
-        keywords: "system version hardware computer kernel cpu gpu memory disk bug report",
+        keywords: "system version hardware computer kernel cpu gpu memory disk bug report backup export import changed settings modified customised customized non-default defaults reset",
         sections: &[],
     },
 ];
@@ -1838,11 +1828,14 @@ const PROFILES: &[(&str, &str)] = &[
 
 /// The panel name that opens Keyboard on its key binds page.
 pub const SHORTCUTS: &str = "shortcuts";
+/// `-p changed`: the changed settings, at the end of About.
+pub const CHANGED: &str = "changed";
 
 /// Old panel names that now open another panel, and the key binds page's
 /// own name.
 const ALIASES: &[(&str, &str)] = &[
     (SHORTCUTS, "keyboard"),
+    (CHANGED, "about"),
     ("weather", "datetime"),
     ("idle", "power"),
     ("themes", "appearance"),

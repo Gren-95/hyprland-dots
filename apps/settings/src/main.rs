@@ -73,12 +73,8 @@ use args::Command;
 use store::Store;
 
 fn main() -> ExitCode {
-    let (panel, search, shortcuts) = match args::parse(std::env::args().skip(1)) {
-        Ok(Command::Open {
-            panel,
-            search,
-            shortcuts,
-        }) => (panel, search, shortcuts),
+    let (panel, search, at) = match args::parse(std::env::args().skip(1)) {
+        Ok(Command::Open { panel, search, at }) => (panel, search, at),
         Ok(Command::ListPanels) => {
             for p in schema::PANELS {
                 println!("{}\t{}", p.id, p.title);
@@ -107,7 +103,7 @@ fn main() -> ExitCode {
     };
 
     let result = iced::application(
-        move || App::new(panel, search.clone(), shortcuts, Store::new(Store::default_dir())),
+        move || App::new(panel, search.clone(), at, Store::new(Store::default_dir())),
         App::update,
         App::view,
     )
