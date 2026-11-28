@@ -1,17 +1,24 @@
 diff --git a/linux-rust/src/devices/airpods.rs b/linux-rust/src/devices/airpods.rs
-index 76ecce2..37ccbef 100644
+index 76ecce2..6d0e518 100644
 --- a/linux-rust/src/devices/airpods.rs
 +++ b/linux-rust/src/devices/airpods.rs
-@@ -142,6 +142,8 @@ impl AirPodsDevice {
+@@ -142,6 +142,15 @@ impl AirPodsDevice {
              }
          });
  
-+        spawn_control_socket(command_tx.clone());
++        let ear_detection = read_ear_detection_setting();
++        media_controller
++            .lock()
++            .await
++            .set_ear_detection_enabled(ear_detection)
++            .await;
++        write_control_state("ear_detection", serde_json::json!(ear_detection));
++        spawn_control_socket(command_tx.clone(), media_controller.clone());
 +
          let mc_listener = media_controller.lock().await;
          let aacp_manager_clone_listener = aacp_manager.clone();
          mc_listener
-@@ -166,6 +168,9 @@ impl AirPodsDevice {
+@@ -166,6 +175,9 @@ impl AirPodsDevice {
                          })
                          .await;
                  }
@@ -21,7 +28,7 @@ index 76ecce2..37ccbef 100644
              }
          });
  
-@@ -183,6 +188,9 @@ impl AirPodsDevice {
+@@ -183,6 +195,9 @@ impl AirPodsDevice {
                          })
                          .await;
                  }
@@ -31,7 +38,7 @@ index 76ecce2..37ccbef 100644
              }
          });
  
-@@ -204,6 +212,9 @@ impl AirPodsDevice {
+@@ -204,6 +219,9 @@ impl AirPodsDevice {
                          })
                          .await;
                  }
@@ -41,7 +48,7 @@ index 76ecce2..37ccbef 100644
              }
          });
  
-@@ -438,3 +449,73 @@ fn write_battery_state(mac: &str, battery_info: &[crate::bluetooth::aacp::Batter
+@@ -438,3 +456,106 @@ fn write_battery_state(mac: &str, battery_info: &[crate::bluetooth::aacp::Batter
          let _ = std::fs::rename(&tmp_path, &path);
      }
  }
@@ -71,8 +78,10 @@ index 76ecce2..37ccbef 100644
 +// $XDG_RUNTIME_DIR/librepods.sock (the runtime dir is private to the user):
 +//   listening-mode <1 off | 2 noise cancellation | 3 transparency | 4 adaptive>
 +//   conversation-detect <on|off>
++//   ear-detection <on|off>   pause and resume media when a bud leaves or enters the ear
 +fn spawn_control_socket(
 +    command_tx: tokio::sync::mpsc::UnboundedSender<(ControlCommandIdentifiers, Vec<u8>)>,
++    media_controller: Arc<Mutex<MediaController>>,
 +) {
 +    let Ok(runtime_dir) = std::env::var("XDG_RUNTIME_DIR") else {
 +        return;
@@ -90,6 +99,7 @@ index 76ecce2..37ccbef 100644
 +        use tokio::io::AsyncBufReadExt;
 +        while let Ok((stream, _)) = listener.accept().await {
 +            let tx = command_tx.clone();
++            let mc = media_controller.clone();
 +            tokio::spawn(async move {
 +                let mut lines = tokio::io::BufReader::new(stream).lines();
 +                while let Ok(Some(line)) = lines.next_line().await {
@@ -108,6 +118,12 @@ index 76ecce2..37ccbef 100644
 +                            ));
 +                            write_control_state("conversation_detect", serde_json::json!(on));
 +                        }
++                        (Some("ear-detection"), Some(v @ ("on" | "off"))) => {
++                            let on = v == "on";
++                            mc.lock().await.set_ear_detection_enabled(on).await;
++                            write_ear_detection_setting(on);
++                            write_control_state("ear_detection", serde_json::json!(on));
++                        }
 +                        _ => log::warn!("control socket: unknown command {:?}", line),
 +                    }
 +                }
@@ -115,11 +131,46 @@ index 76ecce2..37ccbef 100644
 +        }
 +    });
 +}
++
++// Whether media pauses and resumes when a bud leaves or enters the ear, kept
++// across restarts in $XDG_CONFIG_HOME/librepods/ear-detection ("on" or "off";
++// no file means on, librepods' own default). It has a file of its own because
++// the librepods window rewrites app_settings.json whole, dropping unknown keys.
++fn ear_detection_setting_path() -> std::path::PathBuf {
++    get_app_settings_path().with_file_name("ear-detection")
++}
++
++fn read_ear_detection_setting() -> bool {
++    std::fs::read_to_string(ear_detection_setting_path())
++        .map(|s| s.trim() != "off")
++        .unwrap_or(true)
++}
++
++fn write_ear_detection_setting(on: bool) {
++    let path = ear_detection_setting_path();
++    if let Some(dir) = path.parent() {
++        let _ = std::fs::create_dir_all(dir);
++    }
++    if let Err(e) = std::fs::write(&path, if on { "on\n" } else { "off\n" }) {
++        log::error!("ear detection setting: {}", e);
++    }
++}
 diff --git a/linux-rust/src/media_controller.rs b/linux-rust/src/media_controller.rs
-index 5bd68b1..8b40ffd 100644
+index 5bd68b1..6307b99 100644
 --- a/linux-rust/src/media_controller.rs
 +++ b/linux-rust/src/media_controller.rs
-@@ -564,7 +564,10 @@ impl MediaController {
+@@ -199,6 +199,10 @@ impl MediaController {
+         service.starts_with("org.mpris.MediaPlayer2.kdeconnect.mpris_")
+     }
+ 
++    pub async fn set_ear_detection_enabled(&self, enabled: bool) {
++        self.state.lock().await.ear_detection_enabled = enabled;
++    }
++
+     pub async fn handle_ear_detection(
+         &self,
+         old_statuses: Vec<EarDetectionStatus>,
+@@ -564,7 +568,10 @@ impl MediaController {
              return cached_profile;
          }
  

@@ -27,6 +27,8 @@ pub struct AirPods {
     /// The AirPods allow turning noise control off.
     pub allow_off: bool,
     pub conversation: Option<bool>,
+    /// Media pauses when a bud leaves the ear and resumes when it is back.
+    pub ear_pause: Option<bool>,
     /// Active card profile, e.g. "a2dp-sink".
     pub profile: String,
 }
@@ -42,6 +44,7 @@ pub struct Bud {
 pub enum Action {
     Mode(&'static str),
     Conversation(bool),
+    EarPause(bool),
     Codec(&'static str),
     ResetAudio,
 }
@@ -94,15 +97,17 @@ pub fn parse_battery(json: &str, mac: &str) -> (Option<Bud>, Option<Bud>, Option
     (part("left"), part("right"), part("case"))
 }
 
-/// librepods-controls.json: (listening mode, allow off, conversation awareness).
-pub fn parse_controls(json: &str) -> (Option<u8>, bool, Option<bool>) {
+/// librepods-controls.json: (listening mode, allow off, conversation
+/// awareness, ear pause).
+pub fn parse_controls(json: &str) -> (Option<u8>, bool, Option<bool>, Option<bool>) {
     let Ok(v) = serde_json::from_str::<serde_json::Value>(json) else {
-        return (None, false, None);
+        return (None, false, None, None);
     };
     (
         v["listening_mode"].as_u64().map(|m| m as u8),
         v["allow_off"].as_bool().unwrap_or(false),
         v["conversation_detect"].as_bool(),
+        v["ear_detection"].as_bool(),
     )
 }
 
@@ -112,7 +117,7 @@ pub fn read(mac: &str, name: &str) -> AirPods {
     let battery = std::fs::read_to_string(dir.join("librepods-battery.json")).unwrap_or_default();
     let controls = std::fs::read_to_string(dir.join("librepods-controls.json")).unwrap_or_default();
     let (left, right, case) = parse_battery(&battery, mac);
-    let (listening_mode, allow_off, conversation) = parse_controls(&controls);
+    let (listening_mode, allow_off, conversation, ear_pause) = parse_controls(&controls);
     let profile = system::run_blocking("bash", &args(&[&script(), "codec-status", mac]), None)
         .map(|s| s.trim().to_string())
         .unwrap_or_default();
@@ -126,6 +131,7 @@ pub fn read(mac: &str, name: &str) -> AirPods {
         listening_mode,
         allow_off,
         conversation,
+        ear_pause,
         profile,
     }
 }
@@ -136,6 +142,7 @@ pub fn command(mac: &str, action: &Action) -> Vec<String> {
     list.extend(match action {
         Action::Mode(mode) => args(&["mode", mode]),
         Action::Conversation(on) => args(&["conversation", if *on { "on" } else { "off" }]),
+        Action::EarPause(on) => args(&["ear-pause", if *on { "on" } else { "off" }]),
         Action::Codec(codec) => args(&["codec", mac, codec]),
         Action::ResetAudio => args(&["reset-audio", mac]),
     });
@@ -170,7 +177,7 @@ pub fn rows<'a, M: Clone + 'a>(a: &'a AirPods, idle: bool, on_action: impl Fn(Ac
     )];
     if !a.daemon {
         rows.push(ui::note(
-            "librepods is not running: noise control and conversation awareness need it",
+            "librepods is not running: noise control, conversation awareness and ear pause need it",
         ));
     } else {
         let modes = MODES
@@ -198,6 +205,15 @@ pub fn rows<'a, M: Clone + 'a>(a: &'a AirPods, idle: bool, on_action: impl Fn(Ac
             ico::MESSAGE_CIRCLE,
             "Conversation awareness".into(),
             "Lowers the volume when you start talking".into(),
+            vec![toggle],
+        ));
+        let on = a.ear_pause.unwrap_or(true);
+        let flip = on_action(Action::EarPause(!on));
+        let toggle = ui::switch(on, idle.then_some(move |_| flip.clone()));
+        rows.push(ui::item(
+            ico::CIRCLE_PAUSE,
+            "Pause when removed".into(),
+            "Pauses media when a bud leaves your ear, resumes when it is back".into(),
             vec![toggle],
         ));
     }
@@ -270,10 +286,14 @@ mod tests {
     fn reads_controls() {
         assert_eq!(
             parse_controls(r#"{"conversation_detect":false,"listening_mode":3}"#),
-            (Some(3), false, Some(false))
+            (Some(3), false, Some(false), None)
         );
-        assert_eq!(parse_controls(r#"{"allow_off":true}"#), (None, true, None));
-        assert_eq!(parse_controls("garbage"), (None, false, None));
+        assert_eq!(parse_controls(r#"{"allow_off":true}"#), (None, true, None, None));
+        assert_eq!(
+            parse_controls(r#"{"ear_detection":false}"#),
+            (None, false, None, Some(false))
+        );
+        assert_eq!(parse_controls("garbage"), (None, false, None, None));
     }
 
     #[test]
@@ -286,5 +306,6 @@ mod tests {
             &command("CC:22", &Action::Conversation(true))[1..],
             ["conversation", "on"]
         );
+        assert_eq!(&command("CC:22", &Action::EarPause(false))[1..], ["ear-pause", "off"]);
     }
 }
