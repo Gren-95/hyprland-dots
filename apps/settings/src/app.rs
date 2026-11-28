@@ -234,6 +234,8 @@ pub enum Message {
     Reset(&'static str),
     /// A search result: open the panel, scroll to the setting, outline it.
     Reveal(usize, &'static str),
+    /// A search result: open the panel at this section.
+    RevealSection(usize, &'static str),
     Reload,
     Network(network::Msg),
     Bluetooth(bluetooth::Msg),
@@ -796,6 +798,10 @@ impl App {
                 self.searching = false;
                 self.highlight = Some((file, Instant::now()));
                 return reveal::reveal(PANELS[panel].id, file);
+            }
+            Message::RevealSection(panel, title) => {
+                let open = self.update(Message::SelectPanel(panel));
+                return open.chain(reveal::reveal_section(PANELS[panel].id, title));
             }
             Message::Reload => {
                 self.reload();

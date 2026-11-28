@@ -58,10 +58,12 @@ settings --help
 ```
 
 The search field at the top of the sidebar (Ctrl+F) turns the panel list
-into results, like GNOME Settings: the panels whose name matches, and under
-the others the settings whose label, help text or choices match. Clicking a
-panel opens it; clicking a setting opens its panel, scrolls to it and
-outlines it for two seconds. Escape empties the field. In a narrow window the sidebar
+into results, like GNOME Settings: the panels whose name or keywords match,
+each with the sections whose title or search words match (marked with a
+list icon, `schema::PARTS` names the ones pages build themselves) and the
+settings whose label, help text or choices match. Clicking a panel opens
+it; clicking a section opens its panel scrolled to it; clicking a setting
+opens its panel, scrolls to it and outlines it for two seconds. Escape empties the field. In a narrow window the sidebar
 shows only icons and widens while you search.
 
 Sliders write when released. Text fields write on Enter.

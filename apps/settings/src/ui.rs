@@ -21,11 +21,15 @@ pub fn icon<'a, M: 'a>(icon: Icon, size: f32) -> Element<'a, M> {
 /// A section header followed by a card holding `rows`.
 pub fn section<'a, M: 'a>(body: Column<'a, M>, title: &str, rows: Vec<Element<'a, M>>) -> Column<'a, M> {
     body.push(Space::new().height(8))
+        // The id lets a search result scroll to the section (reveal.rs).
         .push(
-            text(title.to_uppercase())
-                .font(style::FONT_BOLD)
-                .size(11)
-                .color(style::MUTED_DEEP),
+            container(
+                text(title.to_uppercase())
+                    .font(style::FONT_BOLD)
+                    .size(11)
+                    .color(style::MUTED_DEEP),
+            )
+            .id(crate::reveal::section_id(title)),
         )
         .push(container(column(rows).spacing(2)).padding(6).style(style::card))
 }

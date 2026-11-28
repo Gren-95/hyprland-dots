@@ -18,12 +18,26 @@ pub fn row_id(file: &str) -> Id {
     Id::from(format!("setting:{file}"))
 }
 
+/// The widget id of a section's header (ui::section).
+pub fn section_id(title: &str) -> Id {
+    Id::from(format!("section:{title}"))
+}
+
 /// Scroll the scrollable `scroll` so the row of the setting stored in `file`
 /// is near its top.
 pub fn reveal<T: Send + 'static>(scroll: &'static str, file: &str) -> Task<T> {
+    reveal_id(scroll, row_id(file))
+}
+
+/// Scroll the scrollable `scroll` so the section titled `title` is near its top.
+pub fn reveal_section<T: Send + 'static>(scroll: &'static str, title: &str) -> Task<T> {
+    reveal_id(scroll, section_id(title))
+}
+
+fn reveal_id<T: Send + 'static>(scroll: &'static str, row: Id) -> Task<T> {
     operate(FindRow {
         scroll: Id::new(scroll),
-        row: row_id(file),
+        row,
         content_top: None,
         row_top: None,
     })

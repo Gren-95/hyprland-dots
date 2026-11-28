@@ -1,7 +1,7 @@
 //! The sidebar: a search field over the list of panels. While there is text
 //! in the field the list shows the search results instead: the matching
-//! panels, each with its matching settings under it. Clicking a result
-//! opens its panel.
+//! panels, each with its matching sections and settings under it. Clicking
+//! a result opens its panel there.
 
 use iced::widget::{Column, Space, button, column, container, row, scrollable, text, text_input, tooltip};
 use iced::{Alignment, Element, Length};
@@ -103,19 +103,34 @@ fn results<'a>(open: usize, query: &str) -> Column<'a, Message> {
     let mut list = column![];
     for group in groups {
         list = list.push(panel_entry(group.panel, group.panel == open));
+        // Sections, then settings, indented under the panel name.
+        for title in group.sections {
+            list = list.push(result_entry(
+                ui::icon(ico::LIST, 13.0),
+                title,
+                Message::RevealSection(group.panel, title),
+            ));
+        }
         for setting in group.settings {
-            // Indented under the panel name, past its glyph.
-            let reveal = Message::Reveal(group.panel, setting.file);
-            let entry = button(text(setting.label).size(13))
-                .on_press(reveal.clone())
-                .width(Length::Fill)
-                .padding([6, 12])
-                .style(style::nav(false));
-            let entry = crate::focus::focusable(entry, Some(reveal));
-            list = list.push(row![Space::new().width(34), entry]);
+            list = list.push(result_entry(
+                Space::new().width(13).into(),
+                setting.label,
+                Message::Reveal(group.panel, setting.file),
+            ));
         }
     }
     list
+}
+
+/// One result under its panel, past the panel's glyph: a section with the
+/// list mark, a setting without.
+fn result_entry<'a>(mark: Element<'a, Message>, label: &'a str, reveal: Message) -> Element<'a, Message> {
+    let entry = button(row![mark, text(label).size(13)].spacing(8).align_y(Alignment::Center))
+        .on_press(reveal.clone())
+        .width(Length::Fill)
+        .padding([6, 12])
+        .style(style::nav(false));
+    row![Space::new().width(26), crate::focus::focusable(entry, Some(reveal))].into()
 }
 
 /// Icons only; the search glyph widens the sidebar so the field fits.
