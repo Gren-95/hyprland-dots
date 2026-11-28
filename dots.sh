@@ -1099,6 +1099,35 @@ setup_thumbnailers() {
     log_success "Thumbnailers linked into $dest"
 }
 
+# Desktop entries that override the system ones (applications/), linked into
+# ~/.local/share/applications, which the launcher and gio read first. The
+# commands they run are linked into ~/.local/bin: Exec cannot expand $HOME.
+setup_desktop_entries() {
+    local dest="$HOME/.local/share/applications"
+    local entry
+
+    log_info "Linking desktop entries..."
+    mkdir -p "$dest" "$HOME/.local/bin"
+    for entry in "$DOTS_DIR"/applications/*.desktop; do
+        ln -sf "$entry" "$dest/$(basename "$entry")"
+    done
+    ln -sf "$DOTS_DIR/config/scripts/teamviewer.sh" "$HOME/.local/bin/dots-teamviewer"
+    log_success "Desktop entries linked into $dest"
+}
+
+# TeamViewer is only used to reach other computers, so its daemon does not
+# start at boot: the TeamViewer entry (dots-teamviewer) runs it while the app
+# is open.
+setup_teamviewer() {
+    systemctl cat teamviewerd.service >/dev/null 2>&1 || return 0
+    log_info "Stopping teamviewerd from starting at boot (needs sudo)..."
+    if sudo systemctl disable --now teamviewerd.service; then
+        log_success "teamviewerd starts with the TeamViewer app only"
+    else
+        log_warning "Could not disable teamviewerd"
+    fi
+}
+
 # Thumbnailer programs. The file manager's thumbnail sandbox only sees /usr,
 # so the scripts the .thumbnailer files call are installed to /usr/local/bin
 # with sudo. model-thumbnailer renders STL, GLB and OBJ models;
@@ -1224,6 +1253,21 @@ setup_sysctl() {
     done
 }
 
+# Boot-time kernel settings sysctl cannot set (system/tmpfiles.d), installed
+# to /etc/tmpfiles.d and applied now.
+setup_tmpfiles() {
+    local file
+    for file in "$DOTS_DIR"/system/tmpfiles.d/*.conf; do
+        log_info "Installing $(basename "$file") to /etc/tmpfiles.d (needs sudo)..."
+        if sudo install -Dm644 "$file" "/etc/tmpfiles.d/$(basename "$file")" &&
+            sudo systemd-tmpfiles --create "/etc/tmpfiles.d/$(basename "$file")"; then
+            log_success "$(basename "$file") applied"
+        else
+            log_warning "Could not apply $(basename "$file")"
+        fi
+    done
+}
+
 # Initial system setup
 system_setup() {
     log_info "Running initial system setup..."
@@ -1237,6 +1281,8 @@ system_setup() {
 
     setup_webcam_ir_fix
     setup_sysctl
+    setup_tmpfiles
+    setup_teamviewer
 
     # Allow current user to manage Tailscale without sudo
     if command_exists tailscale; then
@@ -1364,6 +1410,9 @@ cmd_setup() {
 
     # Nautilus thumbnailers
     setup_step "Thumbnailers" setup_thumbnailers
+
+    # Desktop entry overrides (kitty as a single instance)
+    setup_step "Desktop entries" setup_desktop_entries
 
     # Thumbnailers that run a program need a root-owned copy of it
     echo ""
