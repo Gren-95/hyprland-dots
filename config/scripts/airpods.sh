@@ -4,12 +4,14 @@
 # Usage:
 #   airpods.sh mode <off|anc|transparency|adaptive>   noise control (via librepods)
 #   airpods.sh conversation <on|off>                   conversation awareness (via librepods)
+#   airpods.sh ear-pause <on|off>                      pause media when a bud leaves the ear (via librepods)
 #   airpods.sh codec <MAC> <aac|sbc-xq|sbc>            A2DP codec for the AirPods card
 #   airpods.sh codec-status <MAC>                      print the active card profile
 #   airpods.sh reset-audio <MAC>                       drop and restore the audio profile
 #
-# Noise control and conversation awareness go to the patched librepods daemon
-# over $XDG_RUNTIME_DIR/librepods.sock (see librepods/control-socket.patch).
+# Noise control, conversation awareness and ear pause go to the patched
+# librepods daemon over $XDG_RUNTIME_DIR/librepods.sock (see
+# librepods/control-socket.patch). The daemon keeps ear pause across restarts.
 # reset-audio switches the card off and back to its A2DP profile, which brings
 # back a bud that went silent while the other kept playing.
 set -euo pipefail
@@ -65,6 +67,13 @@ case ${1:-} in
         }
         send "conversation-detect $2"
         ;;
+    ear-pause)
+        [[ ${2:-} == on || ${2:-} == off ]] || {
+            echo "usage: airpods.sh ear-pause on|off" >&2
+            exit 2
+        }
+        send "ear-detection $2"
+        ;;
     codec)
         pactl set-card-profile "$(card_for "${2:?MAC}")" "$(profile_for "${3:?codec}")"
         ;;
@@ -82,7 +91,7 @@ case ${1:-} in
         pactl set-card-profile "$card" "$profile"
         ;;
     *)
-        sed -n '3,9p' "$0" | sed 's/^# \{0,1\}//' >&2
+        sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//' >&2
         exit 2
         ;;
 esac
