@@ -8,5 +8,6 @@ user_home=$(getent passwd tester | cut -d: -f6)
 echo 'tester ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/tester
 cp -r /repo "$user_home/dots"
 chown -R tester:tester "$user_home/dots"
-su - tester -c 'cd ~/dots && ./dots.sh setup --yes' 2>&1 || echo "=== dots.sh setup failed ==="
-su - tester -c 'ls -l ~/.local/share/thumbnailers ~/.config; command -v unzip magick'
+# The minimal image has no su; sudo is installed above.
+sudo -iu tester bash -c 'cd ~/dots && ./dots.sh setup --yes' 2>&1 || echo "=== dots.sh setup failed ==="
+sudo -iu tester bash -c 'ls -l ~/.local/share/thumbnailers ~/.config; command -v unzip magick'
