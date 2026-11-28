@@ -41,6 +41,7 @@ use crate::services;
 use crate::sharing;
 use crate::shortcuts;
 use crate::sidebar;
+use crate::snapshots;
 use crate::startup;
 use crate::store::{Store, Value};
 use crate::style;
@@ -155,6 +156,7 @@ pub struct App {
     backup: backup::State,
     sharing: sharing::State,
     flatpak: flatpak::State,
+    snapshots: snapshots::State,
     firmware: firmware::State,
     thunderbolt: thunderbolt::State,
     privacy: privacy::State,
@@ -262,6 +264,7 @@ pub enum Message {
     Backup(backup::Msg),
     Sharing(sharing::Msg),
     Flatpak(flatpak::Msg),
+    Snapshots(snapshots::Msg),
     Firmware(firmware::Msg),
     Thunderbolt(thunderbolt::Msg),
     Privacy(privacy::Msg),
@@ -322,6 +325,7 @@ impl App {
             backup: backup::State::default(),
             sharing: sharing::State::default(),
             flatpak: flatpak::State::default(),
+            snapshots: snapshots::State::default(),
             firmware: firmware::State::default(),
             thunderbolt: thunderbolt::State::default(),
             privacy: privacy::State::default(),
@@ -371,7 +375,10 @@ impl App {
             Page::Settings => Task::none(),
             Page::Users => self.users.update(users::Msg::Load).map(Message::Users),
             Page::Displays => self.displays.update(displays::Msg::Load).map(Message::Displays),
-            Page::Updates => self.updates.update(updates::Msg::Load).map(Message::Updates),
+            Page::Updates => Task::batch([
+                self.updates.update(updates::Msg::Load).map(Message::Updates),
+                self.snapshots.update(snapshots::Msg::Load).map(Message::Snapshots),
+            ]),
             Page::Services => Task::batch([
                 self.services.update(services::Msg::Refresh).map(Message::Services),
                 self.units.update(units::Msg::Load).map(Message::Units),
@@ -563,6 +570,7 @@ impl App {
             }
             Message::Sharing(msg) => return self.sharing.update(msg).map(Message::Sharing),
             Message::Flatpak(msg) => return self.flatpak.update(msg).map(Message::Flatpak),
+            Message::Snapshots(msg) => return self.snapshots.update(msg).map(Message::Snapshots),
             Message::Firmware(msg) => return self.firmware.update(msg).map(Message::Firmware),
             Message::Thunderbolt(msg) => return self.thunderbolt.update(msg).map(Message::Thunderbolt),
             Message::Privacy(msg) => return self.privacy.update(msg).map(Message::Privacy),
@@ -953,13 +961,13 @@ impl App {
                     .map(|r| r.map(Message::Updates))
                     .collect();
                 body = ui::section(body, "System", run);
-                let snaps = self
-                    .updates
-                    .snapshot_rows()
-                    .into_iter()
-                    .map(|r| r.map(Message::Updates))
-                    .collect();
-                ui::section(body, "Snapshots", snaps).into()
+                match self.snapshots.rows() {
+                    Some(rows) => {
+                        let rows = rows.into_iter().map(|r| r.map(Message::Snapshots)).collect();
+                        ui::section(body, "Snapshots", rows).into()
+                    }
+                    None => body.into(),
+                }
             }
             Page::Displays => {
                 let mut body = page_column(panel.title, layout);
