@@ -14,10 +14,14 @@ ColumnLayout {
     signal hovered(int index)
     spacing: Theme.spacing.md
 
-    function _glyph(p)  { return p === PowerProfile.Performance ? "󱐋"          : p === PowerProfile.Balanced ? "󰾅" : "󰌪" }
-    function _label(p)  { return p === PowerProfile.Performance ? "Performance" : p === PowerProfile.Balanced ? "Balanced" : "Saver" }
-    function _accent(p) { return p === PowerProfile.Performance ? Theme.accent.red     : p === PowerProfile.Balanced ? Theme.accent.yellow : Theme.accent.green }
-    function _desc(p)   { return p === PowerProfile.Performance ? "Maximum speed. Runs hotter and drains the battery."
+    // A profile is a PowerProfile value, or a firmware mode name
+    // (FirmwareProfile.extras: "cool", "quiet").
+    function _glyph(p)  { return p === "cool" ? "󰜗" : p === "quiet" ? "󰝟" : p === PowerProfile.Performance ? "󱐋"          : p === PowerProfile.Balanced ? "󰾅" : "󰌪" }
+    function _label(p)  { return p === "cool" ? "Cool" : p === "quiet" ? "Quiet" : p === PowerProfile.Performance ? "Performance" : p === PowerProfile.Balanced ? "Balanced" : "Saver" }
+    function _accent(p) { return p === "cool" ? Theme.accent.teal : p === "quiet" ? Theme.accent.purple : p === PowerProfile.Performance ? Theme.accent.red     : p === PowerProfile.Balanced ? Theme.accent.yellow : Theme.accent.green }
+    function _desc(p)   { return p === "cool"                     ? "Keeps the laptop cool to the touch at lower speed. Asks for the password."
+                               : p === "quiet"                    ? "Keeps the fans quiet at lower speed. Asks for the password."
+                               : p === PowerProfile.Performance ? "Maximum speed. Runs hotter and drains the battery."
                                : p === PowerProfile.Balanced    ? "Default. Even power and performance."
                                                                 : "Extends battery life by throttling." }
 
