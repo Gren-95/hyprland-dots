@@ -208,10 +208,20 @@ impl State {
             ico::IMAGE,
             "Picture".into(),
             "Shown on the lock and login screens".into(),
-            vec![ui::button_group(vec![
-                ("Choose…", idle.then_some(Msg::Choose), Action::Normal),
-                ("Make initials picture", idle.then_some(Msg::Initials), Action::Normal),
-            ])],
+            vec![
+                ui::icon_action(
+                    ico::CASE_UPPER,
+                    "Make an initials picture",
+                    idle.then_some(Msg::Initials),
+                    Action::Normal,
+                ),
+                ui::icon_action(
+                    ico::IMAGE,
+                    "Choose a picture",
+                    idle.then_some(Msg::Choose),
+                    Action::Normal,
+                ),
+            ],
         );
         let shown = self.name_draft.as_deref().unwrap_or(&r.real_name);
         let field = text_input("Full name", shown)

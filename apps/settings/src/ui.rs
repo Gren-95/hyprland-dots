@@ -379,6 +379,31 @@ pub fn input_group<'a, M: Clone + 'a>(
     fields_group(vec![field], buttons)
 }
 
+/// A text field with icon buttons joined to its right, each saying what it
+/// does on hover (a folder chooser beside a folder field).
+pub fn input_icon_group<'a, M: Clone + 'a>(
+    field: TextInput<'a, M>,
+    buttons: Vec<(Icon, &'a str, Option<M>)>,
+) -> Element<'a, M> {
+    let count = 1 + buttons.len();
+    let mut group = Row::new().spacing(-1.0).align_y(Alignment::Center).push(
+        field
+            .size(GROUP_TEXT)
+            .padding([8, 10])
+            .width(Length::Fill)
+            .style(style::field_at(style::Joint::of(0, count))),
+    );
+    for (i, (glyph, words, on_press)) in buttons.into_iter().enumerate() {
+        let activate = on_press.clone();
+        let b = button(icon(glyph, 16.0))
+            .on_press_maybe(on_press)
+            .padding([8, 12])
+            .style(style::action_at(style::Action::Normal, style::Joint::of(i + 1, count)));
+        group = group.push(tip(focusable(b, activate), words));
+    }
+    group.into()
+}
+
 /// An input group of several text fields followed by buttons.
 pub fn fields_group<'a, M: Clone + 'a>(
     fields: Vec<TextInput<'a, M>>,
