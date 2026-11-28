@@ -72,7 +72,7 @@ pub fn search(query: &str) -> Vec<PanelMatches> {
                     section
                         .settings
                         .iter()
-                        .filter(|s| crate::schema::has_hardware(s.file) && matches(query, panel, section, s))
+                        .filter(|s| crate::hardware::has(s.file) && matches(query, panel, section, s))
                 })
                 .collect();
             (!settings.is_empty()).then_some(PanelMatches { panel: i, settings })

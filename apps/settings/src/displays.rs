@@ -17,24 +17,6 @@ use crate::ui;
 /// Seconds a changed setup waits for Keep.
 pub const REVERT_AFTER: u32 = 15;
 
-/// Whether an ambient light sensor is there for automatic brightness: an
-/// iio device reporting illuminance (what iio-sensor-proxy reads). Looked
-/// up once.
-pub fn light_sensor() -> bool {
-    static FOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *FOUND.get_or_init(|| {
-        std::fs::read_dir("/sys/bus/iio/devices").is_ok_and(|devices| {
-            devices.flatten().any(|d| {
-                std::fs::read_dir(d.path()).is_ok_and(|files| {
-                    files
-                        .flatten()
-                        .any(|f| f.file_name().to_string_lossy().starts_with("in_illuminance"))
-                })
-            })
-        })
-    })
-}
-
 const SCALES: &[f64] = &[1.0, 1.25, 1.5, 1.75, 2.0];
 const ROTATIONS: &[(i64, &str)] = &[(0, "Normal"), (1, "90°"), (2, "180°"), (3, "270°")];
 
