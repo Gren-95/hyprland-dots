@@ -868,12 +868,18 @@ install_dependencies() {
     fi
 
     log_info "Adding required COPR repositories..."
-    sudo dnf copr enable -y lionheartp/Hyprland
+    if ! sudo dnf copr enable -y lionheartp/Hyprland; then
+        log_error "Could not add the lionheartp/Hyprland COPR"
+        return 1
+    fi
     sudo dnf copr enable -y errornointernet/quickshell ||
         log_warning "Quickshell COPR not available — build from source: https://quickshell.outfoxxed.me"
 
     log_info "Installing dependencies..."
-    sudo dnf install -y "${DEPS_DNF[@]}"
+    if ! sudo dnf install -y "${DEPS_DNF[@]}"; then
+        log_error "Could not install the dependencies (see the dnf output above)"
+        return 1
+    fi
 
     log_success "Dependencies installed"
 
@@ -1119,7 +1125,7 @@ setup_desktop_entries() {
 # start at boot: the TeamViewer entry (dots-teamviewer) runs it while the app
 # is open.
 setup_teamviewer() {
-    systemctl cat teamviewerd.service >/dev/null 2>&1 || return 0
+    systemctl list-unit-files --no-legend teamviewerd.service 2>/dev/null | grep -q . || return 0
     log_info "Stopping teamviewerd from starting at boot (needs sudo)..."
     if sudo systemctl disable --now teamviewerd.service; then
         log_success "teamviewerd starts with the TeamViewer app only"
