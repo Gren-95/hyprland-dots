@@ -14,6 +14,7 @@ mod cli;
 mod controls;
 mod defaultapps;
 mod displays;
+mod fingerprint;
 mod flatpak;
 mod focus;
 mod fonts;
