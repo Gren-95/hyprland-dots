@@ -367,10 +367,70 @@ pub fn valid_combo(combo: &str) -> bool {
     !combo.is_empty() && combo.chars().all(|c| c.is_ascii_alphanumeric() || " +_".contains(c))
 }
 
-/// An action as hypr-binds.sh reports it: one `hl.dsp.*(...)` call on one
-/// line, taken from the user's own Lua config.
+/// An action as hypr-binds.sh reports it: one `hl.dsp.<name>(...)` call
+/// whose arguments are literals only (strings, numbers, plain names and
+/// tables of them, joined with `..`). A stored or imported bind can say what
+/// Hyprland does when it is pressed, but nothing in it can run when
+/// settings.lua loads: no calls of any form, no member access, no brackets,
+/// comments or statement separators.
 pub fn valid_action(action: &str) -> bool {
-    action.starts_with("hl.dsp.") && action.ends_with(')') && !action.contains('\n')
+    let Some(rest) = action.strip_prefix("hl.dsp.") else {
+        return false;
+    };
+    let Some((name, args)) = rest.split_once('(') else {
+        return false;
+    };
+    name.split('.').all(is_lua_name) && args.strip_suffix(')').is_some_and(literal_args)
+}
+
+fn is_lua_name(s: &str) -> bool {
+    s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+        && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Lua literals only. A name followed by a string or a table would be a call
+/// (`load"…"`, `f{…}`), so that is refused like any parenthesis.
+fn literal_args(args: &str) -> bool {
+    let mut chars = args.chars().peekable();
+    let mut after_name = false;
+    while let Some(c) = chars.next() {
+        match c {
+            ' ' | '\t' => continue,
+            '"' | '\'' => {
+                if after_name || !string_rest(&mut chars, c) {
+                    return false;
+                }
+            }
+            '{' if after_name => return false,
+            '{' | '}' | ',' | '=' | '+' => {}
+            // `..` joins strings; a single dot would reach into a table.
+            '.' if chars.next_if_eq(&'.').is_some() => {}
+            // A minus sign, but not the start of a comment.
+            '-' if chars.peek() != Some(&'-') => {}
+            c if c.is_ascii_digit() => while chars.next_if(|d| d.is_ascii_digit() || *d == '.').is_some() {},
+            c if c.is_ascii_alphabetic() || c == '_' => {
+                while chars.next_if(|d| d.is_ascii_alphanumeric() || *d == '_').is_some() {}
+                after_name = true;
+                continue;
+            }
+            _ => return false,
+        }
+        after_name = false;
+    }
+    true
+}
+
+/// The rest of a string literal opened with `quote`, on one line.
+fn string_rest(chars: &mut std::iter::Peekable<std::str::Chars<'_>>, quote: char) -> bool {
+    while let Some(c) = chars.next() {
+        match c {
+            '\n' => return false,
+            '\\' if chars.next().is_none() => return false,
+            c if c == quote => return true,
+            _ => {}
+        }
+    }
+    false
 }
 
 fn bind_options(locked: bool, repeating: bool) -> String {
@@ -809,6 +869,40 @@ mod tests {
         );
         assert!(bind_lua("SUPER + \")", "hl.dsp.x()", false, false).is_err());
         assert!(bind_lua("SUPER + R", "os.execute(\"x\")", false, false).is_err());
+    }
+
+    #[test]
+    fn accepts_only_literal_actions() {
+        for ok in [
+            "hl.dsp.exec_cmd(\"bash ~/.config/scripts/lid.sh close\")",
+            "hl.dsp.exec_cmd(\"sh -c 'cur=$(brightnessctl -d \\\"*::kbd_backlight\\\" g); next=$(( cur + 1 ))'\")",
+            "hl.dsp.focus({ workspace = \"e-1\" })",
+            "hl.dsp.window.fullscreen_state({ internal = 1, client = -1 })",
+            "hl.dsp.window.resize({ x = -20, y = 0, relative = true })",
+            "hl.dsp.window.cycle_next({ next = false })",
+            "hl.dsp.window.close()",
+            "hl.dsp.exec_cmd(var_fileManager)",
+            "hl.dsp.exec_cmd(var_term .. \" -e nvim\")",
+            "hl.dsp.layout(\"togglesplit\")",
+        ] {
+            assert!(valid_action(ok), "{ok}");
+        }
+        for bad in [
+            "hl.dsp.x(), os.execute(\"rm -rf ~\"), hl.dsp.y()",
+            "hl.dsp.exec_cmd(os.execute(\"x\"))",
+            "hl.dsp.exec_cmd(os.execute\"x\")",
+            "hl.dsp.exec_cmd(load \"x\")",
+            "hl.dsp.exec_cmd(f{})",
+            "hl.dsp.exec_cmd(\"x\") -- )",
+            "hl.dsp.exec_cmd([[x]])",
+            "hl.dsp.exec_cmd(\"x\"; os.exit())",
+            "hl.dsp.exec_cmd(\"unterminated)",
+            "hl.dsp.exec_cmd(\"x\")\nos.exit()",
+            "hl.dsp.(\"x\")",
+            "os.execute(\"x\")",
+        ] {
+            assert!(!valid_action(bad), "{bad}");
+        }
         assert_eq!(binds_lua(&BTreeMap::new()).unwrap(), "");
     }
 
