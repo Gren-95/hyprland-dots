@@ -88,6 +88,7 @@ Scope {
     // Game mode: what it does (gamemode.sh reads the rest of these files).
     property bool gamemodeEffects: true
     property bool gamemodePerformance: true
+    property bool gamemodeHugepages: true
     property bool gamemodeHideBar: true
     property bool gamemodeDnd: true
     property bool gamemodeSyncs: true
@@ -269,6 +270,7 @@ Scope {
         { name: "animations",           file: "animations",             type: "bool" },
         { name: "gamemodeEffects", file: "gamemode-effects", type: "bool" },
         { name: "gamemodePerformance", file: "gamemode-performance", type: "bool" },
+        { name: "gamemodeHugepages", file: "gamemode-hugepages", type: "bool" },
         { name: "gamemodeHideBar", file: "gamemode-hide-bar", type: "bool" },
         { name: "gamemodeDnd", file: "gamemode-dnd", type: "bool" },
         { name: "gamemodeSyncs", file: "gamemode-syncs", type: "bool" },

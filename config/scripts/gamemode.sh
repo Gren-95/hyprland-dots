@@ -15,6 +15,8 @@
 # Settings (settings app, Gaming), each 1 (default) or 0:
 #   gamemode-effects      Hyprland animations, blur, shadows, gaps, rounding off
 #   gamemode-performance  the performance power profile
+#   gamemode-hugepages    transparent huge pages for every program ("always");
+#                         needs system/tmpfiles.d/90-dots-thp.conf (dots.sh setup)
 #   gamemode-syncs        pause the Immich and Jellyfin syncs
 #   gamemode-night        pause night light
 #   gamemode-docker       pause running Docker containers
@@ -42,6 +44,7 @@ PAUSED_FILE="$RUNTIME_DIR/gamemode.paused"
 SYNC_TOGGLE="$SCRIPTS_DIR/sync-toggle.sh"
 NIGHT="$SCRIPTS_DIR/night.sh"
 GAME_PROFILE="performance"
+THP_FILE="/sys/kernel/mm/transparent_hugepage/enabled"
 FALLBACK_PROFILE="balanced"
 
 state_word() {
@@ -128,6 +131,28 @@ resume_background() {
     rm -f "$PAUSED_FILE"
 }
 
+# The kernel marks the active mode in brackets: "always [madvise] never".
+thp_mode() { sed -n 's/.*\[\(.*\)\].*/\1/p' "$THP_FILE"; }
+
+# Huge pages for every program while a game runs; the mode before is kept in
+# PAUSED_FILE so hugepages_restore puts it back.
+hugepages_on() {
+    does hugepages && [[ -w "$THP_FILE" ]] || return 0
+    local mode
+    mode=$(thp_mode)
+    [[ "$mode" == always ]] && return 0
+    if printf 'always\n' 2>/dev/null >"$THP_FILE"; then
+        echo "thp=$mode" >>"$PAUSED_FILE"
+    fi
+}
+
+hugepages_restore() {
+    local mode
+    mode=$(paused_value thp)
+    [[ -n "$mode" && -w "$THP_FILE" ]] || return 0
+    printf '%s\n' "$mode" 2>/dev/null >"$THP_FILE" || true
+}
+
 game_on() {
     is_on && return 0
     local profile
@@ -142,6 +167,7 @@ game_on() {
     fi
     does performance && { powerprofilesctl set "$GAME_PROFILE" 2>/dev/null || true; }
     pause_background
+    hugepages_on
     write_state "on $profile"
     notify low gamemode input-gaming "Game mode" "On" 2000
 }
@@ -154,6 +180,7 @@ game_off() {
     write_state off
     hyprctl reload >/dev/null
     powerprofilesctl set "$profile" 2>/dev/null || true
+    hugepages_restore
     resume_background
     notify low gamemode input-gaming "Game mode" "Off" 2000
 }

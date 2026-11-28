@@ -1224,6 +1224,21 @@ setup_sysctl() {
     done
 }
 
+# Boot-time kernel settings sysctl cannot set (system/tmpfiles.d), installed
+# to /etc/tmpfiles.d and applied now.
+setup_tmpfiles() {
+    local file
+    for file in "$DOTS_DIR"/system/tmpfiles.d/*.conf; do
+        log_info "Installing $(basename "$file") to /etc/tmpfiles.d (needs sudo)..."
+        if sudo install -Dm644 "$file" "/etc/tmpfiles.d/$(basename "$file")" &&
+            sudo systemd-tmpfiles --create "/etc/tmpfiles.d/$(basename "$file")"; then
+            log_success "$(basename "$file") applied"
+        else
+            log_warning "Could not apply $(basename "$file")"
+        fi
+    done
+}
+
 # Initial system setup
 system_setup() {
     log_info "Running initial system setup..."
@@ -1237,6 +1252,7 @@ system_setup() {
 
     setup_webcam_ir_fix
     setup_sysctl
+    setup_tmpfiles
 
     # Allow current user to manage Tailscale without sudo
     if command_exists tailscale; then
