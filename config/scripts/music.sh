@@ -27,7 +27,8 @@ start() {
         echo "music: already playing"
         return 0
     fi
-    find "$MUSIC_DIR" -type f \( -iname '*.mp3' -o -iname '*.flac' -o -iname '*.ogg' \
+    # -H: ~/Music may be a symlink to another disk; follow it, not links inside.
+    find -H "$MUSIC_DIR" -type f \( -iname '*.mp3' -o -iname '*.flac' -o -iname '*.ogg' \
         -o -iname '*.opus' -o -iname '*.m4a' -o -iname '*.wav' -o -iname '*.aac' \) >"$PLAYLIST"
     if [[ ! -s $PLAYLIST ]]; then
         echo "music: no tracks in $MUSIC_DIR" >&2
