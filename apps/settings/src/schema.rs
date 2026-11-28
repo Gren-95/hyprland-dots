@@ -1454,11 +1454,16 @@ pub const PANELS: &[Panel] = &[
                     Setting {
                         file: "gamemode-performance",
                         label: "Power",
-                        help: "The performance power profile, and no dimming or locking",
+                        help: "The performance power profile, huge pages for every program, and no dimming or locking",
                         control: Control::Toggles(&[
                             Toggle {
                                 file: "gamemode-performance",
                                 label: "Performance",
+                                default: true,
+                            },
+                            Toggle {
+                                file: "gamemode-hugepages",
+                                label: "Huge pages",
                                 default: true,
                             },
                             Toggle {
