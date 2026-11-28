@@ -95,7 +95,8 @@ pub enum Page {
     /// The user's picture and full name (users.rs), then the enrolled
     /// fingerprints (fingerprint.rs).
     Users,
-    /// Monitors (displays.rs), then the night light settings.
+    /// Monitors (displays.rs), then automatic brightness (shown with a light
+    /// sensor) and the night light settings.
     Displays,
     /// Running upi and the Timeshift snapshots (updates.rs).
     Updates,
@@ -142,6 +143,21 @@ pub const SHOWN_WHEN: &[(&str, &str)] = &[
     ("anim-scale", "animations"),
     ("border-angle", "border-gradient"),
 ];
+
+/// A setting file and whether this machine has the hardware it needs.
+pub type HardwareNeed = (&'static str, fn() -> bool);
+
+/// Settings for hardware a machine may lack. Their rows, and search results
+/// for them, show only when the machine has it.
+pub const NEEDS_HARDWARE: &[HardwareNeed] = &[("auto-brightness", crate::displays::light_sensor)];
+
+/// Whether this machine has what a setting needs (NEEDS_HARDWARE).
+pub fn has_hardware(file: &str) -> bool {
+    NEEDS_HARDWARE
+        .iter()
+        .find(|(f, _)| *f == file)
+        .is_none_or(|(_, present)| present())
+}
 
 pub struct Section {
     pub title: &'static str,
@@ -766,36 +782,47 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::MONITOR,
         group: Group::Appearance,
         page: Page::Displays,
-        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position night light blue warm",
-        sections: &[Section {
-            title: "Night light",
-            settings: &[
-                number(
-                    "night-temperature",
-                    "Colour temperature",
-                    "Lower is warmer; Super+Ctrl+N switches the night light",
-                    2500,
-                    6500,
-                    100,
-                    "K",
-                    4000,
-                ),
-                toggle(
-                    "night-schedule",
-                    "On a schedule",
-                    "Warm from the start time until the end time",
+        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position night light blue warm brightness automatic auto ambient light sensor",
+        sections: &[
+            Section {
+                title: "Brightness",
+                settings: &[toggle(
+                    "auto-brightness",
+                    "Automatic",
+                    "Follows the light sensor and learns from the changes you make; switching it off forgets them",
                     false,
-                ),
-                choice("night-from", "From", "When the warm colour starts", HALF_HOURS, "21:00"),
-                choice(
-                    "night-to",
-                    "Until",
-                    "When the normal colour comes back",
-                    HALF_HOURS,
-                    "07:00",
-                ),
-            ],
-        }],
+                )],
+            },
+            Section {
+                title: "Night light",
+                settings: &[
+                    number(
+                        "night-temperature",
+                        "Colour temperature",
+                        "Lower is warmer; Super+Ctrl+N switches the night light",
+                        2500,
+                        6500,
+                        100,
+                        "K",
+                        4000,
+                    ),
+                    toggle(
+                        "night-schedule",
+                        "On a schedule",
+                        "Warm from the start time until the end time",
+                        false,
+                    ),
+                    choice("night-from", "From", "When the warm colour starts", HALF_HOURS, "21:00"),
+                    choice(
+                        "night-to",
+                        "Until",
+                        "When the normal colour comes back",
+                        HALF_HOURS,
+                        "07:00",
+                    ),
+                ],
+            },
+        ],
     },
     Panel {
         id: "accessibility",
@@ -1842,6 +1869,16 @@ pub fn all_settings() -> impl Iterator<Item = &'static Setting> {
 mod tests {
     use super::*;
     use std::collections::HashSet;
+
+    /// Every hardware-gated setting is a real setting, and settings without
+    /// a need always show.
+    #[test]
+    fn hardware_needs_name_settings() {
+        for (file, _) in NEEDS_HARDWARE {
+            assert!(all_settings().any(|s| s.file == *file), "{file} is not a setting");
+        }
+        assert!(has_hardware("night-temperature"));
+    }
 
     /// Every file the app writes is in Settings.qml's `_schema`, with the
     /// same type, so the shell reads what the app writes.

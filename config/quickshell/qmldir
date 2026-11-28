@@ -1,6 +1,6 @@
-# Every QML type in this directory, listed so that qmllint (and editors) can
-# resolve them. Quickshell resolves file-local types on its own, so this file
-# changes nothing at runtime — it exists purely for tooling.
+# Every QML type in this directory. qmllint and editors resolve the types
+# through it, and so does the QML engine at runtime: with a qmldir present,
+# a type missing here is "not a type" and the shell does not load.
 #
 # Keep in sync when adding or removing a .qml file here. `pragma Singleton`
 # types must be listed with the `singleton` prefix: Theme, Paths, Backlight, Cmd,
@@ -12,6 +12,7 @@ singleton AirPodsBattery AirPodsBattery.qml
 AirPodsControls AirPodsControls.qml
 AudioAppRow AudioAppRow.qml
 AudioDeviceRow AudioDeviceRow.qml
+AutoBrightness AutoBrightness.qml
 BarFlyout BarFlyout.qml
 BarHover BarHover.qml
 BarIcon BarIcon.qml

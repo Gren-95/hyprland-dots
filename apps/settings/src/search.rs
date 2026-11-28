@@ -68,7 +68,12 @@ pub fn search(query: &str) -> Vec<PanelMatches> {
             let settings: Vec<_> = panel
                 .sections
                 .iter()
-                .flat_map(|section| section.settings.iter().filter(|s| matches(query, panel, section, s)))
+                .flat_map(|section| {
+                    section
+                        .settings
+                        .iter()
+                        .filter(|s| crate::schema::has_hardware(s.file) && matches(query, panel, section, s))
+                })
                 .collect();
             (!settings.is_empty()).then_some(PanelMatches { panel: i, settings })
         })

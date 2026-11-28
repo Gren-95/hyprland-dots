@@ -43,6 +43,7 @@ Scope {
     Binding { target: Theme; property: "highContrast";      value: settingsStore.highContrast }
 
     IdleService { id: idleService }
+    AutoBrightness { id: autoBrightness }
     RemoteSyncStatus { id: remoteSyncStatus }
     EventToasts {}
     WeatherService { id: weatherService }
