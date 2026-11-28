@@ -221,7 +221,7 @@ impl State {
                 ico::LAYERS,
                 "Type".into(),
                 "Btrfs snapshots are instant; rsync copies files to any Linux disk".into(),
-                vec![ui::segmented(
+                vec![ui::select(
                     vec![
                         ("Btrfs", btrfs, Some(Msg::Btrfs(true))),
                         ("Rsync", !btrfs, Some(Msg::Btrfs(false))),

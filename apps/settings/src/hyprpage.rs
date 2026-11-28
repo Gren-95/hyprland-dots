@@ -228,7 +228,7 @@ impl State {
                     (*off, !is_on, Some(Msg::Set(option, json!(false)))),
                     (*on, is_on, Some(Msg::Set(option, json!(true)))),
                 ];
-                (label, help, ui::segmented(items, Length::Fixed(300.0)))
+                (label, help, ui::select(items, Length::Fixed(300.0)))
             }
             Row::Choice {
                 option,
