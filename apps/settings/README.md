@@ -133,6 +133,7 @@ install -Dm755 target/release/settings ~/.local/bin/settings
 | `src/updates.rs` | Updates panel: upi, its last run and the Timeshift snapshots |
 | `src/displays.rs` | Displays panel: monitors with the keep-or-go-back countdown, and the night light switch |
 | `src/users.rs` | Users panel: picture and full name through AccountsService |
+| `src/hardware.rs` | What the machine has (backlight, keyboard light, light sensor, battery, lid), read again every few seconds; settings that need one show only with it |
 | `src/fingerprint.rs` | Fingerprint section of the Users panel: fprintd-list, fprintd-enroll progress, fprintd-delete |
 | `src/privacy.rs` | Clearing the clipboard history and recent files on the Privacy panel |
 | `src/changed.rs` | Changed settings panel and the per-panel reset |

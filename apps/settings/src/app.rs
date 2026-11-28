@@ -1286,7 +1286,7 @@ impl App {
             // A search result still shows its row.
             let on = switch.is_none_or(|w| matches!(self.values.get(w), Some(Value::Bool(true))))
                 || self.highlight.is_some_and(|(file, _)| file == s.file);
-            on && crate::schema::has_hardware(s.file)
+            on && crate::hardware::has(s.file)
         };
         let rows = section.settings.iter().filter(shown).map(|s| {
             let highlighted = self.highlight.is_some_and(|(file, _)| file == s.file);

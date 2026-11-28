@@ -17,6 +17,11 @@ dialog, or further down the page.
 - **Don't assume what someone uses.** A tool that may not be installed or
   used (Tailscale, Steam, a VPN) takes no more room than one row, or none
   when it is missing; it never gets a section of its own by default.
+- **Settings for hardware the machine lacks do not show** (a battery, a
+  lid, a keyboard light, a light sensor): list them in `hardware::NEEDS`,
+  which reads the hardware again every few seconds. A section left empty
+  disappears with its header. Sections built from the system (fingerprint,
+  Thunderbolt, firmware) show only when it has that hardware.
 - **Settings that only matter while a switch is on hide while it is off**
   (a schedule's times, animation speed): list them in `schema::SHOWN_WHEN`.
   A search result still shows its row.

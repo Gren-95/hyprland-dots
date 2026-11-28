@@ -67,6 +67,7 @@ fn check_items(
         Control::Toggles(toggles) => Some(
             toggles
                 .iter()
+                .filter(|t| crate::hardware::has(t.file))
                 .map(|t| {
                     let on = matches!(values.get(t.file), Some(Value::Bool(true)))
                         || (values.get(t.file).is_none() && t.default);

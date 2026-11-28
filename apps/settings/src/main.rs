@@ -19,6 +19,7 @@ mod flatpak;
 mod focus;
 mod fonts;
 mod gaming;
+mod hardware;
 mod hiddenapps;
 mod hypr;
 mod hyprpage;
