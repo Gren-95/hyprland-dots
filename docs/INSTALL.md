@@ -34,6 +34,10 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
   (TUI system monitor), `hyprsunset` (night light), `tailscale`, `docker` (Windows VM, games browser),
   `evtest` (hold-Super detection for the overview and wallpaper deck), `cronie` (Immich schedule),
   `expect` (`ledvance.sh`), `unzip`, the Immich CLI, and Disktree (below)
+- Optional, per hardware (setup does not install them; the settings app shows each feature only
+  with the hardware): `fprintd` (fingerprints in the Users panel, unlocking the lock screen),
+  `iio-sensor-proxy` (automatic screen brightness and keyboard light from a light sensor), `bolt`
+  (allowing Thunderbolt devices in the Privacy panel and the toast when one waits)
 
 Fish plugin files are not tracked. They are declared in [`config/fish/fish_plugins`](../config/fish/fish_plugins);
 on a fresh machine run `fisher update` ([fisher](https://github.com/jorgebucaran/fisher), see
@@ -134,6 +138,10 @@ The setup script will:
 - Configure the GTK theme (and the Tailscale operator when Tailscale is installed)
 - Install `system/sysctl.d/90-dots-inotify.conf` to `/etc/sysctl.d` (sudo): 1024 inotify instances per user instead of 128, so the session D-Bus can always reload its config
 - Stop `teamviewerd` from starting at boot when TeamViewer is installed (sudo)
+- On laptops with a Himax HM1092 IR camera that no kernel has a driver for yet (Dell Latitude 7x40,
+  XPS 9x40): install `dkms` and build `ipu-bridge` without that sensor
+  ([`system/dkms/ipu-bridge-noir`](../system/dkms/ipu-bridge-noir/README.md), sudo), so the webcam
+  works after a restart
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)
 - Optionally generate an initials avatar for the lock screen

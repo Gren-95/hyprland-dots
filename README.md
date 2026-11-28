@@ -39,9 +39,13 @@ Modals reachable from keybindings or the bar:
 Every option of the shell and of Hyprland in one native app (Rust, iced):
 network, Bluetooth, sound, displays, appearance, accessibility, windows and
 window rules, the bar, date and time, notifications, power and lock, privacy,
-Flatpak app permissions, users, updates, services and syncs, with search, a
-list of everything you changed and export/import. Open it from the launcher,
-`settings`, or `settings -p <panel>` for one panel.
+Flatpak app permissions, users and fingerprints, updates and Timeshift
+snapshots, background and optional services, syncs, and the laptop's firmware
+(BIOS) settings, with search, the list of everything you changed (in About)
+and export/import. Settings for hardware the machine lacks do not show. The
+keyboard reaches everything: Tab or the arrows move, Left and Right change,
+Alt and the arrows switch panels. Open it from the launcher, `settings`, or
+`settings -p <panel>` for one panel.
 
 <table>
   <tr>
@@ -55,9 +59,20 @@ More in [`apps/settings/README.md`](apps/settings/README.md).
 
 ### Lock screen
 
-The lock screen (<kbd>Super</kbd>+<kbd>L</kbd>): clock, now playing, weather, battery and power buttons over the blurred wallpaper:
+The lock screen (<kbd>Super</kbd>+<kbd>L</kbd>): clock, now playing, weather, battery and power buttons over the blurred wallpaper. An enrolled finger unlocks it too, at the same time as the password:
 
 ![Lock screen](screenshots/gallery/lockscreen.png)
+
+### Laptop hardware
+
+What the dots use when the machine has it, each shown only with the hardware:
+
+- Fingerprint reader: enroll fingers in Users, unlock the lock screen and answer password prompts
+- Light sensor: automatic screen brightness and keyboard light that learn from your own changes
+- Firmware settings (Dell, through the kernel): battery charging mode, keyboard light timeouts, Fn lock, wake options
+- Fan modes the firmware offers beyond the three power profiles (Cool) in the power menu
+- Thunderbolt: allow docks once or always, with a toast when one waits
+- Webcam on IPU6 laptops whose IR sensor has no kernel driver yet: fixed by a DKMS module ([`system/dkms/ipu-bridge-noir`](system/dkms/ipu-bridge-noir/README.md))
 
 > [!TIP]
 > Use `dots.sh setup` for automated installation, or the other `dots.sh` commands for managing symlinks.
