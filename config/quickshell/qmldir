@@ -84,6 +84,7 @@ SystemMonitor SystemMonitor.qml
 singleton TailscaleService TailscaleService.qml
 singleton Theme Theme.qml
 ThinScrollBar ThinScrollBar.qml
+ThunderboltWatch ThunderboltWatch.qml
 TrayItem TrayItem.qml
 VolumeLine VolumeLine.qml
 VolumeSlider VolumeSlider.qml

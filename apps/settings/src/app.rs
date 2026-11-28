@@ -45,6 +45,7 @@ use crate::style;
 use crate::sync;
 use crate::sysunits;
 use crate::themes;
+use crate::thunderbolt;
 use crate::ui;
 use crate::units;
 use crate::updates;
@@ -146,6 +147,7 @@ pub struct App {
     backup: backup::State,
     sharing: sharing::State,
     flatpak: flatpak::State,
+    thunderbolt: thunderbolt::State,
     privacy: privacy::State,
     users: users::State,
     displays: displays::State,
@@ -242,6 +244,7 @@ pub enum Message {
     Backup(backup::Msg),
     Sharing(sharing::Msg),
     Flatpak(flatpak::Msg),
+    Thunderbolt(thunderbolt::Msg),
     Privacy(privacy::Msg),
     Users(users::Msg),
     Displays(displays::Msg),
@@ -298,6 +301,7 @@ impl App {
             backup: backup::State::default(),
             sharing: sharing::State::default(),
             flatpak: flatpak::State::default(),
+            thunderbolt: thunderbolt::State::default(),
             privacy: privacy::State::default(),
             users: users::State::default(),
             displays: displays::State::default(),
@@ -362,7 +366,12 @@ impl App {
                 self.sync.update(sync::Msg::Load).map(Message::Sync),
             ]),
             Page::Sharing => self.sharing.update(sharing::Msg::Refresh).map(Message::Sharing),
-            Page::Privacy => self.flatpak.update(flatpak::Msg::Load).map(Message::Flatpak),
+            Page::Privacy => Task::batch([
+                self.flatpak.update(flatpak::Msg::Load).map(Message::Flatpak),
+                self.thunderbolt
+                    .update(thunderbolt::Msg::Load)
+                    .map(Message::Thunderbolt),
+            ]),
             Page::Notifications => {
                 self.notif_apps.update(notifapps::Msg::Load);
                 Task::none()
@@ -544,6 +553,7 @@ impl App {
             }
             Message::Sharing(msg) => return self.sharing.update(msg).map(Message::Sharing),
             Message::Flatpak(msg) => return self.flatpak.update(msg).map(Message::Flatpak),
+            Message::Thunderbolt(msg) => return self.thunderbolt.update(msg).map(Message::Thunderbolt),
             Message::Privacy(msg) => return self.privacy.update(msg).map(Message::Privacy),
             Message::Users(msg) => return self.users.update(msg).map(Message::Users),
             Message::Displays(msg) => return self.displays.update(msg).map(Message::Displays),
@@ -965,6 +975,13 @@ impl App {
                 }
                 if let Some(error) = &self.error {
                     body = body.push(text(error).color(style::RED));
+                }
+                if let Some(error) = self.thunderbolt.error() {
+                    body = body.push(ui::error(error));
+                }
+                if let Some(rows) = self.thunderbolt.rows() {
+                    let rows = rows.into_iter().map(|r| r.map(Message::Thunderbolt)).collect();
+                    body = ui::section(body, "Thunderbolt", rows);
                 }
                 let apps = self
                     .flatpak

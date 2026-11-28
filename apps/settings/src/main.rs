@@ -54,6 +54,7 @@ mod system;
 mod sysunits;
 mod tailscale;
 mod themes;
+mod thunderbolt;
 mod ui;
 mod units;
 mod updates;

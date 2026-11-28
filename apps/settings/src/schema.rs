@@ -101,8 +101,9 @@ pub enum Page {
     /// Running upi and the Timeshift snapshots (updates.rs).
     Updates,
     /// In-use indicators and clipboard settings, then clearing the
-    /// clipboard history and recent files (privacy.rs), then what each Flatpak
-    /// app may reach outside its sandbox (flatpak.rs).
+    /// clipboard history and recent files (privacy.rs), the Thunderbolt
+    /// devices bolt allows (thunderbolt.rs), then what each Flatpak app may
+    /// reach outside its sandbox (flatpak.rs).
     Privacy,
     /// The Immich and Jellyfin syncs (services.rs, sync.rs), then their
     /// settings.
@@ -1549,7 +1550,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::EYE_OFF,
         group: Group::System,
         page: Page::Privacy,
-        keywords: "privacy indicator dot camera microphone mic screen recording clipboard history recent files clear wipe app permissions flatpak sandbox flatseal network files folders home devices override",
+        keywords: "privacy indicator dot camera microphone mic screen recording clipboard history recent files clear wipe app permissions flatpak sandbox flatseal network files folders home devices override thunderbolt usb4 dock authorize allow bolt",
         sections: &[
             Section {
                 title: "In-use indicators",
@@ -1851,6 +1852,7 @@ const ALIASES: &[(&str, &str)] = &[
     ("weather", "datetime"),
     ("idle", "power"),
     ("themes", "appearance"),
+    ("thunderbolt", "privacy"),
 ];
 
 pub fn panel_index(id: &str) -> Option<usize> {
