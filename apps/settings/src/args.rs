@@ -1,16 +1,35 @@
 //! Command line: `settings [-p|--panel <name>] [-s|--search <text>] [--list-panels] [-h|--help]`.
 
-use crate::schema::{PANELS, SHORTCUTS, panel_index};
+use crate::schema::{CHANGED, PANELS, SHORTCUTS, panel_index};
+
+/// Where a panel opens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenAt {
+    /// Its top.
+    Top,
+    /// The key binds page of Keyboard (`-p shortcuts`).
+    KeyBinds,
+    /// The changed settings at the end of About (`-p changed`).
+    Changed,
+}
+
+/// Where `-p <name>` opens: the pages named after a part of a panel.
+fn open_at(name: &str) -> OpenAt {
+    match name {
+        SHORTCUTS => OpenAt::KeyBinds,
+        CHANGED => OpenAt::Changed,
+        _ => OpenAt::Top,
+    }
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
-    /// Open the window on this panel (index into PANELS), with this text in
-    /// the search field; `shortcuts` opens the key binds page of Keyboard
-    /// (`-p shortcuts`).
+    /// Open the window on this panel (index into PANELS) at `at`, with this
+    /// text in the search field.
     Open {
         panel: usize,
         search: String,
-        shortcuts: bool,
+        at: OpenAt,
     },
     ListPanels,
     /// Print every setting, or one.
@@ -36,7 +55,8 @@ pub fn usage() -> String {
          set changes one (true/false, a number, one of the choices, or JSON).\n\
          export writes every setting (shell, Hyprland, default apps) to a\n\
          file; import lists what it would change and asks first.\n\
-         Panels: {}, {SHORTCUTS} (the key binds, in Keyboard)\n",
+         Panels: {}, {SHORTCUTS} (the key binds, in Keyboard), {CHANGED} (the\n\
+         changed settings, in About)\n",
         names.join(", ")
     )
 }
@@ -44,7 +64,7 @@ pub fn usage() -> String {
 /// Parse the arguments after the program name.
 pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Command, String> {
     let mut panel = 0;
-    let mut shortcuts = false;
+    let mut at = OpenAt::Top;
     let mut search = String::new();
     let mut args = args.into_iter().peekable();
     match args.peek().map(String::as_str) {
@@ -89,12 +109,12 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Command, String>
             "-p" | "--panel" => {
                 let name = args.next().ok_or_else(|| format!("{arg} needs a panel name"))?;
                 panel = find_panel(&name)?;
-                shortcuts = name == SHORTCUTS;
+                at = open_at(&name);
             }
             _ => {
                 if let Some(name) = arg.strip_prefix("--panel=") {
                     panel = find_panel(name)?;
-                    shortcuts = name == SHORTCUTS;
+                    at = open_at(name);
                 } else if let Some(text) = arg.strip_prefix("--search=") {
                     search = text.to_string();
                 } else {
@@ -103,11 +123,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Command, String>
             }
         }
     }
-    Ok(Command::Open {
-        panel,
-        search,
-        shortcuts,
-    })
+    Ok(Command::Open { panel, search, at })
 }
 
 fn find_panel(name: &str) -> Result<usize, String> {
@@ -129,7 +145,7 @@ mod tests {
             Ok(Command::Open {
                 panel: 0,
                 search: String::new(),
-                shortcuts: false
+                at: OpenAt::Top
             })
         );
     }
@@ -140,7 +156,7 @@ mod tests {
         let open = Ok(Command::Open {
             panel: notifications,
             search: String::new(),
-            shortcuts: false,
+            at: OpenAt::Top,
         });
         assert_eq!(run(&["-p", "notifications"]), open);
         assert_eq!(run(&["--panel", "notifications"]), open);
@@ -176,7 +192,7 @@ mod tests {
             Ok(Command::Open {
                 panel: clock,
                 search: String::new(),
-                shortcuts: false
+                at: OpenAt::Top
             })
         );
     }
@@ -188,7 +204,19 @@ mod tests {
             Ok(Command::Open {
                 panel: panel_index("keyboard").unwrap(),
                 search: String::new(),
-                shortcuts: true
+                at: OpenAt::KeyBinds
+            })
+        );
+    }
+
+    #[test]
+    fn opens_the_changed_settings_in_about() {
+        assert_eq!(
+            run(&["-p", "changed"]),
+            Ok(Command::Open {
+                panel: panel_index("about").unwrap(),
+                search: String::new(),
+                at: OpenAt::Changed
             })
         );
     }
@@ -198,7 +226,7 @@ mod tests {
         let open = Ok(Command::Open {
             panel: 0,
             search: "volume step".to_string(),
-            shortcuts: false,
+            at: OpenAt::Top,
         });
         assert_eq!(run(&["-s", "volume step"]), open);
         assert_eq!(run(&["--search", "volume step"]), open);

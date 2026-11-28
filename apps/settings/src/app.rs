@@ -11,6 +11,7 @@ use iced::{Element, Length, Subscription, Task, Theme};
 
 use crate::about;
 use crate::appearance;
+use crate::args::OpenAt;
 use crate::audio;
 use crate::backup;
 use crate::bluetooth;
@@ -56,6 +57,9 @@ use crate::windows;
 
 /// How often the files are read again, so changes made in the shell show up.
 const RELOAD_EVERY: Duration = Duration::from_secs(1);
+/// Up to this many changed settings show at once on About; more start
+/// collapsed (UI.md: lists stay short).
+const CHANGED_SHOWN_UP_TO: usize = 3;
 /// How often the open Network or Bluetooth page asks the system again.
 /// How far Page Up / Page Down scroll a panel.
 const PAGE_SCROLL: f32 = 400.0;
@@ -130,6 +134,9 @@ pub struct App {
     shortcuts: shortcuts::State,
     /// Keyboard shows its key binds page instead of its settings.
     shortcuts_open: bool,
+    /// The changed settings list on About is open, and its search text.
+    changed_open: bool,
+    changed_query: String,
     /// The panel whose Reset asks for confirmation.
     confirm_reset: Option<usize>,
     /// A timed refresh is still running: the next tick waits for it, so a
@@ -200,6 +207,9 @@ pub enum Message {
     /// Page Down / Page Up (pages) and Home / End (true: the top).
     ScrollPage(f32),
     ScrollEdge(bool),
+    /// Open or close the changed settings list on About.
+    ChangedToggle,
+    ChangedQuery(String),
     /// Add the typed text to a list setting (pills).
     AddPill(&'static str),
     /// Remove one item of a list setting.
@@ -265,7 +275,7 @@ pub enum Message {
 impl App {
     /// The app, and the first refresh of its panel when that shows system
     /// state.
-    pub fn new(panel: usize, query: String, open_shortcuts: bool, store: Store) -> (Self, Task<Message>) {
+    pub fn new(panel: usize, query: String, at: OpenAt, store: Store) -> (Self, Task<Message>) {
         let searching = !query.is_empty();
         let mut app = App {
             panel,
@@ -288,7 +298,9 @@ impl App {
             idle: idle::State::default(),
             themes: themes::State::default(),
             shortcuts: shortcuts::State::default(),
-            shortcuts_open: open_shortcuts,
+            shortcuts_open: at == OpenAt::KeyBinds,
+            changed_open: at == OpenAt::Changed,
+            changed_query: String::new(),
             polling: false,
             confirm_reset: None,
             default_apps: defaultapps::State::default(),
@@ -325,8 +337,12 @@ impl App {
         let fonts = Task::perform(crate::system::spawn(crate::fonts::load), |f| {
             Message::Fonts(f.unwrap_or_default())
         });
-        let task = Task::batch([app.refresh_page(), fonts]);
-        (app, task)
+        let mut tasks = vec![app.refresh_page(), fonts];
+        // The changed settings close the About page.
+        if at == OpenAt::Changed {
+            tasks.push(Task::done(Message::ScrollEdge(false)));
+        }
+        (app, Task::batch(tasks))
     }
 
     /// The timed refresh of a polling page: only the parts that change on
@@ -346,7 +362,7 @@ impl App {
     /// Ask the system again, when the open panel shows system state.
     fn refresh_page(&mut self) -> Task<Message> {
         match PANELS[self.panel].page {
-            Page::Settings | Page::Changed => Task::none(),
+            Page::Settings => Task::none(),
             Page::Users => self.users.update(users::Msg::Load).map(Message::Users),
             Page::Displays => self.displays.update(displays::Msg::Load).map(Message::Displays),
             Page::Updates => self.updates.update(updates::Msg::Load).map(Message::Updates),
@@ -645,6 +661,8 @@ impl App {
                 };
                 return iced::widget::operation::scroll_by(PANELS[self.panel].id, offset);
             }
+            Message::ChangedToggle => self.changed_open = !self.changed_open,
+            Message::ChangedQuery(q) => self.changed_query = q,
             Message::ScrollEdge(top) => {
                 let y = if top { 0.0 } else { 1.0 };
                 return iced::widget::operation::snap_to(
@@ -997,38 +1015,6 @@ impl App {
                     .collect();
                 ui::section(body, "App permissions", apps).into()
             }
-            Page::Changed => {
-                let body = page_column(panel.title, layout);
-                let list = crate::changed::changed(&self.values);
-                let rows: Vec<Element<'_, Message>> = if list.is_empty() {
-                    vec![ui::note("Every setting is at its default")]
-                } else {
-                    list.into_iter()
-                        .map(|(i, s)| {
-                            ui::item(
-                                PANELS[i].glyph,
-                                s.label.into(),
-                                format!("{} · {}", PANELS[i].title, crate::changed::shown(s, &self.values)),
-                                vec![
-                                    ui::icon_action(
-                                        lucide_iced::bytes::ARROW_UP_RIGHT,
-                                        "Show it",
-                                        Some(Message::Reveal(i, s.file)),
-                                        style::Action::Normal,
-                                    ),
-                                    ui::icon_action(
-                                        lucide_iced::bytes::ROTATE_CCW,
-                                        "Reset to default",
-                                        Some(Message::Reset(s.file)),
-                                        style::Action::Normal,
-                                    ),
-                                ],
-                            )
-                        })
-                        .collect()
-                };
-                ui::section(body, "Not at their default", rows).into()
-            }
             Page::Sharing => {
                 let mut body = page_column(panel.title, layout);
                 body = ui::section(body, "Screen", sharing_rows(self.sharing.screen_rows()));
@@ -1221,6 +1207,7 @@ impl App {
                     .width(Length::Fill)
                     .max_width(PAGE_WIDTH);
                 let backup = ui::section(backup, "Backup", rows);
+                let backup = ui::section(backup, "Changed settings", self.changed_rows());
                 column![about, backup].width(Length::Fill).max_width(PAGE_WIDTH).into()
             }
         };
@@ -1255,6 +1242,58 @@ impl App {
             .id(panel.id)
             .height(Length::Fill)
             .into()
+    }
+
+    /// Every setting not at its default, with Show and Reset: listed as is
+    /// when short, else a collapsed list with a count and a search.
+    fn changed_rows(&self) -> Vec<Element<'_, Message>> {
+        let list = crate::changed::changed(&self.values);
+        if list.is_empty() {
+            return vec![ui::note("Every setting is at its default")];
+        }
+        let total = list.len();
+        let entries: Vec<Element<'_, Message>> = list
+            .into_iter()
+            .filter(|(i, s)| {
+                total <= CHANGED_SHOWN_UP_TO
+                    || ui::matches_query(&format!("{} {}", s.label, PANELS[*i].title), &self.changed_query)
+            })
+            .map(|(i, s)| {
+                ui::item(
+                    PANELS[i].glyph,
+                    s.label.into(),
+                    format!("{} · {}", PANELS[i].title, crate::changed::shown(s, &self.values)),
+                    vec![
+                        ui::icon_action(
+                            lucide_iced::bytes::ARROW_UP_RIGHT,
+                            "Show it",
+                            Some(Message::Reveal(i, s.file)),
+                            style::Action::Normal,
+                        ),
+                        ui::icon_action(
+                            lucide_iced::bytes::ROTATE_CCW,
+                            "Reset to default",
+                            Some(Message::Reset(s.file)),
+                            style::Action::Normal,
+                        ),
+                    ],
+                )
+            })
+            .collect();
+        if total <= CHANGED_SHOWN_UP_TO {
+            return entries;
+        }
+        ui::collapsed_list(
+            lucide_iced::bytes::LIST_CHECKS,
+            "Not at their default",
+            format!("{total} settings"),
+            self.changed_open,
+            Message::ChangedToggle,
+            &self.changed_query,
+            Message::ChangedQuery,
+            entries,
+            total,
+        )
     }
 
     /// A page's own part (feeds, idle times) followed by the panel's ordinary
