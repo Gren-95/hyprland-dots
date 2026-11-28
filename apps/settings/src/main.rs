@@ -15,6 +15,7 @@ mod controls;
 mod defaultapps;
 mod displays;
 mod fingerprint;
+mod firmware;
 mod flatpak;
 mod focus;
 mod fonts;

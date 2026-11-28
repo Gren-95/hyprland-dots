@@ -84,7 +84,8 @@ pub enum Page {
     /// What the system is (about.rs).
     About,
     /// The battery above the power settings (power.rs), then the idle
-    /// timings from hypridle.conf (idle.rs) above the lock settings.
+    /// timings from hypridle.conf (idle.rs) above the lock settings, then
+    /// the firmware settings the machine has (firmware.rs).
     Power,
     /// Screenshot and recording settings, then the OCR languages (ocr.rs).
     Recording,
@@ -1656,7 +1657,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::BATTERY_CHARGING,
         group: Group::System,
         page: Page::Power,
-        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid hyprlock hypridle stay awake timeout",
+        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid hyprlock hypridle stay awake timeout firmware bios uefi fn lock keyboard light backlight timeout usb powershare wake dock express charging",
         sections: &[
             Section {
                 title: "Power mode",
@@ -1838,6 +1839,7 @@ const ALIASES: &[(&str, &str)] = &[
     ("idle", "power"),
     ("themes", "appearance"),
     ("thunderbolt", "privacy"),
+    ("firmware", "power"),
 ];
 
 pub fn panel_index(id: &str) -> Option<usize> {
