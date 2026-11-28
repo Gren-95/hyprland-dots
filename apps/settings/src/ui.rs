@@ -116,9 +116,23 @@ pub fn action<'a, M: Clone + 'a>(label: &'a str, on_press: Option<M>, kind: styl
 /// An on/off switch that Tab reaches and Enter or Space flips.
 pub fn switch<'a, M: Clone + 'a>(on: bool, on_toggle: Option<impl Fn(bool) -> M + 'a>) -> Element<'a, M> {
     let activate = on_toggle.as_ref().map(|f| f(!on));
+    // Left switches off, Right on.
+    let steps = on_toggle.as_ref().map(|f| (f(false), f(true)));
     focusable(iced::widget::toggler(on).on_toggle_maybe(on_toggle), activate)
         .radius(10.0)
+        .steps(steps)
         .into()
+}
+
+/// Left and Right over a set of options: the message of the option before
+/// and after the selected one, stopping at the ends; None when an option is
+/// disabled.
+pub fn neighbours<M: Clone>(messages: &[Option<M>], selected: Option<usize>) -> Option<(M, M)> {
+    let last = messages.len().checked_sub(1)?;
+    let at = selected.unwrap_or(0);
+    let back = messages.get(at.saturating_sub(1))?.clone()?;
+    let onward = messages.get((at + 1).min(last))?.clone()?;
+    Some((back, onward))
 }
 
 /// A button's share of its group's width: longer labels get more room, so
@@ -134,6 +148,9 @@ const GROUP_TEXT: f32 = 14.0;
 /// filled. Each item is (label, selected, message when pressed).
 pub fn segmented<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: Length) -> Element<'a, M> {
     let count = items.len();
+    // Left and Right pick the option before or after the selected one.
+    let messages: Vec<Option<M>> = items.iter().map(|(_, _, m)| m.clone()).collect();
+    let steps = neighbours(&messages, items.iter().position(|(_, on, _)| *on));
     let buttons = items.into_iter().enumerate().map(|(i, (label, selected, on_press))| {
         let activate = on_press.clone();
         let b = button(text(label).size(GROUP_TEXT).center().width(Length::Fill))
@@ -141,7 +158,7 @@ pub fn segmented<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, widt
             .padding([8, 10])
             .width(share(label))
             .style(style::segment(selected, style::Joint::of(i, count)));
-        focusable(b, activate).into()
+        focusable(b, activate).steps(steps.clone()).into()
     });
     // Overlap by one pixel so neighbours share a single border line.
     Row::with_children(buttons).spacing(-1.0).width(width).into()
@@ -421,14 +438,16 @@ pub fn select<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: 
         let shown = selected.map(|e| e.label).unwrap_or_default();
         return disabled(shown, width);
     }
+    let steps = neighbours(&messages, selected.as_ref().map(|e| e.index));
     let messages: Vec<M> = messages.into_iter().flatten().collect();
-    // From the keyboard, Enter or Space picks the next option.
+    // From the keyboard, Enter or Space picks the next option, Left and
+    // Right the one before or after.
     let next = selected.as_ref().map_or(0, |e| (e.index + 1) % messages.len().max(1));
     let activate = messages.get(next).cloned();
     let list = pick_list(entries, selected, move |e: Entry| messages[e.index].clone())
         .text_size(GROUP_TEXT)
         .width(width);
-    focusable(list, activate).into()
+    focusable(list, activate).steps(steps).into()
 }
 
 /// A greyed-out, inert stand-in for a control.
@@ -539,6 +558,17 @@ pub fn search_picker<'a, M: Clone + 'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn steps_stop_at_the_ends() {
+        let all = [Some('a'), Some('b'), Some('c')];
+        assert_eq!(neighbours(&all, Some(1)), Some(('a', 'c')));
+        assert_eq!(neighbours(&all, Some(0)), Some(('a', 'b')));
+        assert_eq!(neighbours(&all, Some(2)), Some(('b', 'c')));
+        assert_eq!(neighbours(&all, None), Some(('a', 'b')));
+        assert_eq!(neighbours(&[Some('a'), None], Some(0)), None);
+        assert_eq!(neighbours::<char>(&[], None), None);
+    }
 
     #[test]
     fn more_than_two_options_are_a_switch_tree() {

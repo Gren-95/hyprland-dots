@@ -177,9 +177,14 @@ together like keys, so they stay a button group.
 
 ## Keyboard
 
-- Two zones: Tab stays inside the open panel (wrapping round); Shift+Tab
-  returns to the sidebar, where Up/Down move and Enter opens a panel with
-  its first control focused.
+- Two zones: Tab, Down and Up stay inside the open panel (wrapping
+  round); Shift+Tab or Alt+Left return to the sidebar (Alt+Left first
+  leaves a page inside a panel), where Up/Down move and Enter or Alt+Right
+  open a panel with its first control focused. Alt+Up/Alt+Down change the
+  panel from anywhere, also from a text field.
+- Left and Right step the focused control: give `focusable` its `steps`
+  (back, onward). The `ui` switch, button group and dropdown and the
+  schema sliders and dropdowns already do.
 - Every control is reachable with Tab: build buttons, switches and
   dropdowns with the `ui` helpers (`ui::action`, `ui::switch`,
   `ui::button_group`, `ui::choice`…), which wrap them in

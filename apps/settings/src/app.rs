@@ -191,8 +191,14 @@ pub enum Message {
     /// Tab: the next control in the panel. Shift+Tab: back to the sidebar.
     FocusNext,
     FocusPrevious,
-    /// Up / Down while the sidebar has the focus.
+    /// Up / Down: along the sidebar while it has the focus, else between the
+    /// open panel's controls.
     NavStep(i32),
+    /// Alt+Left: back from a page inside a panel (Key binds), else to the
+    /// sidebar.
+    FocusSidebar,
+    /// Alt+Right: into the open panel, on its first control.
+    FocusPanel,
     /// Enter on a sidebar entry: open the panel, focus its first control.
     EnterPanel(usize),
     /// Open or close a switch tree, by setting file.
@@ -489,24 +495,7 @@ impl App {
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
-        let keys = keys::listen().filter_map(|event| match event {
-            keys::Event::KeyPressed { key, modifiers, .. } => match key.as_ref() {
-                keys::Key::Character("f") if modifiers.command() => Some(Message::FocusSearch),
-                keys::Key::Named(keys::key::Named::Escape) => Some(Message::ClearSearch),
-                keys::Key::Named(keys::key::Named::Tab) if modifiers.shift() => Some(Message::FocusPrevious),
-                keys::Key::Named(keys::key::Named::Tab) => Some(Message::FocusNext),
-                keys::Key::Named(keys::key::Named::ArrowDown) if modifiers.alt() => Some(Message::PanelStep(1)),
-                keys::Key::Named(keys::key::Named::ArrowUp) if modifiers.alt() => Some(Message::PanelStep(-1)),
-                keys::Key::Named(keys::key::Named::ArrowDown) if modifiers.is_empty() => Some(Message::NavStep(1)),
-                keys::Key::Named(keys::key::Named::ArrowUp) if modifiers.is_empty() => Some(Message::NavStep(-1)),
-                keys::Key::Named(keys::key::Named::PageDown) => Some(Message::ScrollPage(1.0)),
-                keys::Key::Named(keys::key::Named::PageUp) => Some(Message::ScrollPage(-1.0)),
-                keys::Key::Named(keys::key::Named::Home) => Some(Message::ScrollEdge(true)),
-                keys::Key::Named(keys::key::Named::End) => Some(Message::ScrollEdge(false)),
-                _ => None,
-            },
-            _ => None,
-        });
+        let keys = iced::event::listen_with(key_message);
         let mut subscriptions = vec![iced::time::every(RELOAD_EVERY).map(|_| Message::Reload), keys];
         // A display change counts down to its undo, panel open or not.
         if self.displays.counting() {
@@ -619,6 +608,22 @@ impl App {
                     self.nav_focus = Some(next);
                     return crate::focus::focus_id(crate::focus::nav_id(PANELS[next].id));
                 }
+                let panel = PANELS[self.panel].id;
+                return if step > 0 {
+                    crate::focus::next(panel)
+                } else {
+                    crate::focus::previous(panel)
+                };
+            }
+            Message::FocusSidebar => {
+                if self.shortcuts_open {
+                    return self.update(Message::ShowShortcuts(false));
+                }
+                return self.update(Message::FocusPrevious);
+            }
+            Message::FocusPanel => {
+                self.nav_focus = None;
+                return crate::focus::first(PANELS[self.panel].id);
             }
             Message::Tick if self.polling => {}
             Message::Tick => {
@@ -1358,6 +1363,42 @@ impl App {
             return body;
         }
         ui::section(body, section.title, rows)
+    }
+}
+
+/// The window's keys. Alt with an arrow works wherever the focus is, even
+/// when a text field or a dropdown took the key; the rest only when no
+/// control used it (a text field keeps its arrows, an open dropdown its
+/// Up and Down).
+fn key_message(event: iced::Event, status: iced::event::Status, _window: iced::window::Id) -> Option<Message> {
+    use keys::key::Named;
+    let iced::Event::Keyboard(keys::Event::KeyPressed { key, modifiers, .. }) = event else {
+        return None;
+    };
+    if modifiers.alt() && !modifiers.control() && !modifiers.shift() && !modifiers.logo() {
+        return match key.as_ref() {
+            keys::Key::Named(Named::ArrowDown) => Some(Message::PanelStep(1)),
+            keys::Key::Named(Named::ArrowUp) => Some(Message::PanelStep(-1)),
+            keys::Key::Named(Named::ArrowLeft) => Some(Message::FocusSidebar),
+            keys::Key::Named(Named::ArrowRight) => Some(Message::FocusPanel),
+            _ => None,
+        };
+    }
+    if status == iced::event::Status::Captured {
+        return None;
+    }
+    match key.as_ref() {
+        keys::Key::Character("f") if modifiers.command() => Some(Message::FocusSearch),
+        keys::Key::Named(Named::Escape) => Some(Message::ClearSearch),
+        keys::Key::Named(Named::Tab) if modifiers.shift() => Some(Message::FocusPrevious),
+        keys::Key::Named(Named::Tab) => Some(Message::FocusNext),
+        keys::Key::Named(Named::ArrowDown) if modifiers.is_empty() => Some(Message::NavStep(1)),
+        keys::Key::Named(Named::ArrowUp) if modifiers.is_empty() => Some(Message::NavStep(-1)),
+        keys::Key::Named(Named::PageDown) => Some(Message::ScrollPage(1.0)),
+        keys::Key::Named(Named::PageUp) => Some(Message::ScrollPage(-1.0)),
+        keys::Key::Named(Named::Home) => Some(Message::ScrollEdge(true)),
+        keys::Key::Named(Named::End) => Some(Message::ScrollEdge(false)),
+        _ => None,
     }
 }
 
