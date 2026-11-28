@@ -1841,6 +1841,264 @@ const PROFILES: &[(&str, &str)] = &[
     ("power-saver", "Power saver"),
 ];
 
+/// A section a page builds itself (not from `sections`): its panel, its
+/// title as the page shows it, and more words search finds it by.
+pub struct Part {
+    pub panel: &'static str,
+    pub title: &'static str,
+    pub words: &'static str,
+}
+
+/// The sections pages build themselves, so search can list them under their
+/// panel and scroll to them. The title must match the page's section header.
+pub const PARTS: &[Part] = &[
+    Part {
+        panel: "network",
+        title: "Wi-Fi",
+        words: "wifi wireless networks password hotspot",
+    },
+    Part {
+        panel: "network",
+        title: "Wired",
+        words: "ethernet cable lan",
+    },
+    Part {
+        panel: "network",
+        title: "VPN",
+        words: "wireguard openvpn tailscale tunnel",
+    },
+    Part {
+        panel: "network",
+        title: "Airplane mode and hotspot",
+        words: "airplane flight hotspot share internet",
+    },
+    Part {
+        panel: "bluetooth",
+        title: "Bluetooth",
+        words: "on off visible discoverable",
+    },
+    Part {
+        panel: "bluetooth",
+        title: "Paired devices",
+        words: "headphones airpods mouse keyboard speaker connect battery",
+    },
+    Part {
+        panel: "bluetooth",
+        title: "Add a device",
+        words: "pair scan new",
+    },
+    Part {
+        panel: "sound",
+        title: "Output",
+        words: "speakers headphones volume device",
+    },
+    Part {
+        panel: "sound",
+        title: "Input",
+        words: "microphone mic recording",
+    },
+    Part {
+        panel: "sound",
+        title: "Apps",
+        words: "app volume per application mute",
+    },
+    Part {
+        panel: "keyboard",
+        title: "Layouts",
+        words: "language xkb layout switch",
+    },
+    Part {
+        panel: "keyboard",
+        title: "Shortcuts",
+        words: "key binds keybinds hotkeys",
+    },
+    Part {
+        panel: "appearance",
+        title: "Themes",
+        words: "icon cursor gtk theme",
+    },
+    Part {
+        panel: "displays",
+        title: "Monitors",
+        words: "resolution refresh rate scale rotation position",
+    },
+    Part {
+        panel: "datetime",
+        title: "Time",
+        words: "time zone network time ntp clock",
+    },
+    Part {
+        panel: "bar",
+        title: "Bar",
+        words: "bar modules placement",
+    },
+    Part {
+        panel: "bar",
+        title: "Tray apps",
+        words: "tray system tray icons",
+    },
+    Part {
+        panel: "bar",
+        title: "Quick Actions",
+        words: "quick actions tiles",
+    },
+    Part {
+        panel: "apps",
+        title: "Default apps",
+        words: "browser terminal editor mail files images video music pdf",
+    },
+    Part {
+        panel: "launcher",
+        title: "Hidden apps",
+        words: "hide hidden apps",
+    },
+    Part {
+        panel: "recording",
+        title: "Text recognition",
+        words: "ocr tesseract languages",
+    },
+    Part {
+        panel: "windows",
+        title: "Window rules",
+        words: "float opacity workspace rules",
+    },
+    Part {
+        panel: "gaming",
+        title: "Game mode",
+        words: "game mode performance",
+    },
+    Part {
+        panel: "gaming",
+        title: "Controllers",
+        words: "gamepad controller joystick",
+    },
+    Part {
+        panel: "gaming",
+        title: "Steam",
+        words: "proton steam games",
+    },
+    Part {
+        panel: "services",
+        title: "Apps at login",
+        words: "autostart startup login",
+    },
+    Part {
+        panel: "services",
+        title: "Background services",
+        words: "daemons units user services",
+    },
+    Part {
+        panel: "services",
+        title: "On demand",
+        words: "windows vm games browser",
+    },
+    Part {
+        panel: "services",
+        title: "Optional services",
+        words: "docker printing cups teamviewer indexer localsearch online accounts goa powerstation switcheroo",
+    },
+    Part {
+        panel: "services",
+        title: "System services",
+        words: "systemd units root",
+    },
+    Part {
+        panel: "privacy",
+        title: "Thunderbolt",
+        words: "dock usb4 authorize allow bolt",
+    },
+    Part {
+        panel: "privacy",
+        title: "App permissions",
+        words: "flatpak sandbox permissions",
+    },
+    Part {
+        panel: "sync",
+        title: "Syncs",
+        words: "immich jellyfin onedrive schedule automatic",
+    },
+    Part {
+        panel: "sharing",
+        title: "Screen",
+        words: "vnc remote desktop wayvnc",
+    },
+    Part {
+        panel: "sharing",
+        title: "Remote login",
+        words: "ssh sshd",
+    },
+    Part {
+        panel: "sharing",
+        title: "Tailnet",
+        words: "tailscale",
+    },
+    Part {
+        panel: "power",
+        title: "Battery health",
+        words: "battery charge health cycles capacity limit",
+    },
+    Part {
+        panel: "power",
+        title: "When idle",
+        words: "idle dim lock screen off suspend timeout",
+    },
+    Part {
+        panel: "power",
+        title: "Firmware",
+        words: "bios uefi fn lock keyboard light timeout usb charging wake dock",
+    },
+    Part {
+        panel: "updates",
+        title: "System",
+        words: "upi update upgrade dnf flatpak packages",
+    },
+    Part {
+        panel: "updates",
+        title: "Snapshots",
+        words: "timeshift backup restore snapshot",
+    },
+    Part {
+        panel: "users",
+        title: "Account",
+        words: "picture avatar photo full name",
+    },
+    Part {
+        panel: "users",
+        title: "Fingerprint",
+        words: "finger fingerprint reader enroll unlock",
+    },
+    Part {
+        panel: "about",
+        title: "This system",
+        words: "hardware computer cpu gpu memory",
+    },
+    Part {
+        panel: "about",
+        title: "Storage",
+        words: "disk usage space",
+    },
+    Part {
+        panel: "about",
+        title: "Software",
+        words: "kernel hyprland quickshell versions packages",
+    },
+    Part {
+        panel: "about",
+        title: "Dots repository",
+        words: "git github repository",
+    },
+    Part {
+        panel: "about",
+        title: "Backup",
+        words: "export import backup",
+    },
+    Part {
+        panel: "about",
+        title: "Changed settings",
+        words: "changed modified non-default reset",
+    },
+];
+
 /// The panel name that opens Keyboard on its key binds page.
 pub const SHORTCUTS: &str = "shortcuts";
 /// `-p changed`: the changed settings, at the end of About.
