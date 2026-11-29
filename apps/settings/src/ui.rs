@@ -35,12 +35,7 @@ pub fn section<'a, M: 'a>(body: Column<'a, M>, title: &str, rows: Vec<Element<'a
 /// A list row: glyph, a title with a muted line under it, and controls on
 /// the right.
 pub fn item<'a, M: 'a>(glyph: Icon, title: String, detail: String, controls: Vec<Element<'a, M>>) -> Element<'a, M> {
-    let mut info = column![text(title).size(14).color(style::FG)]
-        .spacing(2)
-        .width(Length::Fill);
-    if !detail.is_empty() {
-        info = info.push(text(detail).size(12).color(style::MUTED_DEEP));
-    }
+    let info = labelled(text(title).size(14).color(style::FG), detail);
     let line = row![container(icon(glyph, 18.0)).width(26).center_x(26), info]
         .extend(controls)
         .spacing(12)
@@ -48,10 +43,41 @@ pub fn item<'a, M: 'a>(glyph: Icon, title: String, detail: String, controls: Vec
     container(line).padding([10, 14]).into()
 }
 
+/// A thing the panel is about (a sound device, a monitor, a camera): its
+/// symbol on an accent tile, its name in bold, a detail line under it, and
+/// its controls.
+pub fn thing<'a, M: 'a>(glyph: Icon, title: String, detail: String, controls: Vec<Element<'a, M>>) -> Element<'a, M> {
+    let tile = container(icon(glyph, 20.0))
+        .width(40)
+        .height(40)
+        .center_x(40)
+        .center_y(40)
+        .style(style::badge);
+    let name = text(title).size(15).font(style::FONT_BOLD).color(style::FG);
+    let line = row![tile, labelled(name, detail)]
+        .extend(controls)
+        .spacing(12)
+        .align_y(Alignment::Center);
+    container(line).padding([12, 14]).into()
+}
+
+/// A row's label with its help in muted text under it, the same on every
+/// row (UI.md); no help, no second line.
+pub fn labelled<'a, M: 'a>(label: impl Into<Element<'a, M>>, help: impl text::IntoFragment<'a>) -> Column<'a, M> {
+    let help = help.into_fragment();
+    let mut info = column![label.into()].spacing(2).width(Length::Fill);
+    if !help.is_empty() {
+        info = info.push(text(help).size(12).color(style::MUTED_DEEP));
+    }
+    info
+}
+
 /// A muted line inside a card, for empty lists and loading.
 pub fn note<'a, M: 'a>(message: impl text::IntoFragment<'a>) -> Element<'a, M> {
+    // As wide as the card, so a card holding only a note is as wide as the rest.
     container(text(message).size(13).color(style::FG_MUTED))
         .padding([10, 14])
+        .width(Length::Fill)
         .into()
 }
 

@@ -120,6 +120,20 @@ fn field_style(theme: &Theme, status: text_input::Status, joint: Joint) -> text_
     }
 }
 
+/// The tile behind a thing's symbol (ui::thing): accent tint, accent symbol.
+pub fn badge(theme: &Theme) -> container::Style {
+    let accent = theme.palette().primary;
+    container::Style {
+        background: Some(Background::Color(Color { a: 0.16, ..accent })),
+        text_color: Some(accent),
+        border: Border {
+            radius: border::radius(10.0),
+            ..Border::default()
+        },
+        ..container::Style::default()
+    }
+}
+
 /// A setting row a search result pointed at: accent outline and tint.
 pub fn highlight(theme: &Theme) -> container::Style {
     let accent = theme.palette().primary;

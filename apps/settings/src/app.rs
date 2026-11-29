@@ -16,6 +16,7 @@ use crate::audio;
 use crate::backup;
 use crate::bluetooth;
 use crate::calendar;
+use crate::camera;
 use crate::controls;
 use crate::defaultapps;
 use crate::displays;
@@ -164,6 +165,7 @@ pub struct App {
     privacy: privacy::State,
     users: users::State,
     displays: displays::State,
+    camera: camera::State,
     updates: updates::State,
     hidden_apps: hiddenapps::State,
     gaming: gaming::State,
@@ -276,6 +278,7 @@ pub enum Message {
     Privacy(privacy::Msg),
     Users(users::Msg),
     Displays(displays::Msg),
+    Camera(camera::Msg),
     Updates(updates::Msg),
     Gaming(gaming::Msg),
     GamingDisplay(hyprpage::Msg),
@@ -339,6 +342,7 @@ impl App {
             privacy: privacy::State::default(),
             users: users::State::default(),
             displays: displays::State::default(),
+            camera: camera::State::default(),
             updates: updates::State::default(),
             hidden_apps: hiddenapps::State::default(),
             gaming: gaming::State::default(),
@@ -379,12 +383,26 @@ impl App {
         }
     }
 
+    /// Going to panel `next` stops the tests of the panel left: the camera
+    /// picture, the microphone level.
+    fn leave_tests(&mut self, next: usize) -> Task<Message> {
+        let mut stops = Vec::new();
+        if !matches!(PANELS[next].page, Page::Camera) {
+            stops.push(self.camera.leave().map(Message::Camera));
+        }
+        if !matches!(PANELS[next].page, Page::Sound) {
+            stops.push(self.audio.leave().map(Message::Audio));
+        }
+        Task::batch(stops)
+    }
+
     /// Ask the system again, when the open panel shows system state.
     fn refresh_page(&mut self) -> Task<Message> {
         match PANELS[self.panel].page {
             Page::Settings => Task::none(),
             Page::Users => self.users.update(users::Msg::Load).map(Message::Users),
             Page::Displays => self.displays.update(displays::Msg::Load).map(Message::Displays),
+            Page::Camera => self.camera.update(camera::Msg::Load).map(Message::Camera),
             Page::Updates => Task::batch([
                 self.updates.update(updates::Msg::Load).map(Message::Updates),
                 self.snapshots.update(snapshots::Msg::Load).map(Message::Snapshots),
@@ -530,6 +548,7 @@ impl App {
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::SelectPanel(i) => {
+                let leave = self.leave_tests(i);
                 self.panel = i;
                 self.confirm_reset = None;
                 self.shortcuts_open = false;
@@ -538,7 +557,7 @@ impl App {
                 // The results stay in a full sidebar; a compact one folds
                 // back to give the panel its room.
                 self.searching = false;
-                return self.refresh_page();
+                return Task::batch([leave, self.refresh_page()]);
             }
             Message::Network(msg) => return self.network.update(msg).map(Message::Network),
             Message::Bluetooth(msg) => return self.bluetooth.update(msg).map(Message::Bluetooth),
@@ -588,6 +607,7 @@ impl App {
             Message::Privacy(msg) => return self.privacy.update(msg).map(Message::Privacy),
             Message::Users(msg) => return self.users.update(msg).map(Message::Users),
             Message::Displays(msg) => return self.displays.update(msg).map(Message::Displays),
+            Message::Camera(msg) => return self.camera.update(msg).map(Message::Camera),
             Message::Updates(msg) => return self.updates.update(msg).map(Message::Updates),
             Message::Gaming(gaming::Msg::OpenBluetooth) => {
                 if let Some(i) = crate::schema::panel_index("bluetooth") {
@@ -794,10 +814,11 @@ impl App {
                 }
             }
             Message::Reveal(panel, file) => {
+                let leave = self.leave_tests(panel);
                 self.panel = panel;
                 self.searching = false;
                 self.highlight = Some((file, Instant::now()));
-                return reveal::reveal(PANELS[panel].id, file);
+                return Task::batch([leave, reveal::reveal(PANELS[panel].id, file)]);
             }
             Message::RevealSection(panel, title) => {
                 let open = self.update(Message::SelectPanel(panel));
@@ -1005,6 +1026,10 @@ impl App {
                     }
                     None => body.into(),
                 }
+            }
+            Page::Camera => {
+                let rows = self.camera.rows().into_iter().map(|r| r.map(Message::Camera)).collect();
+                ui::section(page_column(panel.title, layout), "Cameras", rows).into()
             }
             Page::Displays => {
                 let mut body = page_column(panel.title, layout);

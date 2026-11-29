@@ -37,12 +37,13 @@ Modals reachable from keybindings or the bar:
 ### Settings app
 
 Every option of the shell and of Hyprland in one native app (Rust, iced):
-network, Bluetooth, sound, displays, appearance, accessibility, windows and
-window rules, the bar, date and time, notifications, power and lock, privacy,
-Flatpak app permissions, users and fingerprints, updates and Timeshift
-snapshots, background and optional services, syncs, and the laptop's firmware
-(BIOS) settings, with search, the list of everything you changed (in About)
-and export/import. Settings for hardware the machine lacks do not show. The
+network, Bluetooth, sound, displays (drag monitors into place), camera (with a
+live tester), appearance, accessibility, windows and window rules, the bar,
+date and time, notifications, power and lock, privacy, Flatpak app
+permissions, users and fingerprints, updates and Timeshift snapshots,
+background and optional services, syncs, and the laptop's firmware (BIOS)
+settings, with search, the list of everything you changed (in About) and
+export/import. Settings for hardware the machine lacks do not show. The
 keyboard reaches everything: Tab or the arrows move, Left and Right change,
 Alt and the arrows switch panels. Open it from the launcher, `settings`, or
 `settings -p <panel>` for one panel.

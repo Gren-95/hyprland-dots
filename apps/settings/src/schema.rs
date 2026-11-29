@@ -98,6 +98,8 @@ pub enum Page {
     /// Monitors (displays.rs), then automatic screen and keyboard light
     /// (shown with a light sensor) and the night light settings.
     Displays,
+    /// Cameras, the default one and the live tester (camera.rs).
+    Camera,
     /// Running upi and the Timeshift snapshots (updates.rs).
     Updates,
     /// In-use indicators and clipboard settings, then clearing the
@@ -126,6 +128,8 @@ impl Page {
                 | Page::Network
                 | Page::Bluetooth
                 | Page::Sound
+                | Page::Displays
+                | Page::Camera
                 | Page::DateTime
                 | Page::Bar
         )
@@ -534,24 +538,21 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::SPEAKER,
         group: Group::InputOutput,
         page: Page::Sound,
-        keywords: "audio speakers headphones microphone mic input output volume mute apps profile mode a2dp headset hfp alert sound osd on-screen display popup",
+        keywords: "audio speakers headphones microphone mic input output volume mute apps profile mode a2dp headset hfp test channels left right level alert sound step maximum osd on-screen display popup",
         sections: &[
             Section {
-                title: "Alerts",
-                settings: &[number(
-                    "alert-volume",
-                    "Alert volume",
-                    "How loud the sound with each toast plays",
-                    0,
-                    100,
-                    5,
-                    "%",
-                    100,
-                )],
-            },
-            Section {
-                title: "Steps",
+                title: "Volume",
                 settings: &[
+                    number(
+                        "max-volume",
+                        "Maximum volume",
+                        "Ceiling for every volume control",
+                        50,
+                        150,
+                        5,
+                        "%",
+                        100,
+                    ),
                     number(
                         "volume-step",
                         "Volume step",
@@ -563,21 +564,11 @@ pub const PANELS: &[Panel] = &[
                         5,
                     ),
                     number(
-                        "brightness-step",
-                        "Brightness step",
-                        "Change per scroll tick or arrow press",
-                        1,
-                        20,
-                        1,
-                        "%",
-                        5,
-                    ),
-                    number(
-                        "max-volume",
-                        "Maximum volume",
-                        "Ceiling for every volume control",
-                        50,
-                        150,
+                        "alert-volume",
+                        "Alert volume",
+                        "How loud the sound with each toast plays",
+                        0,
+                        100,
                         5,
                         "%",
                         100,
@@ -638,6 +629,84 @@ pub const PANELS: &[Panel] = &[
                 ],
             },
         ],
+    },
+    Panel {
+        id: "displays",
+        title: "Displays",
+        glyph: ico::MONITOR,
+        group: Group::InputOutput,
+        page: Page::Displays,
+        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position arrange layout drag mirror disable multiple external night light blue warm brightness step automatic auto ambient light sensor keyboard backlight",
+        sections: &[
+            Section {
+                title: "Brightness",
+                settings: &[number(
+                    "brightness-step",
+                    "Brightness step",
+                    "Change per scroll tick or arrow press",
+                    1,
+                    20,
+                    1,
+                    "%",
+                    5,
+                )],
+            },
+            Section {
+                title: "Automatic brightness",
+                settings: &[
+                    toggle(
+                        "auto-brightness",
+                        "Screen",
+                        "Follows the light sensor and learns from the changes you make; switching it off forgets them",
+                        false,
+                    ),
+                    toggle(
+                        "auto-kbd-backlight",
+                        "Keyboard light",
+                        "On in the dark, off in bright light; a change you make holds until the light changes clearly",
+                        false,
+                    ),
+                ],
+            },
+            Section {
+                title: "Night light",
+                settings: &[
+                    number(
+                        "night-temperature",
+                        "Colour temperature",
+                        "Lower is warmer; Super+Ctrl+N switches the night light",
+                        2500,
+                        6500,
+                        100,
+                        "K",
+                        4000,
+                    ),
+                    toggle(
+                        "night-schedule",
+                        "On a schedule",
+                        "Warm from the start time until the end time",
+                        false,
+                    ),
+                    choice("night-from", "From", "When the warm colour starts", HALF_HOURS, "21:00"),
+                    choice(
+                        "night-to",
+                        "Until",
+                        "When the normal colour comes back",
+                        HALF_HOURS,
+                        "07:00",
+                    ),
+                ],
+            },
+        ],
+    },
+    Panel {
+        id: "camera",
+        title: "Camera",
+        glyph: ico::WEBCAM,
+        group: Group::InputOutput,
+        page: Page::Camera,
+        keywords: "camera webcam video test preview mirror picture in use apps default",
+        sections: &[],
     },
     Panel {
         id: "keyboard",
@@ -758,62 +827,6 @@ pub const PANELS: &[Panel] = &[
                         },
                         default: Default::Text(""),
                     },
-                ],
-            },
-        ],
-    },
-    Panel {
-        id: "displays",
-        title: "Displays",
-        glyph: ico::MONITOR,
-        group: Group::Appearance,
-        page: Page::Displays,
-        keywords: "monitor screen resolution refresh rate hz scale rotation rotate position night light blue warm brightness automatic auto ambient light sensor keyboard backlight",
-        sections: &[
-            Section {
-                title: "Automatic brightness",
-                settings: &[
-                    toggle(
-                        "auto-brightness",
-                        "Screen",
-                        "Follows the light sensor and learns from the changes you make; switching it off forgets them",
-                        false,
-                    ),
-                    toggle(
-                        "auto-kbd-backlight",
-                        "Keyboard light",
-                        "On in the dark, off in bright light; a change you make holds until the light changes clearly",
-                        false,
-                    ),
-                ],
-            },
-            Section {
-                title: "Night light",
-                settings: &[
-                    number(
-                        "night-temperature",
-                        "Colour temperature",
-                        "Lower is warmer; Super+Ctrl+N switches the night light",
-                        2500,
-                        6500,
-                        100,
-                        "K",
-                        4000,
-                    ),
-                    toggle(
-                        "night-schedule",
-                        "On a schedule",
-                        "Warm from the start time until the end time",
-                        false,
-                    ),
-                    choice("night-from", "From", "When the warm colour starts", HALF_HOURS, "21:00"),
-                    choice(
-                        "night-to",
-                        "Until",
-                        "When the normal colour comes back",
-                        HALF_HOURS,
-                        "07:00",
-                    ),
                 ],
             },
         ],

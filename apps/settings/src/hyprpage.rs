@@ -279,12 +279,12 @@ impl State {
                 (label, help, control.into())
             }
         };
-        // The symbol and the label; the help shows on hover (UI.md).
+        // The symbol, the label and its help under it (UI.md).
         let mut info = row![].spacing(12).align_y(Alignment::Center).width(Length::Fill);
         if let Some(glyph) = crate::icons::of_option(r.option()) {
             info = info.push(container(ui::icon(glyph, 18.0)).width(26).center_x(26));
         }
-        let info = info.push(ui::tip(text(label).size(14).color(style::FG), help));
+        let info = info.push(ui::labelled(text(label).size(14).color(style::FG), help));
         Some(
             container(row![info, control].spacing(16).align_y(Alignment::Center))
                 .padding([10, 14])
