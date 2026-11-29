@@ -357,11 +357,7 @@ impl State {
         rows.push(ui::item(
             ico::FOLDER_PLUS,
             "Files and folders".into(),
-            if app.overridden {
-                "From the app's next start".into()
-            } else {
-                "From the app's next start".into()
-            },
+            "From the app's next start".into(),
             controls,
         ));
         rows

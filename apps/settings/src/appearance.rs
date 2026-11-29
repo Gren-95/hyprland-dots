@@ -337,7 +337,10 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("adw-gtk3/gtk-3.0")).unwrap();
         std::fs::create_dir_all(dir.join("Emacs/gtk-2.0")).unwrap();
-        assert_eq!(gtk_themes(&[dir.clone()]), ["adw-gtk3", "Adwaita", "HighContrast"]);
+        assert_eq!(
+            gtk_themes(std::slice::from_ref(&dir)),
+            ["adw-gtk3", "Adwaita", "HighContrast"]
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
