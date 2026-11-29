@@ -49,6 +49,7 @@ pub fn view<'a>(panel: usize, query: &'a str, layout: Layout) -> Element<'a, Mes
             field,
             // A thin scrollbar beside the list, not over it.
             scrollable(list.spacing(2))
+                .id(crate::reveal::SIDEBAR_SCROLL)
                 .direction(scrollable::Direction::Vertical(
                     scrollable::Scrollbar::new().width(4).scroller_width(4).spacing(4)
                 ))
@@ -76,8 +77,9 @@ fn panel_entry<'a>(i: usize, selected: bool) -> Element<'a, Message> {
     .width(Length::Fill)
     .padding([9, 12])
     .style(style::nav(selected));
-    crate::focus::focusable(entry, Some(Message::EnterPanel(i)))
-        .id(crate::focus::nav_id(p.id))
+    // The id lets the sidebar scroll to the open panel (reveal.rs).
+    container(crate::focus::focusable(entry, Some(Message::EnterPanel(i))).id(crate::focus::nav_id(p.id)))
+        .id(crate::reveal::sidebar_entry_id(p.id))
         .into()
 }
 
@@ -188,15 +190,18 @@ fn compact<'a>(open: usize) -> Element<'a, Message> {
             .on_press(Message::SelectPanel(i))
             .padding([9, 12])
             .style(style::nav(i == open));
-        entries = entries.push(with_tooltip(
+        let entry = with_tooltip(
             entry,
             PANELS[i].title,
             Message::EnterPanel(i),
             Some(crate::focus::nav_id(PANELS[i].id)),
-        ));
+        );
+        // The id lets the sidebar scroll to the open panel (reveal.rs).
+        entries = entries.push(container(entry).id(crate::reveal::sidebar_entry_id(PANELS[i].id)));
     }
     // The icons scroll when the window is too short for all of them.
     let entries = scrollable(entries)
+        .id(crate::reveal::SIDEBAR_SCROLL)
         .direction(scrollable::Direction::Vertical(
             scrollable::Scrollbar::new().width(3).scroller_width(3).spacing(2),
         ))

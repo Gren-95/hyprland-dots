@@ -1,5 +1,7 @@
 // Application result row: large icon, name, comment. The selection plate is
-// drawn by the list (LauncherSelection); the row only tints its text.
+// drawn by the list (LauncherSelection); the row only tints its text. With
+// the spotlight-command setting, the row under the pointer shows the command
+// its desktop file runs (Exec) in place of the comment.
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -9,6 +11,13 @@ Item {
     id: row
     property var entry
     property bool highlighted: false
+    // What the entry runs: the desktop file's Exec line, or the command list
+    // of an entry made here (Steam games).
+    readonly property string commandText: !entry ? ""
+        : entry.execString ? entry.execString
+        : entry.command ? entry.command.join(" ") : ""
+    readonly property bool showCommand: settingsStore.spotlightCommand
+        && hover.containsMouse && commandText !== ""
     signal picked()
     signal hovered()
     implicitHeight: 56
@@ -54,12 +63,12 @@ Item {
                 Behavior on color { ColorAnimation { duration: Theme.duration.fast } }
             }
             Text {
-                visible: row.entry && row.entry.comment
-                text: row.entry ? row.entry.comment : ""
-                color: Theme.muted
+                visible: row.showCommand || (row.entry && row.entry.comment)
+                text: row.showCommand ? row.commandText : (row.entry ? row.entry.comment : "")
+                color: row.showCommand ? Theme.accentPrimary : Theme.muted
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.base
-                elide: Text.ElideRight
+                elide: row.showCommand ? Text.ElideMiddle : Text.ElideRight
                 Layout.fillWidth: true
             }
         }

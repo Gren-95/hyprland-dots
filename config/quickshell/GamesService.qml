@@ -24,6 +24,7 @@ Scope {
     }
 
     function _entry(g) {
+        const command = ["steam", "steam://rungameid/" + g.appid];
         return {
             id: g.id,
             name: g.name,
@@ -33,7 +34,8 @@ Scope {
             art: g.art || "",
             categories: ["Game"],
             noDisplay: false,
-            execute: () => Cmd.run(["steam", "steam://rungameid/" + g.appid]),
+            command: command,
+            execute: () => Cmd.run(command),
         };
     }
 

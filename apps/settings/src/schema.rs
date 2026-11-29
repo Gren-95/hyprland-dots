@@ -1238,7 +1238,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::LAYOUT_GRID,
         group: Group::Workspace,
         page: Page::Launcher,
-        keywords: "spotlight search hidden apps calculator quick actions clipboard",
+        keywords: "spotlight search hidden apps calculator quick actions command exec desktop file hover clipboard",
         sections: &[
             Section {
                 title: "Launcher",
@@ -1271,6 +1271,12 @@ pub const PANELS: &[Panel] = &[
                         ]),
                         default: Default::Bool(true),
                     },
+                    toggle(
+                        "spotlight-command",
+                        "Commands on hover",
+                        "The app under the pointer shows the command its desktop file runs",
+                        false,
+                    ),
                 ],
             },
             Section {
