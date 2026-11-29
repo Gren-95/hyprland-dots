@@ -176,6 +176,8 @@ install -Dm755 target/release/settings ~/.local/bin/settings
 | `src/keyboard.rs` | Keyboard panel and the XKB layout list |
 | `src/system.rs` | Running nmcli and bluetoothctl on a background thread |
 | `src/ui.rs` | Shared pieces: section cards, list rows, action buttons |
+| `src/popover.rs` | A popover: content floating under a control, over the rows below (the options of dropdowns, checkbox dropdowns and More), closed by a pick, a click outside or Escape |
+| `src/widest.rs` | Sizing by the widest of several: a dropdown field as wide as its longest option |
 | `src/reveal.rs` | Scrolling a panel to a setting's row (a widget operation) |
 | `src/style.rs` | Colours from `config/quickshell/Theme.qml` and widget styles |
 

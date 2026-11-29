@@ -25,6 +25,9 @@ dialog, or further down the page.
 - **Settings that only matter while a switch is on hide while it is off**
   (a schedule's times, animation speed): list them in `schema::SHOWN_WHEN`.
   A search result still shows its row.
+- **Dropdowns float.** A dropdown's options open over the rows below it
+  (a popover), never pushing them down, and the field is only as wide as
+  its longest option, up to the column's width.
 - **Long pickers open on demand.** The font row shows the font in use as a
   dropdown-style button; the search and matches open under it.
 - **Rare tasks open on demand.** Joining a hidden network, setting up a
@@ -67,8 +70,8 @@ dialog, or further down the page.
 | What the option is | Control |
 |---|---|
 | On or off | Toggle (`Control::Toggle`) |
-| One of **two or more** options | Dropdown (`ui::choice`, `ui::select`) |
-| **Two or more** on/off options | Checkbox dropdown: closed, it names what is on ("All", "None" or the list); open, a checkbox per option under it (`ui::check_select`) |
+| One of **two or more** options | Dropdown: a field as wide as its longest option; clicked, its options float under it, the picked one ticked (`ui::choice`, `ui::select`, `popover.rs`) |
+| **Two or more** on/off options | Checkbox dropdown: closed, it names what is on ("All", "None" or the list); open, its options float under it with a checkbox each, until a click outside or Escape (`ui::check_select`) |
 | A number in a range | Slider with its value and unit beside it |
 | One out of a long list (fonts, keyboard layouts) | Search picker: a search field with up to eight matches under it, fonts drawn in themselves (`ui::search_picker`) |
 | Free text | Text field, applied on Enter |
