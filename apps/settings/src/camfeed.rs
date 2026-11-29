@@ -1,9 +1,12 @@
-//! A camera's live picture for the Camera panel's tester: GStreamer reads
-//! the PipeWire camera at the picture size asked for and writes it as a run
-//! of JPEG pictures to stdout, which `take_frames` cuts apart.
+//! A camera's live picture for the Camera panel's tester. GStreamer reads
+//! the PipeWire camera (at the picture size asked for), scales it to the
+//! preview size and writes raw RGBA pictures to stdout, each exactly
+//! width × height × 4 bytes, so they need no decoding before they are drawn.
+//! At most RATE pictures a second are passed on.
 
 use std::io::Read;
 use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use iced::Task;
 use iced::futures::channel::mpsc;
@@ -12,9 +15,10 @@ use iced::widget::image;
 
 /// Pictures per second at most.
 const RATE: u32 = 15;
-/// JPEG start and end markers.
-const START: [u8; 2] = [0xff, 0xd8];
-const END: [u8; 2] = [0xff, 0xd9];
+/// The widest preview picture.
+const PREVIEW_WIDTH: u32 = 960;
+/// Bytes per RGBA pixel.
+const RGBA: usize = 4;
 
 #[derive(Debug, Clone)]
 pub enum Feed {
@@ -26,12 +30,25 @@ pub enum Feed {
 }
 
 /// What to show: a PipeWire node name, the picture size to ask the camera
-/// for (None for its own choice), turned like a mirror or not.
+/// for (None for its own choice), the shape to show it in (the asked size,
+/// or the camera's largest), turned like a mirror or not.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Request {
     pub node: String,
     pub size: Option<(u32, u32)>,
+    pub shape: (u32, u32),
     pub mirror: bool,
+}
+
+impl Request {
+    /// The preview picture's size: `shape` scaled to at most PREVIEW_WIDTH
+    /// wide, in even pixels.
+    pub fn preview(&self) -> (u32, u32) {
+        let (w, h) = (self.shape.0.max(2), self.shape.1.max(2));
+        let width = w.min(PREVIEW_WIDTH) & !1;
+        let height = ((u64::from(width) * u64::from(h) / u64::from(w)) as u32).max(2) & !1;
+        (width, height)
+    }
 }
 
 /// The gst-launch arguments for `request`.
@@ -49,47 +66,16 @@ fn pipeline(request: &Request) -> Vec<String> {
     if request.mirror {
         parts.extend(["videoflip".into(), "method=horizontal-flip".into(), "!".into()]);
     }
+    let (width, height) = request.preview();
     parts.extend([
-        "videorate".into(),
-        format!("max-rate={RATE}"),
+        "videoscale".into(),
         "!".into(),
-        "jpegenc".into(),
+        format!("video/x-raw,format=RGBA,width={width},height={height},pixel-aspect-ratio=1/1"),
         "!".into(),
         "fdsink".into(),
         "fd=1".into(),
     ]);
     parts
-}
-
-fn find(haystack: &[u8], needle: [u8; 2], from: usize) -> Option<usize> {
-    haystack
-        .get(from..)?
-        .windows(2)
-        .position(|w| w == needle)
-        .map(|i| i + from)
-}
-
-/// The whole JPEG pictures at the start of `buffer`, taken out of it; a
-/// picture still arriving stays. (The end marker cannot occur inside a
-/// picture's data, where 0xff is always followed by 0x00.)
-pub fn take_frames(buffer: &mut Vec<u8>) -> Vec<Vec<u8>> {
-    let mut frames = Vec::new();
-    let mut used = 0;
-    loop {
-        let Some(start) = find(buffer, START, used) else {
-            // No picture begins: keep a last byte that may start a marker.
-            used = used.max(buffer.len().saturating_sub(1));
-            break;
-        };
-        let Some(end) = find(buffer, END, start + 2) else {
-            used = start;
-            break;
-        };
-        frames.push(buffer[start..end + 2].to_vec());
-        used = end + 2;
-    }
-    buffer.drain(..used.min(buffer.len()));
-    frames
 }
 
 /// Show `request` live until the process is stopped (kill its id). The
@@ -127,24 +113,23 @@ fn run(request: &Request, tx: &mpsc::UnboundedSender<Feed>) {
             text
         })
     });
+    let (width, height) = request.preview();
+    let every = Duration::from_secs(1) / RATE;
     let mut pictures = 0;
+    let mut last: Option<Instant> = None;
     if let Some(mut out) = child.stdout.take() {
-        let mut buffer = Vec::new();
-        let mut chunk = [0u8; 64 * 1024];
-        while let Ok(n) = out.read(&mut chunk) {
-            if n == 0 {
-                break;
+        let mut picture = vec![0u8; width as usize * height as usize * RGBA];
+        while out.read_exact(&mut picture).is_ok() {
+            pictures += 1;
+            // Read every picture, pass on only RATE a second.
+            if last.is_some_and(|t| t.elapsed() < every) {
+                continue;
             }
-            buffer.extend_from_slice(&chunk[..n]);
-            for frame in take_frames(&mut buffer) {
-                pictures += 1;
-                if tx
-                    .unbounded_send(Feed::Frame(image::Handle::from_bytes(frame)))
-                    .is_err()
-                {
-                    let _ = child.kill();
-                    return;
-                }
+            last = Some(Instant::now());
+            let handle = image::Handle::from_rgba(width, height, picture.clone());
+            if tx.unbounded_send(Feed::Frame(handle)).is_err() {
+                let _ = child.kill();
+                return;
             }
         }
     }
@@ -168,38 +153,35 @@ fn run(request: &Request, tx: &mpsc::UnboundedSender<Feed>) {
 mod tests {
     use super::*;
 
+    fn request(size: Option<(u32, u32)>, shape: (u32, u32), mirror: bool) -> Request {
+        Request {
+            node: "libcamera_input.x".into(),
+            size,
+            shape,
+            mirror,
+        }
+    }
+
     #[test]
-    fn cuts_pictures_apart() {
-        let first = [0xff, 0xd8, 1, 2, 0xff, 0x00, 0xff, 0xd9];
-        let second = [0xff, 0xd8, 3, 0xff, 0xd9];
-        let mut buffer = first.to_vec();
-        buffer.extend(second);
-        // The third has only begun.
-        buffer.extend([0xff, 0xd8, 4]);
-        let frames = take_frames(&mut buffer);
-        assert_eq!(frames, [first.to_vec(), second.to_vec()]);
-        assert_eq!(buffer, [0xff, 0xd8, 4]);
-        buffer.extend([5, 0xff, 0xd9]);
-        assert_eq!(take_frames(&mut buffer), [vec![0xff, 0xd8, 4, 5, 0xff, 0xd9]]);
-        assert!(buffer.is_empty());
+    fn previews_in_the_pictures_shape() {
+        assert_eq!(request(None, (1920, 1080), false).preview(), (960, 540));
+        assert_eq!(request(None, (640, 480), false).preview(), (640, 480));
+        // Odd sizes round down to even pixels.
+        assert_eq!(request(None, (853, 480), false).preview(), (852, 478));
     }
 
     #[test]
     fn asks_for_the_size_and_mirrors_only_when_asked() {
-        let request = Request {
-            node: "libcamera_input.x".into(),
-            size: Some((1280, 720)),
-            mirror: true,
-        };
-        let parts = pipeline(&request);
+        let parts = pipeline(&request(Some((1280, 720)), (1280, 720), true));
         assert!(parts.contains(&"target-object=libcamera_input.x".to_string()));
         assert!(parts.contains(&"video/x-raw,width=1280,height=720".to_string()));
+        assert!(parts.contains(&"video/x-raw,format=RGBA,width=960,height=540,pixel-aspect-ratio=1/1".to_string()));
         assert!(parts.iter().any(|p| p == "method=horizontal-flip"));
-        let plain = pipeline(&Request {
-            size: None,
-            mirror: false,
-            ..request
-        });
-        assert!(!plain.iter().any(|p| p.contains("flip") || p.contains("width=")));
+        let plain = pipeline(&request(None, (1920, 1080), false));
+        assert!(
+            !plain
+                .iter()
+                .any(|p| p.contains("flip") || p.starts_with("video/x-raw,width="))
+        );
     }
 }

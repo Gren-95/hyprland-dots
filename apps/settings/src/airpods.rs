@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn matches_airpods_names() {
-        assert!(is_airpods("Efe’s AirPods Pro - Find My"));
+        assert!(is_airpods("Sam’s AirPods Pro - Find My"));
         assert!(is_airpods("airpods max"));
         assert!(!is_airpods("JBL TUNE510BT"));
     }

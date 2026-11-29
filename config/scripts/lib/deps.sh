@@ -52,6 +52,7 @@ DEPS_DNF=(
     brightnessctl playerctl powerprofilesctl gpu-screen-recorder
     network-manager-applet libnotify upower mpv bc curl
     gnome-keyring jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pipewire-utils zenity
+    gstreamer1-plugins-good pipewire-gstreamer
     fish ranger python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts adwaita-sans-fonts
 )
 

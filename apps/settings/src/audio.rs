@@ -102,6 +102,8 @@ fn positions(value: &serde_json::Value) -> Vec<String> {
 /// The microphone test running.
 #[derive(Debug, Clone)]
 struct Listening {
+    /// Which test this is: messages from an earlier one are stale.
+    id: u64,
     node: u32,
     pid: Option<u32>,
     level: f32,
@@ -117,6 +119,8 @@ pub struct State {
     /// The output whose speakers are saying their channels.
     speaking: Option<u32>,
     listening: Option<Listening>,
+    /// The id of the last microphone test started.
+    tests: u64,
     busy: bool,
     error: Option<String>,
 }
@@ -139,7 +143,8 @@ pub enum Msg {
     /// Test a microphone: show its level live.
     Listen(u32),
     StopListening,
-    Heard(Heard),
+    /// A message from microphone test `id`.
+    Heard(u64, Heard),
 }
 
 /// Kind of node, from media.class.
@@ -339,6 +344,11 @@ fn refresh() -> Task<Msg> {
     })
 }
 
+/// Stop test process `pid`, then read the devices again.
+fn stop_test(pid: u32) -> Task<Msg> {
+    Task::perform(system::run("kill", vec![pid.to_string()], None), |_| Msg::Refresh)
+}
+
 fn wpctl(list: Vec<String>) -> Task<Msg> {
     Task::perform(system::run("wpctl", list, None), |r| Msg::Done(r.map(|_| ())))
 }
@@ -435,28 +445,35 @@ impl State {
                     return Task::none();
                 };
                 let stop = self.leave();
+                self.tests += 1;
+                let test = self.tests;
                 self.listening = Some(Listening {
+                    id: test,
                     node: id,
                     pid: None,
                     level: 0.0,
                 });
-                return Task::batch([stop, soundtest::listen(name).map(Msg::Heard)]);
+                return Task::batch([stop, soundtest::listen(name).map(move |h| Msg::Heard(test, h))]);
             }
             Msg::StopListening => return self.leave(),
-            Msg::Heard(Heard::Started(pid)) => {
-                if let Some(l) = &mut self.listening {
-                    l.pid = Some(pid);
-                }
-            }
-            Msg::Heard(Heard::Level(level)) => {
-                if let Some(l) = &mut self.listening {
-                    l.level = level;
-                }
-            }
-            Msg::Heard(Heard::Ended(r)) => {
-                self.listening = None;
-                if let Err(e) = r {
-                    self.error = Some(format!("Microphone test stopped: {e}"));
+            Msg::Heard(test, heard) => {
+                // A test stopped or replaced before pw-record said its id:
+                // stop that process now; drop its other messages.
+                let Some(l) = self.listening.as_mut().filter(|l| l.id == test) else {
+                    return match heard {
+                        Heard::Started(pid) => stop_test(pid),
+                        _ => Task::none(),
+                    };
+                };
+                match heard {
+                    Heard::Started(pid) => l.pid = Some(pid),
+                    Heard::Level(level) => l.level = level,
+                    Heard::Ended(r) => {
+                        self.listening = None;
+                        if let Err(e) = r {
+                            self.error = Some(format!("Microphone test stopped: {e}"));
+                        }
+                    }
                 }
             }
         }
@@ -466,7 +483,7 @@ impl State {
     /// Stop the microphone test, as when the panel closes.
     pub fn leave(&mut self) -> Task<Msg> {
         match self.listening.take().and_then(|l| l.pid) {
-            Some(pid) => Task::perform(system::run("kill", vec![pid.to_string()], None), |_| Msg::Refresh),
+            Some(pid) => stop_test(pid),
             None => Task::none(),
         }
     }
@@ -688,7 +705,7 @@ mod tests {
     fn reads_nodes_and_defaults_from_pw_dump() {
         let json = r#"[
           {"id": 144, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink",
-            "node.name": "bluez_output.CC_22.1", "node.description": "Efe’s AirPods Pro",
+            "node.name": "bluez_output.CC_22.1", "node.description": "Sam’s AirPods Pro",
             "device.form-factor": "headphone", "device.bus": "bluetooth", "audio.position": "[ FL, FR ]"}}},
           {"id": 75, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Source",
             "node.name": "alsa_input.pci", "node.description": "Built-in Audio"}}},
@@ -705,7 +722,7 @@ mod tests {
             id: 144,
             class: Class::Output,
             name: "bluez_output.CC_22.1".into(),
-            label: "Efe’s AirPods Pro".into(),
+            label: "Sam’s AirPods Pro".into(),
             card: None,
             form: "headphone".into(),
             bus: "bluetooth".into(),

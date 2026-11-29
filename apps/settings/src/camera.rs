@@ -20,6 +20,8 @@ const MIRROR_FILE: &str = "camera-mirror";
 const SIZE_FILE: &str = "camera-size";
 /// Picture sizes narrower than this are left out of the choice.
 const MIN_WIDTH: u32 = 640;
+/// The preview's shape for a camera that lists no sizes.
+const FALLBACK_SHAPE: (u32, u32) = (640, 480);
 
 /// Widest the preview gets.
 const PREVIEW_WIDTH: f32 = 560.0;
@@ -161,6 +163,8 @@ fn read() -> Result<Vec<Camera>, String> {
 /// A camera being tested.
 #[derive(Debug, Clone)]
 struct Testing {
+    /// Which test this is: messages from an earlier one are stale.
+    id: u64,
     node: String,
     pid: Option<u32>,
     /// The picture on screen, allocated so it draws at once.
@@ -184,6 +188,8 @@ fn parse_size(text: &str) -> Option<(u32, u32)> {
 pub struct State {
     cameras: Option<Result<Vec<Camera>, String>>,
     testing: Option<Testing>,
+    /// The id of the last test started.
+    tests: u64,
     /// Mirror on or off as set; None follows where the camera faces.
     mirror: Option<bool>,
     /// The picture size picked; None lets the camera choose.
@@ -199,8 +205,9 @@ pub enum Msg {
     DefaultSet(Result<(), String>),
     Test(String),
     Stop,
-    Feed(Feed),
-    Allocated(Result<image::Allocation, image::Error>),
+    /// A message from test `id`'s camera.
+    Feed(u64, Feed),
+    Allocated(u64, Result<image::Allocation, image::Error>),
     Mirror(bool),
     Size(Option<(u32, u32)>),
 }
@@ -238,14 +245,17 @@ impl State {
                     return stop;
                 };
                 self.error = None;
+                self.tests += 1;
+                let id = self.tests;
                 self.testing = Some(Testing {
+                    id,
                     node,
                     pid: None,
                     shown: None,
                     allocating: false,
                     next: None,
                 });
-                return Task::batch([stop, camfeed::start(request).map(Msg::Feed)]);
+                return Task::batch([stop, camfeed::start(request).map(move |f| Msg::Feed(id, f))]);
             }
             Msg::Mirror(on) => {
                 self.mirror = Some(on);
@@ -259,35 +269,42 @@ impl State {
                 return self.restart();
             }
             Msg::Stop => return self.leave(),
-            Msg::Feed(Feed::Started(pid)) => {
-                if let Some(t) = &mut self.testing {
-                    t.pid = Some(pid);
-                }
-            }
-            Msg::Feed(Feed::Frame(handle)) => {
-                // One picture allocated at a time; the newest waits.
-                if let Some(t) = &mut self.testing {
-                    if t.allocating {
-                        t.next = Some(handle);
-                    } else {
-                        t.allocating = true;
-                        return image::allocate(handle).map(Msg::Allocated);
-                    }
-                }
-            }
-            Msg::Allocated(r) => {
-                if let Some(t) = &mut self.testing {
+            Msg::Feed(id, feed) => return self.feed(id, feed),
+            Msg::Allocated(id, r) => {
+                if let Some(t) = self.testing.as_mut().filter(|t| t.id == id) {
                     t.allocating = false;
                     if let Ok(allocation) = r {
                         t.shown = Some(allocation);
                     }
                     if let Some(handle) = t.next.take() {
                         t.allocating = true;
-                        return image::allocate(handle).map(Msg::Allocated);
+                        return image::allocate(handle).map(move |r| Msg::Allocated(id, r));
                     }
                 }
             }
-            Msg::Feed(Feed::Ended(r)) => {
+        }
+        Task::none()
+    }
+
+    /// A message from test `id`'s camera. A test stopped or replaced before
+    /// its process said its id gets that process stopped now, so it does
+    /// not keep the camera; its other messages are dropped.
+    fn feed(&mut self, id: u64, feed: Feed) -> Task<Msg> {
+        let Some(t) = self.testing.as_mut().filter(|t| t.id == id) else {
+            return match feed {
+                Feed::Started(pid) => Task::perform(system::run("kill", vec![pid.to_string()], None), |_| Msg::Load),
+                _ => Task::none(),
+            };
+        };
+        match feed {
+            Feed::Started(pid) => t.pid = Some(pid),
+            // One picture allocated at a time; the newest waits.
+            Feed::Frame(handle) if t.allocating => t.next = Some(handle),
+            Feed::Frame(handle) => {
+                t.allocating = true;
+                return image::allocate(handle).map(move |r| Msg::Allocated(id, r));
+            }
+            Feed::Ended(r) => {
                 if let Err(e) = r {
                     self.error = Some(format!("The camera did not start: {e}"));
                 }
@@ -302,11 +319,14 @@ impl State {
         self.mirror.unwrap_or_else(|| c.faces_you())
     }
 
-    /// What to show for `c`: the picked size when it offers it.
+    /// What to show for `c`: the picked size when it offers it, in its
+    /// shape, or the camera's own choice in the shape of its largest size.
     fn request(&self, c: &Camera) -> Request {
+        let size = self.size.filter(|s| c.sizes.iter().any(|(o, _)| o == s));
         Request {
             node: c.node.clone(),
-            size: self.size.filter(|s| c.sizes.iter().any(|(o, _)| o == s)),
+            size,
+            shape: size.or(c.sizes.first().map(|(s, _)| *s)).unwrap_or(FALLBACK_SHAPE),
             mirror: self.mirrored(c),
         }
     }
@@ -510,7 +530,11 @@ mod tests {
         let _ = state.update(Msg::Loaded(parse(&json)));
         let _ = state.update(Msg::Test("cam.front".into()));
         assert!(state.testing.is_some());
-        let _ = state.update(Msg::Feed(Feed::Ended(Err("no such device".into()))));
+        // An earlier test's end changes nothing.
+        let _ = state.update(Msg::Feed(0, Feed::Ended(Err("old".into()))));
+        assert!(state.testing.is_some() && state.error.is_none());
+        let id = state.testing.as_ref().unwrap().id;
+        let _ = state.update(Msg::Feed(id, Feed::Ended(Err("no such device".into()))));
         assert!(state.testing.is_none());
         assert_eq!(state.error.as_deref(), Some("The camera did not start: no such device"));
     }
