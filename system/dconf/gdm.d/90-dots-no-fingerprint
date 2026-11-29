@@ -1,0 +1,9 @@
+# Installed by `dots.sh setup` to /etc/dconf/db/gdm.d/, then `dconf update`.
+#
+# The GDM login screen takes the password only, not a finger. A fingerprint
+# gives no password, and the login keyring is encrypted with the password, so
+# a fingerprint login leaves the keyring locked and the first app that reads a
+# secret asks for the password. The finger still unlocks the lock screen and
+# answers sudo and polkit prompts.
+[org/gnome/login-screen]
+enable-fingerprint-authentication=false
