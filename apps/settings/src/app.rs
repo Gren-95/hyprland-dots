@@ -72,7 +72,7 @@ const SYSTEM_REFRESH_EVERY: Duration = Duration::from_secs(3);
 pub const SEARCH_ID: &str = "search";
 /// How long a revealed setting stays outlined (cleared on the next reload
 /// tick after it).
-const HIGHLIGHT_FOR: Duration = Duration::from_secs(2);
+const HIGHLIGHT_FOR: Duration = Duration::from_secs(4);
 const SIDEBAR_WIDTH: f32 = 230.0;
 /// Widest a panel's content gets; it is centred in wider windows.
 const PAGE_WIDTH: f32 = 760.0;
@@ -193,6 +193,8 @@ pub struct App {
     open_list: Option<&'static str>,
     /// Setting a search result pointed at, outlined until the time passes.
     highlight: Option<(&'static str, Instant)>,
+    /// The section a search result opened, outlined for HIGHLIGHT_FOR.
+    highlight_section: Option<(&'static str, Instant)>,
     network: network::State,
     bluetooth: bluetooth::State,
     audio: audio::State,
@@ -386,6 +388,7 @@ impl App {
             nav_focus: None,
             open_list: None,
             highlight: None,
+            highlight_section: None,
             network: network::State::default(),
             bluetooth: bluetooth::State::default(),
             audio: audio::State::default(),
@@ -968,6 +971,7 @@ impl App {
                 if let Some(tab) = ServicesTab::ALL.iter().find(|t| t.section() == title) {
                     self.services_tab = *tab;
                 }
+                self.highlight_section = Some((title, Instant::now()));
                 return open.chain(reveal::reveal_section(PANELS[panel].id, title));
             }
             Message::Reload => {
@@ -978,12 +982,19 @@ impl App {
                 {
                     self.highlight = None;
                 }
+                if self
+                    .highlight_section
+                    .is_some_and(|(_, since)| since.elapsed() >= HIGHLIGHT_FOR)
+                {
+                    self.highlight_section = None;
+                }
             }
         }
         Task::none()
     }
 
     pub fn view(&self) -> Element<'_, Message> {
+        ui::outline_section(self.highlight_section.map(|(title, _)| title));
         responsive(move |size| {
             let layout = Layout::for_width(size.width, self.sidebar_open);
             let divider = container(Space::new())

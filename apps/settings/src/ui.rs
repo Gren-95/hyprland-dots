@@ -16,8 +16,21 @@ pub fn icon<'a, M: 'a>(icon: Icon, size: f32) -> Element<'a, M> {
     lucide_iced::themed_icon(icon, size)
 }
 
-/// A section header followed by a card holding `rows`.
+thread_local! {
+    /// The section a search result opened (app.rs sets it before each view):
+    /// its card is outlined, as many pages build their own sections.
+    static OUTLINED: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) };
+}
+
+/// Outline the card of the section titled `title` (None: no section).
+pub fn outline_section(title: Option<&'static str>) {
+    OUTLINED.with(|o| o.set(title));
+}
+
+/// A section header followed by a card holding `rows`; outlined in the
+/// accent colour while a search result points at it.
 pub fn section<'a, M: 'a>(body: Column<'a, M>, title: &str, rows: Vec<Element<'a, M>>) -> Column<'a, M> {
+    let outlined = OUTLINED.with(|o| o.get()) == Some(title);
     body.push(Space::new().height(8))
         // The id lets a search result scroll to the section (reveal.rs).
         .push(
@@ -29,7 +42,11 @@ pub fn section<'a, M: 'a>(body: Column<'a, M>, title: &str, rows: Vec<Element<'a
             )
             .id(crate::reveal::section_id(title)),
         )
-        .push(container(column(rows).spacing(2)).padding(6).style(style::card))
+        .push(container(column(rows).spacing(2)).padding(6).style(if outlined {
+            style::card_outlined
+        } else {
+            style::card
+        }))
 }
 
 /// A list row: glyph, a title with a muted line under it, and controls on
