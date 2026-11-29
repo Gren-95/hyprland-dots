@@ -27,7 +27,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `inotify-tools` — dotfile hot-reload daemon
 - `fish` `fzf` — shell, fuzzy finder (the `kb` keybind search)
 - `ranger` — TUI file manager
-- `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and its camera tester needs `gst-launch-1.0` with `pipewire-gstreamer`
+- `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
 - `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `thumbnailers/woff2.thumbnailer`)
 - `mpv` `network-manager-applet` `libnotify` `upower` — music player, tray network applet, notifications, battery
 - Optional, per feature: `zoxide` (directory jumping), `wayvnc` (remote access, `Super+Ctrl+R`), `btop`
@@ -68,7 +68,8 @@ sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww
   brightnessctl playerctl powerprofilesctl gpu-screen-recorder \
   network-manager-applet libnotify upower mpv bc curl gnome-keyring \
   jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf \
-  gnome-font-viewer squashfs-tools cargo pipewire-utils zenity fish ranger \
+  gnome-font-viewer squashfs-tools cargo pipewire-utils zenity \
+  gstreamer1-plugins-good pipewire-gstreamer fish ranger \
   python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts \
   adwaita-sans-fonts
 ```
