@@ -53,6 +53,7 @@ settings get bar-height         # one value
 settings set bar-height 40      # change one, checked like the window checks it
 settings export backup.json     # every setting (shell store, Hyprland choices, default apps) in one file
 settings import backup.json     # lists what it changes, then asks before writing
+settings schema                 # every panel, section and setting as JSON (the web demo draws itself from it)
 settings --help
 ```
 
@@ -121,6 +122,7 @@ install -Dm755 target/release/settings ~/.local/bin/settings
 | `src/main.rs` | Command line, window |
 | `src/args.rs` | Argument parsing |
 | `src/cli.rs` | `settings get`, `settings set` and the `settings import` prompt |
+| `src/schemajson.rs` | `settings schema`: panels, sections and settings (Hyprland options included) as JSON with their icons, for the [web demo](https://gren-95.github.io/hyprland-dots-demo/settings.html) |
 | `src/backup.rs` | Export and import of every setting; the Backup section on About |
 | `src/region.rs` | Time zone, network time and date presets on the Date & time panel |
 | `src/schema.rs` | The panels and their settings: file, label, control, default. A test checks every file and type against `Settings.qml` |

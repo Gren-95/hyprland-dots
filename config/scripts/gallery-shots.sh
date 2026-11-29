@@ -1,5 +1,6 @@
 #!/bin/bash
-# gallery-shots.sh - Retake the README gallery pictures from the live shell.
+# gallery-shots.sh - Retake the README gallery pictures from the live shell,
+# into the hyprland-dots-demo repo (https://github.com/Gren-95/hyprland-dots-demo).
 #
 # Usage:
 #   gallery-shots.sh              # retake every popup shot
@@ -23,7 +24,9 @@
 # while Super is held).
 set -euo pipefail
 
-OUT_DIR="$(dirname "${BASH_SOURCE[0]}")/../../screenshots/gallery"
+# The pictures live in the hyprland-dots-demo repo (its images/), cloned next
+# to this one, or wherever GALLERY_DIR points.
+OUT_DIR="${GALLERY_DIR:-$(dirname "${BASH_SOURCE[0]}")/../../../hyprland-dots-demo/images}"
 BAR_HEIGHT=40
 MARGIN=34
 SETTLE_SECONDS=1.5
@@ -224,7 +227,7 @@ take_shot() {
     close_popup "$name" "$shortcut"
     run_hook restore "$name"
     finish_shot "$name" "$capture" "$baseline" "$out" || return 1
-    echo "  wrote screenshots/gallery/$name.png ($(magick identify -format '%wx%h' "$out"))" >&2
+    echo "  wrote $out ($(magick identify -format '%wx%h' "$out"))" >&2
 }
 
 main() {
@@ -232,6 +235,11 @@ main() {
         shot_names
         exit 0
     fi
+
+    [[ -d "$OUT_DIR" ]] || {
+        echo "No pictures folder at $OUT_DIR: clone https://github.com/Gren-95/hyprland-dots-demo next to this repo, or set GALLERY_DIR" >&2
+        exit 1
+    }
 
     local workspace='"empty"'
     if [[ "${1:-}" == "--workspace" ]]; then

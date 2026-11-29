@@ -10,7 +10,9 @@ in the Tailwind Stone palette, and a native settings app for all of it.
 [![Quickshell](https://img.shields.io/badge/shell-Quickshell-f97316)](config/quickshell/DESIGN.md)
 [![Settings app](https://img.shields.io/badge/settings%20app-Rust%20%2B%20iced-dea584?logo=rust&logoColor=white)](apps/settings/README.md)
 
-![Desktop Screenshot](screenshots/desktop.png)
+**[Try it in your browser](https://gren-95.github.io/hyprland-dots-demo/)**: the bar, launcher and popups as a live demo, the [settings app](https://gren-95.github.io/hyprland-dots-demo/settings.html) with every real setting, and a [picture gallery](https://gren-95.github.io/hyprland-dots-demo/gallery.html).
+
+![Desktop Screenshot](https://gren-95.github.io/hyprland-dots-demo/images/desktop.png)
 
 ## Quick start
 
@@ -26,29 +28,29 @@ symlinks and services. Then open `settings` for everything else and
 
 The top bar (always visible):
 
-![Bar](screenshots/gallery/bar.png)
+![Bar](https://gren-95.github.io/hyprland-dots-demo/images/bar.png)
 
 Modals reachable from keybindings or the bar:
 
 <table>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/spotlight.png" width="100%"/><br><strong>Launcher</strong><br>apps, actions, calculator<br><kbd>Super</kbd>+<kbd>R</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/clipboard.png" width="100%"/><br><strong>Clipboard</strong><br>history with thumbnails<br><kbd>Super</kbd>+<kbd>V</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/quickactions.png" width="100%"/><br><strong>Quick Actions</strong><br>microphone, screenshot, record, color picker<br><kbd>Super</kbd>+<kbd>A</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/spotlight.png" width="100%"/><br><strong>Launcher</strong><br>apps, actions, calculator<br><kbd>Super</kbd>+<kbd>R</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/clipboard.png" width="100%"/><br><strong>Clipboard</strong><br>history with thumbnails<br><kbd>Super</kbd>+<kbd>V</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/quickactions.png" width="100%"/><br><strong>Quick Actions</strong><br>microphone, screenshot, record, color picker<br><kbd>Super</kbd>+<kbd>A</kbd></td>
   </tr>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/network.png" width="100%"/><br><strong>Bluetooth</strong><br>paired devices, scan, pairing<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/sound.png" width="100%"/><br><strong>Sound</strong><br>output, input, device dropdowns<br><kbd>Super</kbd>+<kbd>S</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/power.png" width="100%"/><br><strong>Power</strong><br>battery, profile, backlight, session<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/network.png" width="100%"/><br><strong>Bluetooth</strong><br>paired devices, scan, pairing<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/sound.png" width="100%"/><br><strong>Sound</strong><br>output, input, device dropdowns<br><kbd>Super</kbd>+<kbd>S</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/power.png" width="100%"/><br><strong>Power</strong><br>battery, profile, backlight, session<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td>
   </tr>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/systemmonitor.png" width="100%"/><br><strong>System Monitor</strong><br>btop-style graphs: CPU, GPU, memory, network, disks, processes<br><kbd>Super</kbd>+<kbd>M</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/daypanel.png" width="100%"/><br><strong>Day Panel</strong><br>calendar, events, quiet toggles, media, notifications<br><kbd>Super</kbd>+<kbd>N</kbd> / <kbd>Super</kbd>+<kbd>D</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/keybinds.png" width="100%"/><br><strong>Key binds</strong><br>search, filter, run, rebind (settings app)<br><kbd>Super</kbd>+<kbd>F1</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/systemmonitor.png" width="100%"/><br><strong>System Monitor</strong><br>btop-style graphs: CPU, GPU, memory, network, disks, processes<br><kbd>Super</kbd>+<kbd>M</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/daypanel.png" width="100%"/><br><strong>Day Panel</strong><br>calendar, events, quiet toggles, media, notifications<br><kbd>Super</kbd>+<kbd>N</kbd> / <kbd>Super</kbd>+<kbd>D</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/keybinds.png" width="100%"/><br><strong>Key binds</strong><br>search, filter, run, rebind (settings app)<br><kbd>Super</kbd>+<kbd>F1</kbd></td>
   </tr>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/wallpaper.png" width="100%"/><br><strong>Wallpaper Deck</strong><br>hold <kbd>Super</kbd>, tap <kbd>W</kbd> to deal, release to apply</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/toast.png" width="100%"/><br><strong>Notification Toast</strong><br>auto-shown on incoming notification</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/wallpaper.png" width="100%"/><br><strong>Wallpaper Deck</strong><br>hold <kbd>Super</kbd>, tap <kbd>W</kbd> to deal, release to apply</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/toast.png" width="100%"/><br><strong>Notification Toast</strong><br>auto-shown on incoming notification</td>
   </tr>
 </table>
 
@@ -68,14 +70,14 @@ the launcher, `settings`, or `settings -p <panel>` for one panel.
 
 <table>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-appearance.png" width="100%"/><br><strong>Appearance</strong><br>accent, dark or light, themes, fonts</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-displays.png" width="100%"/><br><strong>Displays</strong><br>monitors to scale, resolution, refresh rate, night light</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-accessibility.png" width="100%"/><br><strong>Accessibility</strong><br>text size, contrast, zoom, motion</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-appearance.png" width="100%"/><br><strong>Appearance</strong><br>accent, dark or light, themes, fonts</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-displays.png" width="100%"/><br><strong>Displays</strong><br>monitors to scale, resolution, refresh rate, night light</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-accessibility.png" width="100%"/><br><strong>Accessibility</strong><br>text size, contrast, zoom, motion</td>
   </tr>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-sound.png" width="100%"/><br><strong>Sound</strong><br>devices, volume, speaker and microphone tests</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-camera.png" width="100%"/><br><strong>Camera</strong><br>cameras in use, live test, mirror, picture size</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-services.png" width="100%"/><br><strong>Services</strong><br>tabs: login apps, default apps, syncs, services</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-sound.png" width="100%"/><br><strong>Sound</strong><br>devices, volume, speaker and microphone tests</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-camera.png" width="100%"/><br><strong>Camera</strong><br>cameras in use, live test, mirror, picture size</td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/settings-services.png" width="100%"/><br><strong>Services</strong><br>tabs: login apps, default apps, syncs, services</td>
   </tr>
 </table>
 
@@ -85,7 +87,7 @@ More in [`apps/settings/README.md`](apps/settings/README.md).
 
 The lock screen (<kbd>Super</kbd>+<kbd>L</kbd>): clock, now playing, weather, battery and power buttons over the blurred wallpaper. An enrolled finger unlocks it too, at the same time as the password:
 
-![Lock screen](screenshots/gallery/lockscreen.png)
+![Lock screen](https://gren-95.github.io/hyprland-dots-demo/images/lockscreen.png)
 
 ### Laptop hardware
 
