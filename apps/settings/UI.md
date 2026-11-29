@@ -55,9 +55,10 @@ dialog, or further down the page.
   option or one item (a network, a device).
 - **One option per row.** A symbol and a short label on the left (the
   symbol from `icons.rs`, which a test keeps complete), the control on the
-  right, on one line. The help text shows on hover over the label
-  (`ui::tip`), not under it: toggles, dropdowns, checkbox dropdowns
-  and sliders all sit beside their label. In a narrow panel the control
+  right. The help text sits under the label in small muted text
+  (`ui::labelled`), the same as a device row's detail line, so every row
+  reads alike: toggles, dropdowns, checkbox dropdowns and sliders all sit
+  beside their label and its help. In a narrow panel the control
   moves under the label (`Layout::stacked`); a pill list and a search
   picker are always under their label, as they need the width.
 - **Order inside a panel:** the main switch first (Wi-Fi, Bluetooth), then
@@ -131,7 +132,7 @@ one thing as rows (Tailscale's options, OCR languages) keep a switch tree
 
 - Sentence case everywhere ("Copy to clipboard", not "Copy To Clipboard").
 - Labels say what the option is, in one or two words; help text says what
-  it does, in one short line, on hover. A row's detail line is for state
+  it does, in one short line, under the label. A row's detail line is for state
   ("On, synchronized", "2 enabled"), kept short. No "Enable"/"Disable" in labels: the toggle already says that.
 - Units always shown next to numbers (ms, px, %, fps, min).
 - Plain words over jargon: "Frame rate", not "FPS cap"; technical names

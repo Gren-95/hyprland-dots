@@ -331,10 +331,10 @@ impl State {
                 .collect();
             ui::select(choices, Length::Fixed(220.0))
         };
-        // The symbol and the label, the help on hover (UI.md), the control.
+        // The symbol, the label with its help under it (UI.md), the control.
         let info = row![
             container(ui::icon(k.glyph, 18.0)).width(26).center_x(26),
-            ui::tip(text(k.label).size(14).color(style::FG), k.help),
+            ui::labelled(text(k.label).size(14).color(style::FG), k.help),
         ]
         .spacing(12)
         .align_y(Alignment::Center)

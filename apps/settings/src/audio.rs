@@ -1,12 +1,15 @@
-//! Sound panel: output and input devices and app volumes through PipeWire.
+//! Sound panel: the output and input in use, each with its kind, volume,
+//! mode and a test (soundtest.rs: each speaker says its channel, the
+//! microphone shows a live level), then the apps playing, through PipeWire.
 //! `pw-dump` lists the nodes (pactl's JSON drops names with non-ASCII
 //! characters); `wpctl` reads and sets volume, mute and the defaults, as it
 //! also handles volumes kept on the device route.
 
-use iced::widget::{Column, button, container, row, slider, text};
+use iced::widget::{Column, button, column, container, progress_bar, row, slider, text};
 use iced::{Alignment, Element, Length, Task};
 use lucide_iced::bytes as ico;
 
+use crate::soundtest::{self, Heard};
 use crate::style::{self, Action};
 use crate::system::{self, args};
 use crate::ui;
@@ -42,6 +45,66 @@ pub struct Node {
     pub unknown: bool,
     /// The card it belongs to (device.id); apps have none.
     pub card: Option<u32>,
+    /// What it is and how it connects (device.form-factor, device.bus).
+    pub form: String,
+    pub bus: String,
+    /// Its channels in order ("FL", "FR").
+    pub positions: Vec<String>,
+    /// The speaker test can say its channels (an output with clips for them).
+    pub speakable: bool,
+}
+
+impl Node {
+    /// "Bluetooth · Headphones · Stereo": how it connects, what it is and
+    /// its channels, as far as PipeWire says.
+    fn kind(&self) -> String {
+        let bus = match self.bus.as_str() {
+            "bluetooth" => "Bluetooth",
+            "usb" => "USB",
+            _ => "",
+        };
+        let form = match self.form.as_str() {
+            "internal" => "Built-in",
+            "speaker" => "Speakers",
+            "headphone" => "Headphones",
+            "headset" => "Headset",
+            "hands-free" => "Hands-free",
+            "microphone" => "Microphone",
+            "webcam" => "Camera",
+            "tv" => "TV",
+            _ => "",
+        };
+        let channels = match self.positions.len() {
+            0 => String::new(),
+            1 => "Mono".into(),
+            2 => "Stereo".into(),
+            n => format!("{n} channels"),
+        };
+        [bus, form, channels.as_str()]
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · ")
+    }
+}
+
+/// "[ FL, FR ]" (audio.position) as ["FL", "FR"].
+fn positions(value: &serde_json::Value) -> Vec<String> {
+    value
+        .as_str()
+        .unwrap_or_default()
+        .split(|c: char| c == ',' || c == '[' || c == ']' || c.is_whitespace())
+        .filter(|p| !p.is_empty())
+        .map(str::to_string)
+        .collect()
+}
+
+/// The microphone test running.
+#[derive(Debug, Clone)]
+struct Listening {
+    node: u32,
+    pid: Option<u32>,
+    level: f32,
 }
 
 #[derive(Default)]
@@ -51,6 +114,9 @@ pub struct State {
     snapshot: Option<Snapshot>,
     /// Node whose slider is being dragged, with the shown volume.
     dragging: Option<(u32, f32)>,
+    /// The output whose speakers are saying their channels.
+    speaking: Option<u32>,
+    listening: Option<Listening>,
     busy: bool,
     error: Option<String>,
 }
@@ -67,6 +133,13 @@ pub enum Msg {
     /// Switch a card to a profile: (card id, profile index).
     SetProfile(u32, u32),
     Done(Result<(), String>),
+    /// Test an output: each speaker says its channel.
+    Speak(u32),
+    Spoken(Result<(), String>),
+    /// Test a microphone: show its level live.
+    Listen(u32),
+    StopListening,
+    Heard(Heard),
 }
 
 /// Kind of node, from media.class.
@@ -93,6 +166,9 @@ pub struct DumpNode {
     pub name: String,
     pub label: String,
     pub card: Option<u32>,
+    pub form: String,
+    pub bus: String,
+    pub positions: Vec<String>,
 }
 
 /// The audio nodes and the default sink and source names from `pw-dump`.
@@ -126,6 +202,9 @@ pub fn parse_dump(json: &str) -> Result<Dump, String> {
                     name,
                     label,
                     card: props["device.id"].as_u64().map(|d| d as u32),
+                    form: props["device.form-factor"].as_str().unwrap_or_default().to_string(),
+                    bus: props["device.bus"].as_str().unwrap_or_default().to_string(),
+                    positions: positions(&props["audio.position"]),
                 });
             }
             Some("PipeWire:Interface:Device") => {
@@ -212,6 +291,9 @@ fn snapshot() -> Result<Snapshot, String> {
         name,
         label,
         card,
+        form,
+        bus,
+        positions,
     } in nodes
     {
         let read = system::run_blocking("wpctl", &args(&["get-volume", &id.to_string()]), None)
@@ -224,6 +306,7 @@ fn snapshot() -> Result<Snapshot, String> {
             Class::Input => name == default_source,
             Class::App => false,
         };
+        let speakable = class == Class::Output && soundtest::can_speak(&positions);
         let node = Node {
             id,
             label,
@@ -233,6 +316,10 @@ fn snapshot() -> Result<Snapshot, String> {
             unknown,
             muted,
             card,
+            form,
+            bus,
+            positions,
+            speakable,
         };
         match class {
             Class::Output => snap.outputs.push(node),
@@ -257,12 +344,12 @@ fn wpctl(list: Vec<String>) -> Task<Msg> {
 }
 
 fn device_glyph(node: &Node, input: bool) -> crate::ui::Icon {
-    if input {
-        ico::MIC
-    } else if node.name.starts_with("bluez") {
-        ico::HEADPHONES
-    } else {
-        ico::SPEAKER
+    match (input, node.form.as_str(), node.bus.as_str()) {
+        (_, "headphone" | "headset" | "hands-free", _) | (false, _, "bluetooth") => ico::HEADPHONES,
+        (_, "webcam", _) => ico::WEBCAM,
+        (_, "tv", _) => ico::TV,
+        (true, _, _) => ico::MIC,
+        (false, _, _) => ico::SPEAKER,
     }
 }
 
@@ -323,8 +410,65 @@ impl State {
                 self.error = result.err();
                 return refresh();
             }
+            Msg::Speak(id) => {
+                let Some(n) = self
+                    .snapshot
+                    .as_ref()
+                    .and_then(|s| s.outputs.iter().find(|n| n.id == id))
+                else {
+                    return Task::none();
+                };
+                self.speaking = Some(id);
+                return soundtest::speak(n.name.clone(), n.positions.clone()).map(Msg::Spoken);
+            }
+            Msg::Spoken(r) => {
+                self.speaking = None;
+                self.error = r.err().map(|e| format!("Speaker test stopped: {e}"));
+            }
+            Msg::Listen(id) => {
+                let Some(name) = self
+                    .snapshot
+                    .as_ref()
+                    .and_then(|s| s.inputs.iter().find(|n| n.id == id))
+                    .map(|n| n.name.clone())
+                else {
+                    return Task::none();
+                };
+                let stop = self.leave();
+                self.listening = Some(Listening {
+                    node: id,
+                    pid: None,
+                    level: 0.0,
+                });
+                return Task::batch([stop, soundtest::listen(name).map(Msg::Heard)]);
+            }
+            Msg::StopListening => return self.leave(),
+            Msg::Heard(Heard::Started(pid)) => {
+                if let Some(l) = &mut self.listening {
+                    l.pid = Some(pid);
+                }
+            }
+            Msg::Heard(Heard::Level(level)) => {
+                if let Some(l) = &mut self.listening {
+                    l.level = level;
+                }
+            }
+            Msg::Heard(Heard::Ended(r)) => {
+                self.listening = None;
+                if let Err(e) = r {
+                    self.error = Some(format!("Microphone test stopped: {e}"));
+                }
+            }
         }
         Task::none()
+    }
+
+    /// Stop the microphone test, as when the panel closes.
+    pub fn leave(&mut self) -> Task<Msg> {
+        match self.listening.take().and_then(|l| l.pid) {
+            Some(pid) => Task::perform(system::run("kill", vec![pid.to_string()], None), |_| Msg::Refresh),
+            None => Task::none(),
+        }
     }
 
     /// `max_volume` is the shell's volume ceiling in percent.
@@ -354,8 +498,9 @@ impl State {
         ui::section(body, "Apps", apps)
     }
 
-    /// The device list, then the volume of the default device.
-    /// Which device is in use (a dropdown of them all) and its volume.
+    /// The device in use: its name, kind and test, which device (a
+    /// dropdown when there are several), its volume, the microphone's live
+    /// level while tested, and the card's mode.
     fn device_card<'a>(
         &'a self,
         snap: &'a Snapshot,
@@ -363,51 +508,68 @@ impl State {
         input: bool,
         max: f32,
     ) -> Vec<Element<'a, Msg>> {
-        if nodes.is_empty() {
+        let Some(n) = nodes.iter().find(|n| n.is_default).or(nodes.first()) else {
             return vec![ui::note(if input {
                 "No microphone found"
             } else {
                 "No speakers or headphones found"
             })];
-        }
-        let default = nodes.iter().find(|n| n.is_default);
-        let choices = nodes
-            .iter()
-            .map(|n| {
-                (
-                    n.label.as_str(),
-                    n.is_default,
-                    (!self.busy).then_some(Msg::SetDefault(n.id)),
-                )
-            })
-            .collect();
-        // One device is a fact, not a choice.
-        let picker: Element<'a, Msg> = if nodes.len() == 1 {
-            text(nodes[0].label.clone()).size(14).color(style::FG_MUTED).into()
-        } else {
-            ui::select(choices, Length::Fixed(320.0))
         };
-        let glyph = default.map_or(if input { ico::MIC } else { ico::SPEAKER }, |n| device_glyph(n, input));
-        let mut rows = vec![ui::item(
-            glyph,
-            if input { "Microphone" } else { "Play sound through" }.into(),
-            String::new(),
-            vec![picker],
+        let mut rows = vec![ui::thing(
+            device_glyph(n, input),
+            n.label.clone(),
+            n.kind(),
+            vec![self.test_button(n, input)],
         )];
-        if let Some(n) = default {
-            rows.push(volume_line(n, max, input));
-            // The microphone's card is often the speakers' too: its mode
-            // shows once, under Output.
-            let output_card = snap.outputs.iter().find(|o| o.is_default).and_then(|o| o.card);
-            let card = n
-                .card
-                .filter(|c| !input || Some(*c) != output_card)
-                .and_then(|c| snap.cards.iter().find(|k| k.id == c));
-            if let Some(card) = card.filter(|c| c.profiles.len() > 1) {
-                rows.push(self.profile_row(card));
-            }
+        if nodes.len() > 1 {
+            let choices = nodes
+                .iter()
+                .map(|o| {
+                    (
+                        o.label.as_str(),
+                        o.is_default,
+                        (!self.busy).then_some(Msg::SetDefault(o.id)),
+                    )
+                })
+                .collect();
+            rows.push(ui::item(
+                ico::ARROW_LEFT_RIGHT,
+                if input { "Listen with" } else { "Play through" }.into(),
+                String::new(),
+                vec![ui::select(choices, Length::Fixed(320.0))],
+            ));
+        }
+        rows.push(volume_line(n, max, input));
+        if let Some(l) = self.listening.as_ref().filter(|l| l.node == n.id) {
+            rows.push(level_line(l.level));
+        }
+        // The microphone's card is often the speakers' too: its mode shows
+        // once, under Output.
+        let output_card = snap.outputs.iter().find(|o| o.is_default).and_then(|o| o.card);
+        let card = n
+            .card
+            .filter(|c| !input || Some(*c) != output_card)
+            .and_then(|c| snap.cards.iter().find(|k| k.id == c));
+        if let Some(card) = card.filter(|c| c.profiles.len() > 1) {
+            rows.push(self.profile_row(card));
         }
         rows
+    }
+
+    /// Test for an output (each speaker says its channel) or an input (a
+    /// live level); a running test shows Stop, or Testing… while it speaks.
+    fn test_button<'a>(&'a self, n: &Node, input: bool) -> Element<'a, Msg> {
+        if input {
+            return match &self.listening {
+                Some(l) if l.node == n.id => ui::action("Stop", Some(Msg::StopListening), Action::Normal),
+                _ => ui::action("Test", Some(Msg::Listen(n.id)), Action::Primary),
+            };
+        }
+        match self.speaking {
+            Some(id) if id == n.id => ui::action("Testing…", None, Action::Normal),
+            _ if n.speakable => ui::action("Test", Some(Msg::Speak(n.id)), Action::Primary),
+            _ => iced::widget::Space::new().into(),
+        }
     }
 
     /// Which profile a card uses, as a dropdown ("High Fidelity Playback"
@@ -484,6 +646,20 @@ fn volume_line<'a>(n: &Node, max: f32, input: bool) -> Element<'a, Msg> {
     container(line).padding([6, 14]).into()
 }
 
+/// The microphone test's live level, under its volume.
+fn level_line<'a>(level: f32) -> Element<'a, Msg> {
+    // Yellow and red near the top: loud enough to distort.
+    let meter = progress_bar(0.0..=1.0, level).girth(8).style(style::meter(level));
+    let line = column![
+        meter,
+        text("Speak: the bar shows what the microphone hears")
+            .size(12)
+            .color(style::MUTED_DEEP)
+    ]
+    .spacing(6);
+    container(line).padding([4, 14]).into()
+}
+
 /// An app that plays sound: mute button, name, slider, percentage.
 fn app_row<'a>(n: &Node, max: f32) -> Element<'a, Msg> {
     if n.unknown {
@@ -512,7 +688,8 @@ mod tests {
     fn reads_nodes_and_defaults_from_pw_dump() {
         let json = r#"[
           {"id": 144, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Sink",
-            "node.name": "bluez_output.CC_22.1", "node.description": "Efe’s AirPods Pro"}}},
+            "node.name": "bluez_output.CC_22.1", "node.description": "Efe’s AirPods Pro",
+            "device.form-factor": "headphone", "device.bus": "bluetooth", "audio.position": "[ FL, FR ]"}}},
           {"id": 75, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Audio/Source",
             "node.name": "alsa_input.pci", "node.description": "Built-in Audio"}}},
           {"id": 60, "type": "PipeWire:Interface:Node", "info": {"props": {"media.class": "Stream/Output/Audio",
@@ -530,6 +707,9 @@ mod tests {
             name: "bluez_output.CC_22.1".into(),
             label: "Efe’s AirPods Pro".into(),
             card: None,
+            form: "headphone".into(),
+            bus: "bluetooth".into(),
+            positions: vec!["FL".into(), "FR".into()],
         };
         assert_eq!(dump.nodes[0], first);
         assert_eq!(dump.nodes[2].class, Class::App);
@@ -559,6 +739,27 @@ mod tests {
         assert_eq!(card.profiles[0].1, "High quality (AAC)");
         assert_eq!(card.profiles[1].1, "Headset with microphone (CVSD)");
         assert_eq!(profile_label("Analog Stereo Duplex"), "Analog Stereo Duplex");
+    }
+
+    #[test]
+    fn says_what_a_device_is() {
+        let node = |form: &str, bus: &str, channels: &[&str]| Node {
+            form: form.into(),
+            bus: bus.into(),
+            positions: channels.iter().map(|c| c.to_string()).collect(),
+            ..Node::default()
+        };
+        assert_eq!(
+            node("headphone", "bluetooth", &["FL", "FR"]).kind(),
+            "Bluetooth · Headphones · Stereo"
+        );
+        assert_eq!(node("internal", "pci", &["MONO"]).kind(), "Built-in · Mono");
+        assert_eq!(
+            node("", "usb", &["FL", "FR", "FC", "LFE", "RL", "RR"]).kind(),
+            "USB · 6 channels"
+        );
+        assert_eq!(node("", "", &[]).kind(), "");
+        assert_eq!(positions(&serde_json::json!("[ FL, FR ]")), ["FL", "FR"]);
     }
 
     #[test]

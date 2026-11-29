@@ -37,6 +37,7 @@ DEPS_OPTIONAL=(
     unsquashfs           # thumbnailers/appimage-thumbnailer (AppImage icons)
     cargo                # apps/settings (dots.sh setup builds it)
     pw-dump              # apps/settings Sound panel
+    gst-launch-1.0       # apps/settings Camera tester (with pipewire-gstreamer)
     zenity               # apps/settings folder chooser (Browse buttons)
     fprintd-list         # fprintd: fingerprints (settings Users panel, hyprlock unlock)
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light

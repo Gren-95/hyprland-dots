@@ -197,6 +197,10 @@ pub struct MonitorSetup {
     pub scale: f64,
     /// 0 normal, 1 90°, 2 180°, 3 270° (4 to 7 flipped).
     pub transform: i64,
+    /// Switched off: the other fields are left out of the call.
+    pub disabled: bool,
+    /// The output whose picture this one shows; "" for its own.
+    pub mirror: String,
 }
 
 impl MonitorSetup {
@@ -207,6 +211,9 @@ impl MonitorSetup {
             position: v["position"].as_str()?.to_string(),
             scale: v["scale"].as_f64()?,
             transform: v["transform"].as_i64()?,
+            // Optional, as in hl.monitor: left out means on, its own picture.
+            disabled: v["disabled"].as_bool().unwrap_or(false),
+            mirror: v["mirror"].as_str().unwrap_or_default().to_string(),
         })
     }
 
@@ -217,35 +224,50 @@ impl MonitorSetup {
             "position": self.position,
             "scale": self.scale,
             "transform": self.transform,
+            "disabled": self.disabled,
+            "mirror": self.mirror,
         })
     }
 
     /// The `hl.monitor` call; checked, since the values end up in Lua.
     pub fn lua_call(&self) -> Result<String, String> {
         let number = |s: &str| s.parse::<i64>().is_ok();
-        let output_ok = !self.output.is_empty()
-            && self
-                .output
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c));
-        let mode_ok = self.mode.split_once('x').is_some_and(|(w, rest)| {
-            let (h, rate) = rest.split_once('@').unwrap_or((rest, "60"));
-            number(w) && number(h) && rate.parse::<f64>().is_ok_and(|r| r > 0.0)
-        });
+        let name_ok =
+            |name: &str| !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || "-_".contains(c));
+        if !name_ok(&self.output) {
+            return Err(format!("unexpected monitor setting for {}", self.output));
+        }
+        if self.disabled {
+            return Ok(format!(
+                "hl.monitor({{ output = \"{}\", disabled = true }})",
+                self.output
+            ));
+        }
+        let mode_ok = self.mode == "preferred"
+            || self.mode.split_once('x').is_some_and(|(w, rest)| {
+                let (h, rate) = rest.split_once('@').unwrap_or((rest, "60"));
+                number(w) && number(h) && rate.parse::<f64>().is_ok_and(|r| r > 0.0)
+            });
+        let mirror_ok = self.mirror.is_empty() || (name_ok(&self.mirror) && self.mirror != self.output);
         let position_ok = self
             .position
             .split_once('x')
             .is_some_and(|(x, y)| number(x) && number(y));
-        if !output_ok
-            || !mode_ok
+        if !mode_ok
+            || !mirror_ok
             || !position_ok
             || !(0.25..=4.0).contains(&self.scale)
             || !(0..=7).contains(&self.transform)
         {
             return Err(format!("unexpected monitor setting for {}", self.output));
         }
+        let mirror = if self.mirror.is_empty() {
+            String::new()
+        } else {
+            format!(", mirror = \"{}\"", self.mirror)
+        };
         Ok(format!(
-            "hl.monitor({{ output = \"{}\", mode = \"{}\", position = \"{}\", scale = {}, transform = {} }})",
+            "hl.monitor({{ output = \"{}\", mode = \"{}\", position = \"{}\", scale = {}, transform = {}{mirror} }})",
             self.output, self.mode, self.position, self.scale, self.transform
         ))
     }
@@ -707,11 +729,36 @@ mod tests {
             position: "0x0".into(),
             scale: 1.25,
             transform: 1,
+            disabled: false,
+            mirror: String::new(),
         };
         assert_eq!(
             m.lua_call().unwrap(),
             "hl.monitor({ output = \"eDP-1\", mode = \"1920x1200@60.00\", position = \"0x0\", scale = 1.25, transform = 1 })"
         );
+        let mirrored = MonitorSetup {
+            mirror: "DP-1".into(),
+            ..m.clone()
+        };
+        assert!(
+            mirrored
+                .lua_call()
+                .unwrap()
+                .ends_with("transform = 1, mirror = \"DP-1\" })")
+        );
+        let off = MonitorSetup {
+            disabled: true,
+            ..m.clone()
+        };
+        assert_eq!(
+            off.lua_call().unwrap(),
+            "hl.monitor({ output = \"eDP-1\", disabled = true })"
+        );
+        assert_eq!(MonitorSetup::from_json(&off.to_json()), Some(off.clone()));
+        // Saved before these fields existed: on, its own picture.
+        let older =
+            json!({"output": "eDP-1", "mode": "1920x1200@60.00", "position": "0x0", "scale": 1.25, "transform": 1});
+        assert_eq!(MonitorSetup::from_json(&older), Some(m.clone()));
         assert_eq!(MonitorSetup::from_json(&m.to_json()), Some(m.clone()));
         let bad = |edit: fn(&mut MonitorSetup)| {
             let mut b = m.clone();
@@ -723,6 +770,8 @@ mod tests {
         assert!(bad(|b| b.position = "0,0".into()));
         assert!(bad(|b| b.scale = 9.0));
         assert!(bad(|b| b.transform = 8));
+        assert!(bad(|b| b.mirror = "eDP-1".into()));
+        assert!(bad(|b| b.mirror = "x\" }); os.exit()".into()));
         assert_eq!(monitors_lua(&[]).unwrap(), "");
     }
 

@@ -74,21 +74,23 @@ pub fn setting_row<'a>(
     highlighted: bool,
     open: OpenTree,
 ) -> Element<'a, Message> {
-    // The symbol and the label; the help shows on hover (UI.md).
-    let mut title = row![].spacing(12).align_y(Alignment::Center).width(Length::Fill);
-    if let Some(glyph) = crate::icons::of(s.file) {
-        title = title.push(container(ui::icon(glyph, 18.0)).width(26).center_x(26));
-    }
-    title = title.push(ui::tip(text(s.label).size(14).color(style::FG), s.help));
+    // The symbol, the label and its help under it (UI.md).
+    let mut name = row![text(s.label).size(14).color(style::FG)]
+        .spacing(8)
+        .align_y(Alignment::Center);
     if !is_default(s, values) {
         // Changed from the default: offer to put it back (UI.md).
         let reset = button(ui::icon(lucide_iced::bytes::ROTATE_CCW, 13.0))
             .on_press(Message::Reset(s.file))
             .padding([2, 6])
             .style(style::action(style::Action::Normal));
-        title = title.push(ui::tip(reset, "Reset to default"));
+        name = name.push(ui::tip(reset, "Reset to default"));
     }
-    let label = title;
+    let mut title = row![].spacing(12).align_y(Alignment::Center).width(Length::Fill);
+    if let Some(glyph) = crate::icons::of(s.file) {
+        title = title.push(container(ui::icon(glyph, 18.0)).width(26).center_x(26));
+    }
+    let label = title.push(ui::labelled(name, s.help));
     let control = control(s, values, draft, fonts, stacked, open);
     let line: Element<'a, Message> = match s.control {
         // A toggle is small enough to stay beside its label.
