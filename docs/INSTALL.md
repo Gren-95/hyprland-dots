@@ -144,6 +144,7 @@ The setup script will:
   ([`system/dkms/ipu-bridge-noir`](../system/dkms/ipu-bridge-noir/README.md), sudo), so the webcam
   works after a restart
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
+- With GDM: install `system/dconf/gdm.d/90-dots-no-fingerprint` to `/etc/dconf/db/gdm.d` (sudo), so the login screen takes the password only. A fingerprint login gives no password and leaves the login keyring locked, and the first app that reads a secret then asks for it
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)
 - Optionally generate an initials avatar for the lock screen
 

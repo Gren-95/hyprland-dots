@@ -1276,6 +1276,22 @@ setup_tmpfiles() {
     done
 }
 
+# The GDM login screen takes the password only, so it unlocks the login
+# keyring (system/dconf/gdm.d). Skipped without GDM.
+setup_gdm_login() {
+    local file
+    [[ -f /usr/share/dconf/profile/gdm || -f /etc/dconf/profile/gdm ]] || return 0
+    for file in "$DOTS_DIR"/system/dconf/gdm.d/*; do
+        log_info "Installing $(basename "$file") to /etc/dconf/db/gdm.d (needs sudo)..."
+        if sudo install -Dm644 "$file" "/etc/dconf/db/gdm.d/$(basename "$file")" &&
+            sudo dconf update; then
+            log_success "$(basename "$file") applied at the next login screen"
+        else
+            log_warning "Could not apply $(basename "$file")"
+        fi
+    done
+}
+
 # Initial system setup
 system_setup() {
     log_info "Running initial system setup..."
@@ -1290,6 +1306,7 @@ system_setup() {
     setup_webcam_ir_fix
     setup_sysctl
     setup_tmpfiles
+    setup_gdm_login
     setup_teamviewer
 
     # Allow current user to manage Tailscale without sudo

@@ -67,7 +67,7 @@ The lock screen (<kbd>Super</kbd>+<kbd>L</kbd>): clock, now playing, weather, ba
 
 What the dots use when the machine has it, each shown only with the hardware:
 
-- Fingerprint reader: enroll fingers in Users, unlock the lock screen and answer password prompts
+- Fingerprint reader: enroll fingers in Users, unlock the lock screen and answer password prompts. The GDM login screen takes the password only, because only the password unlocks the keyring
 - Light sensor: automatic screen brightness and keyboard light that learn from your own changes
 - Firmware settings (Dell, through the kernel): battery charging mode, keyboard light timeouts, Fn lock, wake options
 - Fan modes the firmware offers beyond the three power profiles (Cool) in the power menu
