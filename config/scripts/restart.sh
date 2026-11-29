@@ -51,7 +51,6 @@ echo "======================================"
 # 1. Kill everything up front, in one pass, with no waiting in between.
 ################################################################################
 pkill -f xdg-desktop-portal 2>/dev/null
-pkill -x gnome-keyring-daemon 2>/dev/null
 pkill -f "qs -p" 2>/dev/null
 killall awww-daemon 2>/dev/null
 killall hypridle 2>/dev/null
@@ -67,7 +66,10 @@ pkill -x xfce-polkit 2>/dev/null
 
 ################################################################################
 # 2. gnome-keyring first: its eval exports SSH_AUTH_SOCK into this shell, so it
-#    has to run before anything that should inherit it.
+#    has to run before anything that should inherit it. It is never killed:
+#    the daemon PAM starts at a password login holds the unlocked login
+#    keyring, and a fresh daemon would start locked and ask for the password.
+#    --start joins a running daemon, or starts one when none runs.
 ################################################################################
 printf 'Running: %-22s ... ' "gnome-keyring-daemon"
 # stderr must be silenced INSIDE the substitution: $() captures stdout only,
