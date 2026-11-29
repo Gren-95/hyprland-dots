@@ -40,6 +40,7 @@ if status is-interactive
     # Random
     abbr -a nf  fastfetch
     abbr -a cls clear
+    abbr -a tetris tetro-tui
 
     # ===== fzf =====
     # Colours from quickshell/Theme.qml. bg:-1 keeps the terminal's own
