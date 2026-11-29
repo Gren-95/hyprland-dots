@@ -51,6 +51,7 @@ mod region;
 mod resolutions;
 mod reveal;
 mod schema;
+mod schemajson;
 mod search;
 mod services;
 mod sharing;
@@ -92,6 +93,10 @@ fn main() -> ExitCode {
             for p in schema::PANELS {
                 println!("{}\t{}", p.id, p.title);
             }
+            return ExitCode::SUCCESS;
+        }
+        Ok(Command::Schema) => {
+            println!("{}", schemajson::schema());
             return ExitCode::SUCCESS;
         }
         Ok(Command::Get(key)) => {

@@ -38,6 +38,8 @@ pub enum Command {
         at: OpenAt,
     },
     ListPanels,
+    /// Print the panels, sections and settings as JSON (the web demo).
+    Schema,
     /// Print every setting, or one.
     Get(Option<String>),
     /// Change one setting.
@@ -54,11 +56,13 @@ pub fn usage() -> String {
     format!(
         "Usage: settings [-p|--panel <name>] [-s|--search <text>] [--list-panels] [-h|--help]\n\
          \x20      settings get [key]\n\
+         \x20      settings schema\n\
          \x20      settings set <key> <value>\n\
          \x20      settings export <file> | settings import <file>\n\n\
          Opens the settings app, on the given panel if one is named, or with\n\
          the settings matching a search. get prints settings as key and value,\n\
          set changes one (true/false, a number, one of the choices, or JSON).\n\
+         schema prints every panel, section and setting as JSON (the web demo).\n\
          export writes every setting (shell, Hyprland, default apps) to a\n\
          file; import lists what it would change and asks first.\n\
          Panels: {}, {SHORTCUTS} (the key binds, in Keyboard), {CHANGED} (the\n\
@@ -93,6 +97,13 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Command, String>
             } else {
                 Command::Import(file)
             });
+        }
+        Some("schema") => {
+            args.next();
+            return match args.next() {
+                Some(extra) => Err(format!("schema takes no arguments, got {extra}")),
+                None => Ok(Command::Schema),
+            };
         }
         Some("set") => {
             args.next();
@@ -269,6 +280,8 @@ mod tests {
     #[test]
     fn lists_panels_and_help() {
         assert_eq!(run(&["--list-panels"]), Ok(Command::ListPanels));
+        assert_eq!(run(&["schema"]), Ok(Command::Schema));
+        assert!(run(&["schema", "x"]).is_err());
         assert_eq!(run(&["-h"]), Ok(Command::Help));
         assert!(usage().contains("notifications"));
     }
