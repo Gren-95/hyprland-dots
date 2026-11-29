@@ -1,16 +1,25 @@
 //! Camera panel: the cameras PipeWire offers (`pw-dump`), the one apps get
 //! by default (`wpctl set-default`), which apps use each one now, and a
-//! tester: Test shows a camera's picture live under its row (camfeed.rs),
-//! turned like a mirror for a camera that faces you.
+//! tester: Test shows a camera's picture live under its row (camfeed.rs) at
+//! the picture size picked from the ones the camera offers, turned like a
+//! mirror when Mirror is on (by default for a camera that faces you). Each
+//! picture is allocated before it is shown, so the preview never blinks.
 
 use iced::widget::{column, container, image, text};
 use iced::{Background, Border, ContentFit, Element, Length, Task, Theme, border};
 use lucide_iced::bytes as ico;
 
-use crate::camfeed::{self, Feed};
+use crate::camfeed::{self, Feed, Request};
+use crate::store::{Kind, Store, Value};
 use crate::style::{self, Action};
 use crate::system::{self, args};
 use crate::ui;
+
+/// Store files: the tester's mirror and picture size ("1280x720").
+const MIRROR_FILE: &str = "camera-mirror";
+const SIZE_FILE: &str = "camera-size";
+/// Picture sizes narrower than this are left out of the choice.
+const MIN_WIDTH: u32 = 640;
 
 /// Widest the preview gets.
 const PREVIEW_WIDTH: f32 = 560.0;
@@ -30,6 +39,9 @@ pub struct Camera {
     pub users: Vec<String>,
     /// The camera apps get when they do not pick one.
     pub default: bool,
+    /// The picture sizes it offers, largest first, with their labels
+    /// ("1280 × 720").
+    pub sizes: Vec<((u32, u32), String)>,
 }
 
 impl Camera {
@@ -50,12 +62,36 @@ impl Camera {
         } else {
             format!("In use by {}", self.users.join(", "))
         };
-        [place, using.as_str()]
+        let largest = self
+            .sizes
+            .first()
+            .map(|(_, label)| format!("Up to {label}"))
+            .unwrap_or_default();
+        [place, largest.as_str(), using.as_str()]
             .into_iter()
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join(" · ")
     }
+}
+
+/// The picture sizes in a node's EnumFormat params, largest first, once
+/// each, with their labels.
+fn sizes(params: &serde_json::Value) -> Vec<((u32, u32), String)> {
+    let mut sizes: Vec<(u32, u32)> = params["EnumFormat"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|f| {
+            Some((
+                f["size"]["width"].as_u64()? as u32,
+                f["size"]["height"].as_u64()? as u32,
+            ))
+        })
+        .collect();
+    sizes.sort_by_key(|(w, h)| std::cmp::Reverse((w * h, *w)));
+    sizes.dedup();
+    sizes.into_iter().map(|(w, h)| ((w, h), format!("{w} × {h}"))).collect()
 }
 
 /// What PipeWire calls a node for people.
@@ -111,6 +147,7 @@ pub fn parse(json: &str) -> Result<Vec<Camera>, String> {
                 location: p["api.libcamera.location"].as_str().unwrap_or_default().to_string(),
                 users: users_of(id),
                 default: default.as_deref() == Some(node.as_str()),
+                sizes: sizes(&o["info"]["params"]),
                 node,
             })
         })
@@ -126,13 +163,31 @@ fn read() -> Result<Vec<Camera>, String> {
 struct Testing {
     node: String,
     pid: Option<u32>,
-    frame: Option<image::Handle>,
+    /// The picture on screen, allocated so it draws at once.
+    shown: Option<image::Allocation>,
+    /// A picture is being allocated; the newest one that came meanwhile.
+    allocating: bool,
+    next: Option<image::Handle>,
+}
+
+fn store() -> Store {
+    Store::new(Store::default_dir())
+}
+
+/// "1280x720" as (1280, 720).
+fn parse_size(text: &str) -> Option<(u32, u32)> {
+    let (w, h) = text.trim().split_once('x')?;
+    Some((w.parse().ok()?, h.parse().ok()?))
 }
 
 #[derive(Default)]
 pub struct State {
     cameras: Option<Result<Vec<Camera>, String>>,
     testing: Option<Testing>,
+    /// Mirror on or off as set; None follows where the camera faces.
+    mirror: Option<bool>,
+    /// The picture size picked; None lets the camera choose.
+    size: Option<(u32, u32)>,
     error: Option<String>,
 }
 
@@ -145,12 +200,23 @@ pub enum Msg {
     Test(String),
     Stop,
     Feed(Feed),
+    Allocated(Result<image::Allocation, image::Error>),
+    Mirror(bool),
+    Size(Option<(u32, u32)>),
 }
 
 impl State {
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
             Msg::Load => {
+                self.mirror = match store().read(MIRROR_FILE, Kind::Bool) {
+                    Some(Value::Bool(on)) => Some(on),
+                    _ => None,
+                };
+                self.size = match store().read(SIZE_FILE, Kind::Text) {
+                    Some(Value::Text(t)) => parse_size(&t),
+                    _ => None,
+                };
                 return Task::perform(system::spawn(read), |r| {
                     Msg::Loaded(r.unwrap_or_else(|| Err("stopped unexpectedly".into())))
                 });
@@ -168,18 +234,29 @@ impl State {
             }
             Msg::Test(node) => {
                 let stop = self.leave();
-                let mirror = self
-                    .list()
-                    .iter()
-                    .find(|c| c.node == node)
-                    .is_some_and(Camera::faces_you);
+                let Some(request) = self.list().iter().find(|c| c.node == node).map(|c| self.request(c)) else {
+                    return stop;
+                };
                 self.error = None;
                 self.testing = Some(Testing {
-                    node: node.clone(),
+                    node,
                     pid: None,
-                    frame: None,
+                    shown: None,
+                    allocating: false,
+                    next: None,
                 });
-                return Task::batch([stop, camfeed::start(node, mirror).map(Msg::Feed)]);
+                return Task::batch([stop, camfeed::start(request).map(Msg::Feed)]);
+            }
+            Msg::Mirror(on) => {
+                self.mirror = Some(on);
+                let _ = store().write(MIRROR_FILE, &Value::Bool(on));
+                return self.restart();
+            }
+            Msg::Size(size) => {
+                self.size = size;
+                let text = size.map_or(String::new(), |(w, h)| format!("{w}x{h}"));
+                let _ = store().write(SIZE_FILE, &Value::Text(text));
+                return self.restart();
             }
             Msg::Stop => return self.leave(),
             Msg::Feed(Feed::Started(pid)) => {
@@ -188,8 +265,26 @@ impl State {
                 }
             }
             Msg::Feed(Feed::Frame(handle)) => {
+                // One picture allocated at a time; the newest waits.
                 if let Some(t) = &mut self.testing {
-                    t.frame = Some(handle);
+                    if t.allocating {
+                        t.next = Some(handle);
+                    } else {
+                        t.allocating = true;
+                        return image::allocate(handle).map(Msg::Allocated);
+                    }
+                }
+            }
+            Msg::Allocated(r) => {
+                if let Some(t) = &mut self.testing {
+                    t.allocating = false;
+                    if let Ok(allocation) = r {
+                        t.shown = Some(allocation);
+                    }
+                    if let Some(handle) = t.next.take() {
+                        t.allocating = true;
+                        return image::allocate(handle).map(Msg::Allocated);
+                    }
                 }
             }
             Msg::Feed(Feed::Ended(r)) => {
@@ -200,6 +295,28 @@ impl State {
             }
         }
         Task::none()
+    }
+
+    /// Whether `c`'s picture is mirrored: as set, or when it faces you.
+    fn mirrored(&self, c: &Camera) -> bool {
+        self.mirror.unwrap_or_else(|| c.faces_you())
+    }
+
+    /// What to show for `c`: the picked size when it offers it.
+    fn request(&self, c: &Camera) -> Request {
+        Request {
+            node: c.node.clone(),
+            size: self.size.filter(|s| c.sizes.iter().any(|(o, _)| o == s)),
+            mirror: self.mirrored(c),
+        }
+    }
+
+    /// Start the running test again with the current mirror and size.
+    fn restart(&mut self) -> Task<Msg> {
+        match self.testing.as_ref().map(|t| t.node.clone()) {
+            Some(node) => self.update(Msg::Test(node)),
+            None => Task::none(),
+        }
     }
 
     /// Stop a test, as when the panel closes.
@@ -249,8 +366,41 @@ impl State {
             };
             rows.push(ui::thing(ico::WEBCAM, c.name.clone(), c.detail(), vec![button]));
             if let Some(t) = testing {
-                rows.push(preview(t.frame.as_ref(), c.faces_you()));
+                rows.push(preview(
+                    t.shown.as_ref().map(image::Allocation::handle),
+                    self.mirrored(c),
+                ));
             }
+            let own = self.camera_rows(c);
+            let last = own.len().saturating_sub(1);
+            rows.extend(own.into_iter().enumerate().map(|(i, r)| ui::branch(r, i == last)));
+        }
+        rows
+    }
+}
+
+impl State {
+    /// A camera's settings for the tester: mirror and picture size.
+    fn camera_rows<'a>(&'a self, c: &'a Camera) -> Vec<Element<'a, Msg>> {
+        let mut rows = vec![ui::item(
+            ico::ARROW_LEFT_RIGHT,
+            "Mirror".into(),
+            "Show the picture turned, as in a mirror".into(),
+            vec![ui::switch(self.mirrored(c), Some(Msg::Mirror))],
+        )];
+        let offered: Vec<&((u32, u32), String)> = c.sizes.iter().filter(|((w, _), _)| *w >= MIN_WIDTH).collect();
+        if !offered.is_empty() {
+            let picked = self.size.filter(|s| offered.iter().any(|(o, _)| o == s));
+            let mut items = vec![("Automatic", picked.is_none(), Some(Msg::Size(None)))];
+            for (size, label) in offered {
+                items.push((label.as_str(), picked == Some(*size), Some(Msg::Size(Some(*size)))));
+            }
+            rows.push(ui::item(
+                ico::SCAN,
+                "Picture size".into(),
+                "What the test asks the camera for".into(),
+                vec![ui::select(items, Length::Fixed(200.0))],
+            ));
         }
         rows
     }
@@ -306,7 +456,10 @@ mod tests {
             .map(|(id, node, name, location)| {
                 json!({"id": id, "type": "PipeWire:Interface:Node", "info": {"props": {
                     "media.class": "Video/Source", "node.name": node, "node.description": name,
-                    "api.libcamera.location": location}}})
+                    "api.libcamera.location": location},
+                    "params": {"EnumFormat": [
+                        {"size": {"width": 640, "height": 480}}, {"size": {"width": 1280, "height": 720}},
+                        {"size": {"width": 640, "height": 480}}]}}})
             })
             .collect();
         objects.push(
@@ -338,10 +491,15 @@ mod tests {
         assert_eq!((front.id, front.name.as_str()), (35, "Built-in Front Camera"));
         assert_eq!(front.users, ["Firefox", "OBS Studio"]);
         assert!(!front.default && front.faces_you());
-        assert_eq!(front.detail(), "Faces you · In use by Firefox, OBS Studio");
+        assert_eq!(
+            front.detail(),
+            "Faces you · Up to 1280 × 720 · In use by Firefox, OBS Studio"
+        );
+        let sizes: Vec<(u32, u32)> = front.sizes.iter().map(|(s, _)| *s).collect();
+        assert_eq!(sizes, [(1280, 720), (640, 480)]);
         let usb = &list[1];
         assert!(usb.default && usb.users.is_empty() && !usb.faces_you());
-        assert_eq!(usb.detail(), "Plugged in");
+        assert_eq!(usb.detail(), "Plugged in · Up to 1280 × 720");
         assert!(parse("nope").is_err());
     }
 

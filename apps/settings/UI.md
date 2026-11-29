@@ -28,6 +28,9 @@ dialog, or further down the page.
 - **Dropdowns float.** A dropdown's options open over the rows below it
   (a popover), never pushing them down, and the field is only as wide as
   its longest option, up to the column's width.
+- **Big panels use tabs.** A panel with several groups that would make one
+  long page (Services) shows them as tabs at the top (`ui::tabs`), one group
+  at a time; search and `-p` open the tab a result is on.
 - **Long pickers open on demand.** The font row shows the font in use as a
   dropdown-style button; the search and matches open under it.
 - **Rare tasks open on demand.** Joining a hidden network, setting up a

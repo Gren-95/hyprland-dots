@@ -81,6 +81,64 @@ const COMPACT_SIDEBAR_BELOW: f32 = 820.0;
 /// Below this panel width controls go under their labels.
 const STACK_BELOW: f32 = 640.0;
 
+/// The Services panel's tabs, one per group of services.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServicesTab {
+    Login,
+    DefaultApps,
+    Background,
+    OnDemand,
+    Sync,
+    Optional,
+    System,
+}
+
+impl ServicesTab {
+    const ALL: [ServicesTab; 7] = [
+        ServicesTab::Login,
+        ServicesTab::DefaultApps,
+        ServicesTab::Background,
+        ServicesTab::OnDemand,
+        ServicesTab::Sync,
+        ServicesTab::Optional,
+        ServicesTab::System,
+    ];
+
+    /// The tab `-p` opens: `-p sync` and `-p apps` were panels of their own.
+    fn opened_at(at: OpenAt) -> ServicesTab {
+        match at {
+            OpenAt::Sync => ServicesTab::Sync,
+            OpenAt::DefaultApps => ServicesTab::DefaultApps,
+            _ => ServicesTab::Login,
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            ServicesTab::Login => "At login",
+            ServicesTab::DefaultApps => "Default apps",
+            ServicesTab::Background => "Background",
+            ServicesTab::OnDemand => "On demand",
+            ServicesTab::Sync => "Sync",
+            ServicesTab::Optional => "Optional",
+            ServicesTab::System => "System",
+        }
+    }
+
+    /// The section title, as search names it (schema.rs).
+    fn section(self) -> &'static str {
+        match self {
+            ServicesTab::Login => "Apps at login",
+            ServicesTab::DefaultApps => "Default apps",
+            ServicesTab::Background => "Background services",
+            ServicesTab::OnDemand => "On demand",
+            ServicesTab::Sync => "Syncs",
+            ServicesTab::Optional => "Optional services",
+            ServicesTab::System => "System services",
+        }
+    }
+}
+
 /// How the window adapts to its width.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
@@ -138,6 +196,8 @@ pub struct App {
     shortcuts: shortcuts::State,
     /// Keyboard shows its key binds page instead of its settings.
     shortcuts_open: bool,
+    /// The Services panel's open tab.
+    services_tab: ServicesTab,
     /// The changed settings list on About is open, and its search text.
     changed_open: bool,
     changed_query: String,
@@ -251,6 +311,7 @@ pub enum Message {
     Shortcuts(shortcuts::Msg),
     /// Open (true) or leave (false) Keyboard's key binds page.
     ShowShortcuts(bool),
+    ServicesTab(ServicesTab),
     /// A timed refresh finished.
     Polled,
     /// Reset every setting of a panel: the first press asks, the second
@@ -319,6 +380,7 @@ impl App {
             themes: themes::State::default(),
             shortcuts: shortcuts::State::default(),
             shortcuts_open: at == OpenAt::KeyBinds,
+            services_tab: ServicesTab::opened_at(at),
             changed_open: at == OpenAt::Changed,
             changed_query: String::new(),
             polling: false,
@@ -383,6 +445,44 @@ impl App {
         }
     }
 
+    /// The Services panel's Sync tab: the scheduled syncs, then Immich,
+    /// Jellyfin and OneDrive, each with its settings and its own rows.
+    fn sync_tab<'a>(
+        &'a self,
+        mut body: Column<'a, Message>,
+        panel: &'static Panel,
+        layout: Layout,
+    ) -> Element<'a, Message> {
+        body = ui::section(body, "Syncs", services_rows(self.services.scheduled_rows()));
+        for section in panel.sections {
+            let extra: Vec<Element<'_, Message>> = match section.title {
+                "Immich" => self
+                    .sync
+                    .immich_rows()
+                    .into_iter()
+                    .map(|r| r.map(Message::Sync))
+                    .collect(),
+                "OneDrive" => self
+                    .onedrive
+                    .rows()
+                    .into_iter()
+                    .map(|r| r.map(Message::OneDrive))
+                    .collect(),
+                _ => self
+                    .sync
+                    .jellyfin_rows()
+                    .into_iter()
+                    .map(|r| r.map(Message::Sync))
+                    .collect(),
+            };
+            body = self.section_with(body, section, layout, extra);
+        }
+        if let Some(error) = &self.error {
+            body = body.push(text(error).color(style::RED));
+        }
+        body.into()
+    }
+
     /// Going to panel `next` stops the tests of the panel left: the camera
     /// picture, the microphone level.
     fn leave_tests(&mut self, next: usize) -> Task<Message> {
@@ -409,6 +509,11 @@ impl App {
             ]),
             Page::Services => Task::batch([
                 self.services.update(services::Msg::Refresh).map(Message::Services),
+                self.sync.update(sync::Msg::Load).map(Message::Sync),
+                self.onedrive.update(onedrive::Msg::Load).map(Message::OneDrive),
+                self.default_apps
+                    .update(defaultapps::Msg::Load)
+                    .map(Message::DefaultApps),
                 self.units.update(units::Msg::Load).map(Message::Units),
                 self.startup.update(startup::Msg::Load).map(Message::Startup),
                 self.sysunits.update(sysunits::Msg::Load).map(Message::SysUnits),
@@ -423,11 +528,6 @@ impl App {
             ]),
             Page::Launcher => self.hidden_apps.update(hiddenapps::Msg::Load).map(Message::HiddenApps),
             Page::Recording => self.ocr.update(ocr::Msg::Load).map(Message::Ocr),
-            Page::Sync => Task::batch([
-                self.services.update(services::Msg::Refresh).map(Message::Services),
-                self.sync.update(sync::Msg::Load).map(Message::Sync),
-                self.onedrive.update(onedrive::Msg::Load).map(Message::OneDrive),
-            ]),
             Page::Sharing => self.sharing.update(sharing::Msg::Refresh).map(Message::Sharing),
             Page::Privacy => Task::batch([
                 self.flatpak.update(flatpak::Msg::Load).map(Message::Flatpak),
@@ -459,10 +559,6 @@ impl App {
                 self.themes.update(themes::Msg::Load).map(Message::Themes),
                 self.appearance.update(appearance::Msg::Load).map(Message::Appearance),
             ]),
-            Page::DefaultApps => self
-                .default_apps
-                .update(defaultapps::Msg::Load)
-                .map(Message::DefaultApps),
             Page::Windows => Task::batch([
                 self.windows
                     .update(hyprpage::Msg::Load, windows::SECTIONS)
@@ -559,6 +655,7 @@ impl App {
                 self.searching = false;
                 return Task::batch([leave, self.refresh_page()]);
             }
+            Message::ServicesTab(tab) => self.services_tab = tab,
             Message::Network(msg) => return self.network.update(msg).map(Message::Network),
             Message::Bluetooth(msg) => return self.bluetooth.update(msg).map(Message::Bluetooth),
             Message::Audio(msg) => return self.audio.update(msg).map(Message::Audio),
@@ -816,12 +913,19 @@ impl App {
             Message::Reveal(panel, file) => {
                 let leave = self.leave_tests(panel);
                 self.panel = panel;
+                // The Services panel's settings are all on its Sync tab.
+                if matches!(PANELS[panel].page, Page::Services) {
+                    self.services_tab = ServicesTab::Sync;
+                }
                 self.searching = false;
                 self.highlight = Some((file, Instant::now()));
                 return Task::batch([leave, reveal::reveal(PANELS[panel].id, file)]);
             }
             Message::RevealSection(panel, title) => {
                 let open = self.update(Message::SelectPanel(panel));
+                if let Some(tab) = ServicesTab::ALL.iter().find(|t| t.section() == title) {
+                    self.services_tab = *tab;
+                }
                 return open.chain(reveal::reveal_section(PANELS[panel].id, title));
             }
             Message::Reload => {
@@ -876,36 +980,58 @@ impl App {
                 body.into()
             }
             Page::Services => {
-                let mut body = page_column(panel.title, layout);
-                let startup = self
-                    .startup
-                    .rows()
-                    .into_iter()
-                    .map(|r| r.map(Message::Startup))
+                // Five groups would make one long page: tabs show one at a time.
+                let optional = self.optional.rows();
+                let tabs = ServicesTab::ALL
+                    .iter()
+                    .filter(|t| **t != ServicesTab::Optional || optional.is_some())
+                    .map(|t| (t.label(), *t == self.services_tab, Message::ServicesTab(*t)))
                     .collect();
-                body = ui::section(body, "Apps at login", startup);
-                let mut background: Vec<Element<'_, Message>> = self
-                    .units
-                    .own_rows()
-                    .into_iter()
-                    .map(|r| r.map(Message::Units))
-                    .collect();
-                background.extend(services_rows(self.services.daemon_rows()));
-                body = ui::section(body, "Background services", background);
-                body = ui::section(body, "On demand", services_rows(self.services.on_demand_rows()));
-                if let Some(rows) = self.optional.rows() {
-                    let rows = rows.into_iter().map(|r| r.map(Message::Optional)).collect();
-                    body = ui::section(body, "Optional services", rows);
-                }
-                let mut system: Vec<Element<'_, Message>> = self
-                    .sysunits
-                    .rows()
-                    .into_iter()
-                    .map(|r| r.map(Message::SysUnits))
-                    .collect();
-                system.extend(self.units.system_rows().into_iter().map(|r| r.map(Message::Units)));
-                body = ui::section(body, "System services", system);
-                body.into()
+                let body = page_column(panel.title, layout).push(ui::tabs(tabs));
+                let tab = match self.services_tab {
+                    ServicesTab::Optional if optional.is_none() => ServicesTab::Login,
+                    tab => tab,
+                };
+                let rows: Vec<Element<'_, Message>> = match tab {
+                    ServicesTab::DefaultApps => {
+                        let apps = self.default_apps.view(Column::new().spacing(10));
+                        return body.push(Element::from(apps).map(Message::DefaultApps)).into();
+                    }
+                    ServicesTab::Sync => return self.sync_tab(body, panel, layout),
+                    ServicesTab::Login => self
+                        .startup
+                        .rows()
+                        .into_iter()
+                        .map(|r| r.map(Message::Startup))
+                        .collect(),
+                    ServicesTab::Background => {
+                        let mut rows: Vec<Element<'_, Message>> = self
+                            .units
+                            .own_rows()
+                            .into_iter()
+                            .map(|r| r.map(Message::Units))
+                            .collect();
+                        rows.extend(services_rows(self.services.daemon_rows()));
+                        rows
+                    }
+                    ServicesTab::OnDemand => services_rows(self.services.on_demand_rows()),
+                    ServicesTab::Optional => optional
+                        .unwrap_or_default()
+                        .into_iter()
+                        .map(|r| r.map(Message::Optional))
+                        .collect(),
+                    ServicesTab::System => {
+                        let mut rows: Vec<Element<'_, Message>> = self
+                            .sysunits
+                            .rows()
+                            .into_iter()
+                            .map(|r| r.map(Message::SysUnits))
+                            .collect();
+                        rows.extend(self.units.system_rows().into_iter().map(|r| r.map(Message::Units)));
+                        rows
+                    }
+                };
+                ui::section(body, tab.section(), rows).into()
             }
             Page::Gaming => {
                 let mut body = page_column(panel.title, layout);
@@ -971,37 +1097,6 @@ impl App {
                             .map(|r| r.map(Message::Calendar))
                             .collect(),
                         _ => Vec::new(),
-                    };
-                    body = self.section_with(body, section, layout, extra);
-                }
-                if let Some(error) = &self.error {
-                    body = body.push(text(error).color(style::RED));
-                }
-                body.into()
-            }
-            Page::Sync => {
-                let mut body = page_column(panel.title, layout);
-                body = ui::section(body, "Syncs", services_rows(self.services.scheduled_rows()));
-                for section in panel.sections {
-                    let extra: Vec<Element<'_, Message>> = match section.title {
-                        "Immich" => self
-                            .sync
-                            .immich_rows()
-                            .into_iter()
-                            .map(|r| r.map(Message::Sync))
-                            .collect(),
-                        "OneDrive" => self
-                            .onedrive
-                            .rows()
-                            .into_iter()
-                            .map(|r| r.map(Message::OneDrive))
-                            .collect(),
-                        _ => self
-                            .sync
-                            .jellyfin_rows()
-                            .into_iter()
-                            .map(|r| r.map(Message::Sync))
-                            .collect(),
                     };
                     body = self.section_with(body, section, layout, extra);
                 }
@@ -1212,9 +1307,6 @@ impl App {
                     body = body.push(text(error).color(style::RED));
                 }
                 body.into()
-            }
-            Page::DefaultApps => {
-                Element::from(self.default_apps.view(page_column(panel.title, layout))).map(Message::DefaultApps)
             }
             Page::Windows => {
                 let look = Element::from(self.windows.view(page_column(panel.title, layout), windows::SECTIONS))
@@ -1505,6 +1597,17 @@ fn page_column<'a, M: 'a>(title: &'static str, layout: Layout) -> Column<'a, M> 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_services_search_result_has_a_tab() {
+        for part in crate::schema::PARTS.iter().filter(|p| p.panel == "services") {
+            assert!(
+                ServicesTab::ALL.iter().any(|t| t.section() == part.title),
+                "no Services tab shows {}",
+                part.title
+            );
+        }
+    }
 
     #[test]
     fn layout_adapts_to_the_window_width() {

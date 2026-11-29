@@ -11,6 +11,10 @@ pub enum OpenAt {
     KeyBinds,
     /// The changed settings at the end of About (`-p changed`).
     Changed,
+    /// The Sync tab of Services (`-p sync`, once a panel of its own).
+    Sync,
+    /// The Default apps tab of Services (`-p apps`, once a panel).
+    DefaultApps,
 }
 
 /// Where `-p <name>` opens: the pages named after a part of a panel.
@@ -18,6 +22,8 @@ fn open_at(name: &str) -> OpenAt {
     match name {
         SHORTCUTS => OpenAt::KeyBinds,
         CHANGED => OpenAt::Changed,
+        "sync" => OpenAt::Sync,
+        "apps" => OpenAt::DefaultApps,
         _ => OpenAt::Top,
     }
 }
@@ -161,6 +167,21 @@ mod tests {
         assert_eq!(run(&["-p", "notifications"]), open);
         assert_eq!(run(&["--panel", "notifications"]), open);
         assert_eq!(run(&["--panel=notifications"]), open);
+    }
+
+    #[test]
+    fn opens_tabs_that_were_panels() {
+        let services = panel_index("services").unwrap();
+        for (name, at) in [("sync", OpenAt::Sync), ("apps", OpenAt::DefaultApps)] {
+            assert_eq!(
+                run(&["-p", name]),
+                Ok(Command::Open {
+                    panel: services,
+                    search: String::new(),
+                    at
+                })
+            );
+        }
     }
 
     #[test]

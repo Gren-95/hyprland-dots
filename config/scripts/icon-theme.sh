@@ -5,9 +5,10 @@
 #   icon-theme.sh list        JSON array of installed icon themes with sample icons
 #   icon-theme.sh get         name of the current icon theme
 #   icon-theme.sh set <id>    switch to the theme with that directory name
+#   icon-theme.sh dirs        the folders themes are listed from, one a line
 #
 # The settings app's Appearance panel (icon and cursor themes) (apps/settings, themes.rs) calls
-# all three.
+# all four; it caches `list` until a folder from `dirs` changes.
 # `list` prints [{id, name, comment, path, samples: [file, ...]}], one sample per
 # slot in SAMPLE_SLOTS, taken from the theme itself (not from the themes it
 # inherits) so every pack shows its own art. Themes with fewer than
@@ -155,8 +156,9 @@ case ${1:-} in
     list) list ;;
     get) current ;;
     set) apply "${2:-}" ;;
+    dirs) printf '%s\n' "${THEME_DIRS[@]}" ;;
     *)
-        echo "usage: icon-theme.sh list | get | set <id>" >&2
+        echo "usage: icon-theme.sh list | get | set <id> | dirs" >&2
         exit 2
         ;;
 esac

@@ -68,7 +68,9 @@ pub enum Page {
     /// Appearance settings, the icon and cursor themes (themes.rs), the GTK
     /// theme and the wallpaper picker (appearance.rs).
     Appearance,
-    /// Background services: daemons, syncs, on-demand services (services.rs).
+    /// Services in tabs (app.rs ServicesTab): apps at login, default apps
+    /// (defaultapps.rs), background, on demand, syncs (sync.rs, onedrive.rs),
+    /// optional and system services (services.rs and the rest).
     Services,
     /// The game mode switch, its settings and display options (gaming.rs).
     Gaming,
@@ -76,8 +78,6 @@ pub enum Page {
     Launcher,
     /// Notification settings followed by per-app rules (notifapps.rs).
     Notifications,
-    /// Which app fills each role (defaultapps.rs).
-    DefaultApps,
     /// Window gaps, borders, effects and focus in Hyprland (windows.rs),
     /// then the per-app window rules (windowrules.rs).
     Windows,
@@ -107,9 +107,6 @@ pub enum Page {
     /// devices bolt allows (thunderbolt.rs), then what each Flatpak app may
     /// reach outside its sandbox (flatpak.rs).
     Privacy,
-    /// The Immich and Jellyfin syncs (services.rs, sync.rs), then their
-    /// settings.
-    Sync,
 }
 
 impl Page {
@@ -122,7 +119,6 @@ impl Page {
                 | Page::Services
                 | Page::Sharing
                 | Page::Updates
-                | Page::Sync
                 | Page::Notifications
                 | Page::Power
                 | Page::Network
@@ -1289,15 +1285,6 @@ pub const PANELS: &[Panel] = &[
         ],
     },
     Panel {
-        id: "apps",
-        title: "Default apps",
-        glyph: ico::APP_WINDOW,
-        group: Group::Workspace,
-        page: Page::DefaultApps,
-        keywords: "default applications browser mail terminal editor files image viewer video music pdf open with",
-        sections: &[],
-    },
-    Panel {
         id: "recording",
         title: "Screenshots & recording",
         glyph: ico::VIDEO,
@@ -1543,8 +1530,49 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::SERVER_COG,
         group: Group::System,
         page: Page::Services,
-        keywords: "background daemons startup autostart login apps systemd units windows vm games browser dotwatch battery",
-        sections: &[],
+        keywords: "background daemons startup autostart login apps systemd units windows vm games browser dotwatch battery sync immich photos upload jellyfin music download server folder schedule onedrive microsoft cloud files default applications mail terminal editor image viewer video pdf open with",
+        // The Sync tab's settings (the other tabs build their own rows).
+        sections: &[
+            Section {
+                title: "Immich",
+                settings: &[folder(
+                    "immich-folder",
+                    "Folder",
+                    "Photos in here are uploaded",
+                    "~/Pictures",
+                    "Pictures",
+                )],
+            },
+            Section {
+                title: "Jellyfin",
+                settings: &[
+                    entry(
+                        "jellyfin-url",
+                        "Server address",
+                        "Like https://jellyfin.example.com; empty uses the one in sync.conf",
+                        "From sync.conf",
+                        Default::Text(""),
+                    ),
+                    folder(
+                        "jellyfin-folder",
+                        "Folder",
+                        "The music goes here; files in it that are not on the server are deleted",
+                        "~/Music",
+                        "Music",
+                    ),
+                ],
+            },
+            Section {
+                title: "OneDrive",
+                settings: &[folder(
+                    "onedrive-folder",
+                    "Folder",
+                    "The whole OneDrive is kept here; Sync now syncs both ways, deletions included",
+                    "~/OneDrive",
+                    "OneDrive",
+                )],
+            },
+        ],
     },
     Panel {
         id: "users",
@@ -1615,55 +1643,6 @@ pub const PANELS: &[Panel] = &[
                     50,
                     "items",
                     750,
-                )],
-            },
-        ],
-    },
-    Panel {
-        id: "sync",
-        title: "Sync",
-        glyph: ico::REFRESH_CW,
-        group: Group::System,
-        page: Page::Sync,
-        keywords: "sync immich photos upload jellyfin music download server folder schedule onedrive microsoft cloud files",
-        sections: &[
-            Section {
-                title: "Immich",
-                settings: &[folder(
-                    "immich-folder",
-                    "Folder",
-                    "Photos in here are uploaded",
-                    "~/Pictures",
-                    "Pictures",
-                )],
-            },
-            Section {
-                title: "Jellyfin",
-                settings: &[
-                    entry(
-                        "jellyfin-url",
-                        "Server address",
-                        "Like https://jellyfin.example.com; empty uses the one in sync.conf",
-                        "From sync.conf",
-                        Default::Text(""),
-                    ),
-                    folder(
-                        "jellyfin-folder",
-                        "Folder",
-                        "The music goes here; files in it that are not on the server are deleted",
-                        "~/Music",
-                        "Music",
-                    ),
-                ],
-            },
-            Section {
-                title: "OneDrive",
-                settings: &[folder(
-                    "onedrive-folder",
-                    "Folder",
-                    "The whole OneDrive is kept here; Sync now syncs both ways, deletions included",
-                    "~/OneDrive",
-                    "OneDrive",
                 )],
             },
         ],
@@ -1956,7 +1935,7 @@ pub const PARTS: &[Part] = &[
         words: "quick actions tiles",
     },
     Part {
-        panel: "apps",
+        panel: "services",
         title: "Default apps",
         words: "browser terminal editor mail files images video music pdf",
     },
@@ -2026,7 +2005,7 @@ pub const PARTS: &[Part] = &[
         words: "flatpak sandbox permissions",
     },
     Part {
-        panel: "sync",
+        panel: "services",
         title: "Syncs",
         words: "immich jellyfin onedrive schedule automatic",
     },
@@ -2127,6 +2106,8 @@ const ALIASES: &[(&str, &str)] = &[
     ("themes", "appearance"),
     ("thunderbolt", "privacy"),
     ("firmware", "power"),
+    ("sync", "services"),
+    ("apps", "services"),
 ];
 
 pub fn panel_index(id: &str) -> Option<usize> {

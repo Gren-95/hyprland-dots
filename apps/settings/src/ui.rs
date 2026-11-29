@@ -304,6 +304,21 @@ pub fn multi_select<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, w
     Row::with_children(buttons).spacing(-1.0).width(width).into()
 }
 
+/// Tabs over a panel's groups (UI.md): one joined row of buttons across the
+/// panel, the open group's highlighted; each (label, open, message).
+pub fn tabs<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, M)>) -> Element<'a, M> {
+    let count = items.len();
+    let buttons = items.into_iter().enumerate().map(|(i, (label, on, message))| {
+        let b = button(container(text(label).size(GROUP_TEXT)).center_x(Length::Fill))
+            .on_press(message.clone())
+            .padding([8, 10])
+            .width(share(label))
+            .style(style::segment(on, style::Joint::of(i, count)));
+        focusable(b, Some(message)).into()
+    });
+    Row::with_children(buttons).spacing(-1.0).width(Length::Fill).into()
+}
+
 /// Entries from which a collapsed list shows a search field when open.
 pub const LIST_SEARCH_FROM: usize = 8;
 
