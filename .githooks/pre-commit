@@ -75,6 +75,20 @@ if [[ -f "$staged/config/hypr/hyprland.lua" ]]; then
     fi
 fi
 
+# Unit tests of the QML JavaScript helpers (IcsParse.js, LauncherRank.js),
+# run on what is staged.
+mapfile -t js_tests < <(git ls-files 'tests/*.test.js')
+if ((${#js_tests[@]})); then
+    if ! command -v node >/dev/null; then
+        skip "node --test" node
+    elif out=$(cd "$staged" && node --test "${js_tests[@]}" 2>&1); then
+        ok "node --test (${#js_tests[@]} files)"
+    else
+        bad "node --test - run: node --test tests/*.test.js"
+        grep -E '^not ok|AssertionError|expected|actual' <<<"$out" | head -20 >&2
+    fi
+fi
+
 # Hygiene, straight off the index. Docs may spell out real paths;
 # config/fish/functions/_tide_* and config/fish/functions/tide/ are vendored, and
 # config/btop/btop.conf is rewritten by btop itself and its shipped comments

@@ -31,8 +31,8 @@ bash docs/check-keybinds.sh   # KEYBINDS.md matches keys.lua
 
 The QML JavaScript helpers `config/quickshell/IcsParse.js` and
 `config/quickshell/LauncherRank.js` have unit tests in `tests/`; the settings
-app has its own (`cargo test` in `apps/settings`). Neither CI nor the hook runs
-them yet; run them by hand after changing one of these files:
+app has its own (`cargo test` in `apps/settings`). The pre-commit hook runs the
+JavaScript ones on what is staged; CI runs neither yet. Run them by hand with:
 
 ```bash
 node --test tests/*.test.js
