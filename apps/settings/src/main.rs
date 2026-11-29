@@ -41,6 +41,7 @@ mod notifapps;
 mod ocr;
 mod onedrive;
 mod optional;
+mod palette;
 mod placement;
 mod popover;
 mod power;

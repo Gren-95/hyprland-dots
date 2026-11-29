@@ -63,7 +63,13 @@ list icon, `schema::PARTS` names the ones pages build themselves) and the
 settings whose label, help text or choices match. Clicking a panel opens
 it; clicking a section opens its panel scrolled to it; clicking a setting
 opens its panel, scrolls to it and outlines it for two seconds. Escape empties the field. In a narrow window the sidebar
-shows only icons and widens while you search.
+shows only icons, scrolling when the window is short, and widens while you
+search or after its top button (folded back by the button beside
+"Settings", or by opening a panel).
+
+Ctrl+L or Ctrl+R opens quick jump, a search box over the app like the
+shell's launcher: type, move with Up and Down, Enter goes to the panel,
+section or setting (`src/palette.rs`).
 
 Sliders write when released. Text fields write on Enter.
 
@@ -118,7 +124,8 @@ install -Dm755 target/release/settings ~/.local/bin/settings
 | `src/schema.rs` | The panels and their settings: file, label, control, default. A test checks every file and type against `Settings.qml` |
 | `src/store.rs` | Reading and writing the setting files in the format `Settings.qml` uses |
 | `src/app.rs` | The iced app: state, messages, the open panel, window-width layout |
-| `src/sidebar.rs` | Panel list and search results |
+| `src/sidebar.rs` | Panel list and search results; in a narrow window the icon list and its open and fold buttons |
+| `src/palette.rs` | Quick jump (Ctrl+L or Ctrl+R): the search box over the app and its results |
 | `src/search.rs` | Which panels and settings match a search |
 | `src/controls.rs` | A setting as a row: label, help and its control |
 | `src/network.rs` | Network panel: nmcli output parsing, actions, view |

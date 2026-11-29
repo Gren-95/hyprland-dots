@@ -33,6 +33,7 @@ use crate::notifapps;
 use crate::ocr;
 use crate::onedrive;
 use crate::optional;
+use crate::palette;
 use crate::placement;
 use crate::power;
 use crate::privacy;
@@ -142,22 +143,27 @@ impl ServicesTab {
 /// How the window adapts to its width.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Layout {
+    /// The window is narrow: the sidebar shows icons only unless opened.
+    pub narrow: bool,
     pub compact_sidebar: bool,
     pub sidebar_width: f32,
     pub stacked: bool,
 }
 
 impl Layout {
-    /// `searching` keeps the full sidebar, for the search field, however
+    /// `open` keeps the full sidebar (for the search field, or opened with
+    /// its button), however
     /// narrow the window.
-    pub fn for_width(width: f32, searching: bool) -> Self {
-        let compact_sidebar = width < COMPACT_SIDEBAR_BELOW && !searching;
+    pub fn for_width(width: f32, open: bool) -> Self {
+        let narrow = width < COMPACT_SIDEBAR_BELOW;
+        let compact_sidebar = narrow && !open;
         let sidebar_width = if compact_sidebar {
             SIDEBAR_COMPACT_WIDTH
         } else {
             SIDEBAR_WIDTH
         };
         Layout {
+            narrow,
             compact_sidebar,
             sidebar_width,
             stacked: width - sidebar_width - 1.0 < STACK_BELOW,
@@ -176,8 +182,11 @@ pub struct App {
     dragging: Option<&'static str>,
     /// Text in the sidebar search field.
     query: String,
-    /// The search field is in use (it widens a compact sidebar).
-    searching: bool,
+    /// The full sidebar shows in a narrow window: the search field is in
+    /// use, or the sidebar was opened with its button.
+    sidebar_open: bool,
+    /// The quick jump box, while open.
+    palette: Option<palette::Palette>,
     /// The sidebar entry with the keyboard focus, while the sidebar has it.
     nav_focus: Option<usize>,
     /// The switch tree that is open, by setting file.
@@ -254,6 +263,13 @@ pub enum Message {
     Search(String),
     /// Ctrl+F or the search glyph: put the cursor in the search field.
     FocusSearch,
+    /// Open or fold the full sidebar in a narrow window.
+    ShowSidebar(bool),
+    /// Quick jump (palette.rs): open or close it, its typed text, go to
+    /// result n.
+    Palette(bool),
+    PaletteQuery(String),
+    PaletteGo(usize),
     /// Escape: empty the search field.
     ClearSearch,
     /// Tab: the next control in the panel. Shift+Tab: back to the sidebar.
@@ -365,7 +381,8 @@ impl App {
             drafts: HashMap::new(),
             dragging: None,
             query,
-            searching,
+            sidebar_open: searching,
+            palette: None,
             nav_focus: None,
             open_list: None,
             highlight: None,
@@ -652,7 +669,7 @@ impl App {
                 self.open_list = None;
                 // The results stay in a full sidebar; a compact one folds
                 // back to give the panel its room.
-                self.searching = false;
+                self.sidebar_open = false;
                 return Task::batch([leave, self.refresh_page()]);
             }
             Message::ServicesTab(tab) => self.services_tab = tab,
@@ -727,10 +744,28 @@ impl App {
             }
             Message::Search(query) => {
                 self.query = query;
-                self.searching = true;
+                self.sidebar_open = true;
+            }
+            Message::ShowSidebar(open) => self.sidebar_open = open,
+            Message::Palette(true) => {
+                self.palette = Some(palette::Palette::default());
+                return iced::widget::operation::focus(palette::INPUT_ID);
+            }
+            Message::Palette(false) => self.palette = None,
+            Message::PaletteQuery(query) => {
+                self.palette = Some(palette::Palette { query, selected: 0 });
+            }
+            Message::PaletteGo(i) => {
+                let target = self
+                    .palette
+                    .take()
+                    .and_then(|p| palette::targets(&p.query).get(i).copied());
+                if let Some(t) = target {
+                    return self.update(t.message());
+                }
             }
             Message::FocusSearch => {
-                self.searching = true;
+                self.sidebar_open = true;
                 return iced::widget::operation::focus(SEARCH_ID);
             }
             Message::FocusNext => {
@@ -742,6 +777,10 @@ impl App {
                 return crate::focus::focus_id(crate::focus::nav_id(PANELS[self.panel].id));
             }
             Message::NavStep(step) => {
+                if let Some(p) = &mut self.palette {
+                    p.step(step);
+                    return Task::none();
+                }
                 if let Some(i) = self.nav_focus {
                     let next = (i as i32 + step).rem_euclid(PANELS.len() as i32) as usize;
                     self.nav_focus = Some(next);
@@ -815,11 +854,14 @@ impl App {
                 );
             }
             Message::ClearSearch => {
+                if self.palette.take().is_some() {
+                    return Task::none();
+                }
                 if self.network.dialog().is_some() {
                     return self.update(Message::Network(network::Msg::HiddenDialog(false)));
                 }
                 self.query.clear();
-                self.searching = false;
+                self.sidebar_open = false;
             }
             Message::Set(file, value) => {
                 // A pick from a search picker ends its search.
@@ -917,7 +959,7 @@ impl App {
                 if matches!(PANELS[panel].page, Page::Services) {
                     self.services_tab = ServicesTab::Sync;
                 }
-                self.searching = false;
+                self.sidebar_open = false;
                 self.highlight = Some((file, Instant::now()));
                 return Task::batch([leave, reveal::reveal(PANELS[panel].id, file)]);
             }
@@ -943,7 +985,7 @@ impl App {
 
     pub fn view(&self) -> Element<'_, Message> {
         responsive(move |size| {
-            let layout = Layout::for_width(size.width, self.searching);
+            let layout = Layout::for_width(size.width, self.sidebar_open);
             let divider = container(Space::new())
                 .width(1)
                 .height(Length::Fill)
@@ -955,13 +997,18 @@ impl App {
             ]
             .into();
             // A panel's dialog covers the whole window.
-            match (PANELS[self.panel].page, self.network.dialog()) {
+            let base = match (PANELS[self.panel].page, self.network.dialog()) {
                 (Page::Network, Some(dialog)) => ui::modal(
                     base,
                     dialog.map(Message::Network),
                     Message::Network(network::Msg::HiddenDialog(false)),
                 ),
                 _ => base,
+            };
+            // The quick jump box covers everything.
+            match &self.palette {
+                Some(p) => ui::modal(base, p.view(), Message::Palette(false)),
+                None => base,
             }
         })
         .into()
@@ -992,46 +1039,52 @@ impl App {
                     ServicesTab::Optional if optional.is_none() => ServicesTab::Login,
                     tab => tab,
                 };
-                let rows: Vec<Element<'_, Message>> = match tab {
+                match tab {
                     ServicesTab::DefaultApps => {
                         let apps = self.default_apps.view(Column::new().spacing(10));
-                        return body.push(Element::from(apps).map(Message::DefaultApps)).into();
+                        body.push(Element::from(apps).map(Message::DefaultApps)).into()
                     }
-                    ServicesTab::Sync => return self.sync_tab(body, panel, layout),
-                    ServicesTab::Login => self
-                        .startup
-                        .rows()
-                        .into_iter()
-                        .map(|r| r.map(Message::Startup))
-                        .collect(),
-                    ServicesTab::Background => {
-                        let mut rows: Vec<Element<'_, Message>> = self
-                            .units
-                            .own_rows()
-                            .into_iter()
-                            .map(|r| r.map(Message::Units))
-                            .collect();
-                        rows.extend(services_rows(self.services.daemon_rows()));
-                        rows
+                    ServicesTab::Sync => self.sync_tab(body, panel, layout),
+                    _ => {
+                        let rows: Vec<Element<'_, Message>> = match tab {
+                            ServicesTab::Login => self
+                                .startup
+                                .rows()
+                                .into_iter()
+                                .map(|r| r.map(Message::Startup))
+                                .collect(),
+                            ServicesTab::Background => {
+                                let mut rows: Vec<Element<'_, Message>> = self
+                                    .units
+                                    .own_rows()
+                                    .into_iter()
+                                    .map(|r| r.map(Message::Units))
+                                    .collect();
+                                rows.extend(services_rows(self.services.daemon_rows()));
+                                rows
+                            }
+                            ServicesTab::OnDemand => services_rows(self.services.on_demand_rows()),
+                            ServicesTab::Optional => optional
+                                .unwrap_or_default()
+                                .into_iter()
+                                .map(|r| r.map(Message::Optional))
+                                .collect(),
+                            ServicesTab::System => {
+                                let mut rows: Vec<Element<'_, Message>> = self
+                                    .sysunits
+                                    .rows()
+                                    .into_iter()
+                                    .map(|r| r.map(Message::SysUnits))
+                                    .collect();
+                                rows.extend(self.units.system_rows().into_iter().map(|r| r.map(Message::Units)));
+                                rows
+                            }
+                            // The two above build their own page.
+                            ServicesTab::DefaultApps | ServicesTab::Sync => Vec::new(),
+                        };
+                        ui::section(body, tab.section(), rows).into()
                     }
-                    ServicesTab::OnDemand => services_rows(self.services.on_demand_rows()),
-                    ServicesTab::Optional => optional
-                        .unwrap_or_default()
-                        .into_iter()
-                        .map(|r| r.map(Message::Optional))
-                        .collect(),
-                    ServicesTab::System => {
-                        let mut rows: Vec<Element<'_, Message>> = self
-                            .sysunits
-                            .rows()
-                            .into_iter()
-                            .map(|r| r.map(Message::SysUnits))
-                            .collect();
-                        rows.extend(self.units.system_rows().into_iter().map(|r| r.map(Message::Units)));
-                        rows
-                    }
-                };
-                ui::section(body, tab.section(), rows).into()
+                }
             }
             Page::Gaming => {
                 let mut body = page_column(panel.title, layout);
@@ -1379,7 +1432,10 @@ impl App {
             }
         };
         // Panels with store settings end with a reset for all of them.
-        let content = if !panel.sections.is_empty() && crate::changed::panel_changed(panel, &self.values) {
+        // On Services the settings, and so the reset, are the Sync tab's.
+        let resettable = !panel.sections.is_empty()
+            && !(matches!(panel.page, Page::Services) && self.services_tab != ServicesTab::Sync);
+        let content = if resettable && crate::changed::panel_changed(panel, &self.values) {
             let i = self.panel;
             let asking = self.confirm_reset == Some(i);
             let row = ui::item(
@@ -1542,6 +1598,14 @@ fn key_message(event: iced::Event, status: iced::event::Status, _window: iced::w
             _ => None,
         };
     }
+    // Quick jump, from anywhere, a text field too.
+    if modifiers.command()
+        && !modifiers.shift()
+        && !modifiers.alt()
+        && let keys::Key::Character("l" | "r") = key.as_ref()
+    {
+        return Some(Message::Palette(true));
+    }
     if status == iced::event::Status::Captured {
         return None;
     }
@@ -1624,9 +1688,10 @@ mod tests {
     }
 
     #[test]
-    fn searching_keeps_the_full_sidebar() {
+    fn an_open_sidebar_is_full_in_a_narrow_window() {
         let narrow = Layout::for_width(500.0, true);
-        assert!(!narrow.compact_sidebar);
+        assert!(narrow.narrow && !narrow.compact_sidebar);
         assert_eq!(narrow.sidebar_width, SIDEBAR_WIDTH);
+        assert!(!Layout::for_width(1200.0, false).narrow);
     }
 }

@@ -158,7 +158,11 @@ one thing as rows (Tailscale's options, OCR languages) keep a switch tree
 ## Keyboard and window
 
 - Ctrl+F focuses search, Escape empties it, Enter submits a text field.
-- Below 820 px the sidebar shows icons only; below 640 px of panel width
+- Ctrl+L or Ctrl+R opens quick jump over the app; Escape or a click
+  outside closes it.
+- Below 820 px the sidebar shows icons only, scrolling when the window is
+  short; its top button opens the full sidebar, the button beside
+  "Settings" folds it back; below 640 px of panel width
   controls stack under their labels. Nothing may need horizontal scrolling.
 
 ## Details

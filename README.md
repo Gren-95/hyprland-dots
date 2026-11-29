@@ -45,14 +45,19 @@ background and optional services, syncs, and the laptop's firmware (BIOS)
 settings, with search, the list of everything you changed (in About) and
 export/import. Settings for hardware the machine lacks do not show. The
 keyboard reaches everything: Tab or the arrows move, Left and Right change,
-Alt and the arrows switch panels. Open it from the launcher, `settings`, or
-`settings -p <panel>` for one panel.
+Alt and the arrows switch panels, Ctrl+L jumps to any setting. Open it from
+the launcher, `settings`, or `settings -p <panel>` for one panel.
 
 <table>
   <tr>
     <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-appearance.png" width="100%"/><br><strong>Appearance</strong><br>accent, dark or light, themes, fonts</td>
-    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-displays.png" width="100%"/><br><strong>Displays</strong><br>resolution, scale, rotation, night light</td>
+    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-displays.png" width="100%"/><br><strong>Displays</strong><br>monitors to scale, resolution, refresh rate, night light</td>
     <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-accessibility.png" width="100%"/><br><strong>Accessibility</strong><br>text size, contrast, zoom, motion</td>
+  </tr>
+  <tr>
+    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-sound.png" width="100%"/><br><strong>Sound</strong><br>devices, volume, speaker and microphone tests</td>
+    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-camera.png" width="100%"/><br><strong>Camera</strong><br>cameras in use, live test, mirror, picture size</td>
+    <td align="center" width="33%" valign="top"><img src="screenshots/gallery/settings-services.png" width="100%"/><br><strong>Services</strong><br>tabs: login apps, default apps, syncs, services</td>
   </tr>
 </table>
 

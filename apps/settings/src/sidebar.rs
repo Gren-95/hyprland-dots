@@ -28,8 +28,24 @@ pub fn view<'a>(panel: usize, query: &'a str, layout: Layout) -> Element<'a, Mes
         } else {
             results(panel, query)
         };
+        // In a narrow window the full sidebar folds back to icons from here.
+        let mut title = row![text("Settings").font(style::FONT_BOLD).size(18).color(style::FG)]
+            .align_y(Alignment::Center)
+            .width(Length::Fill);
+        if layout.narrow {
+            let fold = button(glyph(ico::PANEL_LEFT_CLOSE))
+                .on_press(Message::ShowSidebar(false))
+                .padding([4, 0])
+                .style(style::nav(false));
+            title = title.push(Space::new().width(Length::Fill)).push(with_tooltip(
+                fold,
+                "Icons only",
+                Message::ShowSidebar(false),
+                None,
+            ));
+        }
         column![
-            container(text("Settings").font(style::FONT_BOLD).size(18).color(style::FG)).padding([14, 12]),
+            container(title).padding([10, 12]),
             field,
             // A thin scrollbar beside the list, not over it.
             scrollable(list.spacing(2))
@@ -133,8 +149,18 @@ fn result_entry<'a>(mark: Element<'a, Message>, label: &'a str, reveal: Message)
     row![Space::new().width(26), crate::focus::focusable(entry, Some(reveal))].into()
 }
 
-/// Icons only; the search glyph widens the sidebar so the field fits.
+/// Icons only; the first glyph opens the full sidebar, the search glyph
+/// opens it with the search field.
 fn compact<'a>(open: usize) -> Element<'a, Message> {
+    let expand = with_tooltip(
+        button(glyph(ico::PANEL_LEFT_OPEN))
+            .on_press(Message::ShowSidebar(true))
+            .padding([9, 12])
+            .style(style::nav(false)),
+        "Show the names",
+        Message::ShowSidebar(true),
+        None,
+    );
     let search = with_tooltip(
         button(glyph(ico::SEARCH))
             .on_press(Message::FocusSearch)
@@ -169,7 +195,15 @@ fn compact<'a>(open: usize) -> Element<'a, Message> {
             Some(crate::focus::nav_id(PANELS[i].id)),
         ));
     }
-    column![Space::new().height(8), search, entries].spacing(10).into()
+    // The icons scroll when the window is too short for all of them.
+    let entries = scrollable(entries)
+        .direction(scrollable::Direction::Vertical(
+            scrollable::Scrollbar::new().width(3).scroller_width(3).spacing(2),
+        ))
+        .height(Length::Fill);
+    column![Space::new().height(8), expand, search, entries]
+        .spacing(10)
+        .into()
 }
 
 fn with_tooltip<'a>(
