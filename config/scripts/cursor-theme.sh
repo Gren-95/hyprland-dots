@@ -6,9 +6,10 @@
 #   cursor-theme.sh get         {"apps": <XCURSOR_THEME>, "hyprland": <HYPRCURSOR_THEME>}
 #   cursor-theme.sh set <id>    switch to the theme with that directory name
 #   cursor-theme.sh size <px>   switch the cursor size (Appearance in the app)
+#   cursor-theme.sh dirs        the folders themes are listed from, one a line
 #
 # The settings app's Appearance panel (icon and cursor themes) (apps/settings, themes.rs) calls
-# all three; `list` is cursor-previews.py.
+# all four; `list` is cursor-previews.py, cached until a folder from `dirs` changes.
 #
 # The themes live in the hl.env lines of config/hypr/modules/autostart.lua.
 # An XCursor theme is for apps and for Hyprland: `set` writes it to both
@@ -81,9 +82,10 @@ case ${1:-} in
     get) jq -n --arg apps "$(env_value XCURSOR_THEME)" --arg hyprland "$(env_value HYPRCURSOR_THEME)" \
         '{apps: $apps, hyprland: $hyprland}' ;;
     set) apply "${2:-}" ;;
+    dirs) printf '%s\n' "${THEME_DIRS[@]}" ;;
     size) resize "${2:-}" ;;
     *)
-        echo "usage: cursor-theme.sh list | get | set <id> | size <px>" >&2
+        echo "usage: cursor-theme.sh list | get | set <id> | size <px> | dirs" >&2
         exit 2
         ;;
 esac

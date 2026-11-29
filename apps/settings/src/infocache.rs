@@ -14,22 +14,40 @@ fn path(name: &str) -> PathBuf {
     base.join("dots-settings").join(format!("{name}.json"))
 }
 
-/// The value cached under `name` when it was made for `key`; otherwise
-/// `make()`, saved for next time.
-pub fn cached(name: &str, key: &str, make: impl FnOnce() -> Json) -> Json {
+/// The value saved under `name` for `key`, if any.
+fn saved(name: &str, key: &str) -> Option<Json> {
+    let saved: Json = serde_json::from_str(&std::fs::read_to_string(path(name)).ok()?).ok()?;
+    (saved["key"] == key).then(|| saved["value"].clone())
+}
+
+fn save(name: &str, key: &str, value: &Json) {
     let file = path(name);
-    let saved: Option<Json> = std::fs::read_to_string(&file)
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok());
-    if let Some(saved) = saved.filter(|s| s["key"] == key) {
-        return saved["value"].clone();
-    }
-    let value = make();
     if let Some(dir) = file.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
     let _ = std::fs::write(&file, json!({"key": key, "value": value}).to_string());
+}
+
+/// The value cached under `name` when it was made for `key`; otherwise
+/// `make()`, saved for next time.
+pub fn cached(name: &str, key: &str, make: impl FnOnce() -> Json) -> Json {
+    if let Some(value) = saved(name, key) {
+        return value;
+    }
+    let value = make();
+    save(name, key, &value);
     value
+}
+
+/// `cached` for a value that can fail to be made: a failure is not saved,
+/// so the next call tries again.
+pub fn cached_ok(name: &str, key: &str, make: impl FnOnce() -> Result<Json, String>) -> Result<Json, String> {
+    if let Some(value) = saved(name, key) {
+        return Ok(value);
+    }
+    let value = make()?;
+    save(name, key, &value);
+    Ok(value)
 }
 
 /// When each path last changed, as one key: nanoseconds, "-" for a path
@@ -60,6 +78,9 @@ mod tests {
         assert_eq!(cached("t", "a", || json!(1)), json!(1));
         assert_eq!(cached("t", "a", || json!(2)), json!(1));
         assert_eq!(cached("t", "b", || json!(3)), json!(3));
+        assert_eq!(cached_ok("u", "a", || Err("busy".into())), Err("busy".to_string()));
+        assert_eq!(cached_ok("u", "a", || Ok(json!(4))), Ok(json!(4)));
+        assert_eq!(cached_ok("u", "a", || Ok(json!(5))), Ok(json!(4)));
         let _ = std::fs::remove_dir_all(dir);
         assert_eq!(mtimes_key(&[PathBuf::from("/nonexistent/x")]), "-");
     }

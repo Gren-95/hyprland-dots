@@ -1,6 +1,6 @@
 //! A camera's live picture for the Camera panel's tester: GStreamer reads
-//! the PipeWire camera, scales it down and writes it as a run of JPEG
-//! pictures to stdout, which `take_frames` cuts apart.
+//! the PipeWire camera at the picture size asked for and writes it as a run
+//! of JPEG pictures to stdout, which `take_frames` cuts apart.
 
 use std::io::Read;
 use std::process::{Command, Stdio};
@@ -10,8 +10,6 @@ use iced::futures::channel::mpsc;
 use iced::futures::{StreamExt, stream};
 use iced::widget::image;
 
-/// Width of the preview picture; the height follows the camera's shape.
-const WIDTH: u32 = 640;
 /// Pictures per second at most.
 const RATE: u32 = 15;
 /// JPEG start and end markers.
@@ -27,25 +25,31 @@ pub enum Feed {
     Ended(Result<(), String>),
 }
 
-/// The gst-launch arguments for `node` (a PipeWire node name), turned like a
-/// mirror when `mirror`.
-fn pipeline(node: &str, mirror: bool) -> Vec<String> {
+/// What to show: a PipeWire node name, the picture size to ask the camera
+/// for (None for its own choice), turned like a mirror or not.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Request {
+    pub node: String,
+    pub size: Option<(u32, u32)>,
+    pub mirror: bool,
+}
+
+/// The gst-launch arguments for `request`.
+fn pipeline(request: &Request) -> Vec<String> {
     let mut parts = vec![
         "-q".to_string(),
         "pipewiresrc".into(),
-        format!("target-object={node}"),
-        "!".into(),
-        "videoconvert".into(),
+        format!("target-object={}", request.node),
         "!".into(),
     ];
-    if mirror {
+    if let Some((width, height)) = request.size {
+        parts.extend([format!("video/x-raw,width={width},height={height}"), "!".into()]);
+    }
+    parts.extend(["videoconvert".into(), "!".into()]);
+    if request.mirror {
         parts.extend(["videoflip".into(), "method=horizontal-flip".into(), "!".into()]);
     }
     parts.extend([
-        "videoscale".into(),
-        "!".into(),
-        format!("video/x-raw,width={WIDTH},pixel-aspect-ratio=1/1"),
-        "!".into(),
         "videorate".into(),
         format!("max-rate={RATE}"),
         "!".into(),
@@ -88,22 +92,22 @@ pub fn take_frames(buffer: &mut Vec<u8>) -> Vec<Vec<u8>> {
     frames
 }
 
-/// Show `node` live until the process is stopped (kill its id). The camera
-/// starts when the task first runs, not when it is made.
-pub fn start(node: String, mirror: bool) -> Task<Feed> {
+/// Show `request` live until the process is stopped (kill its id). The
+/// camera starts when the task first runs, not when it is made.
+pub fn start(request: Request) -> Task<Feed> {
     let feed = stream::once(async move {
         let (tx, rx) = mpsc::unbounded();
-        std::thread::spawn(move || run(&node, mirror, &tx));
+        std::thread::spawn(move || run(&request, &tx));
         rx
     })
     .flatten();
     Task::run(feed, |feed| feed)
 }
 
-/// gst-launch for `node`, its pictures and its end sent on `tx`.
-fn run(node: &str, mirror: bool, tx: &mpsc::UnboundedSender<Feed>) {
+/// gst-launch for `request`, its pictures and its end sent on `tx`.
+fn run(request: &Request, tx: &mpsc::UnboundedSender<Feed>) {
     let child = Command::new("gst-launch-1.0")
-        .args(pipeline(node, mirror))
+        .args(pipeline(request))
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -181,10 +185,21 @@ mod tests {
     }
 
     #[test]
-    fn mirrors_only_when_asked() {
-        let node = "libcamera_input.x";
-        assert!(pipeline(node, true).iter().any(|p| p == "method=horizontal-flip"));
-        assert!(!pipeline(node, false).iter().any(|p| p.contains("flip")));
-        assert!(pipeline(node, false).contains(&format!("target-object={node}")));
+    fn asks_for_the_size_and_mirrors_only_when_asked() {
+        let request = Request {
+            node: "libcamera_input.x".into(),
+            size: Some((1280, 720)),
+            mirror: true,
+        };
+        let parts = pipeline(&request);
+        assert!(parts.contains(&"target-object=libcamera_input.x".to_string()));
+        assert!(parts.contains(&"video/x-raw,width=1280,height=720".to_string()));
+        assert!(parts.iter().any(|p| p == "method=horizontal-flip"));
+        let plain = pipeline(&Request {
+            size: None,
+            mirror: false,
+            ..request
+        });
+        assert!(!plain.iter().any(|p| p.contains("flip") || p.contains("width=")));
     }
 }

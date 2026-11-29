@@ -6,7 +6,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib/notify.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/server.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
 
-# The folder uploaded (Sync in the settings app). The server and key are the
+# The folder uploaded (Services, Sync tab in the settings app). The server and key are the
 # immich-rs login (`immich-rs login <url> <key>`), never the app's.
 UPLOAD_DIR=$(setting_dir immich-folder "$PICTURES_DIR")
 

@@ -12,7 +12,7 @@
 # Uses the onedrive client (abraunegg/onedrive). The folder is the settings
 # app's onedrive-folder (~/OneDrive by default); onedrive wants --resync when
 # it changes, which run adds. The last run is kept in ONEDRIVE_STATE for the
-# Sync panel; the client's output goes to ONEDRIVE_LOG.
+# Sync tab of the Services panel; the client's output goes to ONEDRIVE_LOG.
 set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
@@ -62,7 +62,7 @@ run() {
         return 1
     }
     logged_in || {
-        notify normal onedrive dialog-error "OneDrive" "Log in first (Sync in the settings app)"
+        notify normal onedrive dialog-error "OneDrive" "Log in first (Services, Sync tab in the settings app)"
         return 1
     }
     if running; then

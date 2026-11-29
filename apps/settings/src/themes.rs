@@ -1,13 +1,17 @@
 //! Icon and cursor themes on the Appearance panel, each a row showing the
 //! one in use that opens to the installed themes with previews, applied
 //! through scripts/icon-theme.sh and scripts/cursor-theme.sh (`list`, `get`,
-//! `set <id>`). Recently applied themes come first (iconThemeRecents,
-//! cursorThemeRecents in the settings store), then the rest by name.
+//! `set <id>`; `list` is cached, infocache.rs). Recently applied themes come
+//! first (iconThemeRecents, cursorThemeRecents in the settings store), then
+//! the rest by name.
+
+use std::path::PathBuf;
 
 use iced::widget::{Row, column, container, image, row, svg, text};
 use iced::{Alignment, Element, Length, Task};
 use serde_json::Value as Json;
 
+use crate::infocache;
 use crate::store::{Kind, Store, Value};
 use crate::style::{self, Action};
 use crate::system;
@@ -147,12 +151,29 @@ fn script(name: &str) -> String {
         .into_owned()
 }
 
+/// `<script> list`, cached until the script or a theme folder it lists
+/// from (`<script> dirs`, and each theme in them) changes: listing icon
+/// themes reads every pack's icons and takes seconds.
+fn cached_list(script_name: &str) -> Result<Vec<Theme>, String> {
+    let dirs = system::run_blocking("bash", &[script(script_name), "dirs".into()], None)?;
+    let mut watched = vec![PathBuf::from(script(script_name))];
+    for dir in dirs.lines().map(PathBuf::from) {
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            watched.extend(entries.flatten().map(|e| e.path()));
+        }
+        watched.push(dir);
+    }
+    watched.sort();
+    let name = format!("themes-{}", script_name.trim_end_matches(".sh"));
+    let list = infocache::cached_ok(&name, &infocache::mtimes_key(&watched), || {
+        let out = system::run_blocking("bash", &[script(script_name), "list".into()], None)?;
+        serde_json::from_str(&out).map_err(|e| format!("unexpected theme list: {e}"))
+    })?;
+    parse_list(&list.to_string())
+}
+
 fn load_icons() -> Result<Themes, String> {
-    let list = parse_list(&system::run_blocking(
-        "bash",
-        &[script("icon-theme.sh"), "list".into()],
-        None,
-    )?)?;
+    let list = cached_list("icon-theme.sh")?;
     let current = system::run_blocking("bash", &[script("icon-theme.sh"), "get".into()], None)?
         .trim()
         .to_string();
@@ -163,11 +184,7 @@ fn load_icons() -> Result<Themes, String> {
 }
 
 fn load_cursors() -> Result<Themes, String> {
-    let list = parse_list(&system::run_blocking(
-        "bash",
-        &[script("cursor-theme.sh"), "list".into()],
-        None,
-    )?)?;
+    let list = cached_list("cursor-theme.sh")?;
     let badges = cursor_badges(&system::run_blocking(
         "bash",
         &[script("cursor-theme.sh"), "get".into()],
