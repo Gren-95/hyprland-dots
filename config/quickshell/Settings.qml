@@ -129,6 +129,7 @@ Scope {
     property bool workspaceWindowIcons: false  // tiny app icons inside each pill
     property bool spotlightCalc: true          // inline calculator row
     property bool spotlightActions: true       // quick actions (Do not disturb, Game mode…) among the results
+    property bool spotlightCommand: false      // an app row under the pointer shows its desktop file's command
     property bool clipboardThumbs: true        // image thumbnails in history
     property string barWheelAction: "workspace" // bar-background wheel: workspace|volume|none
     property int volumeStep: 5                 // % per wheel tick / arrow press
@@ -312,6 +313,7 @@ Scope {
         { name: "workspaceWindowIcons", file: "workspace-window-icons", type: "bool" },
         { name: "spotlightCalc",        file: "spotlight-calc",         type: "bool" },
         { name: "spotlightActions",     file: "spotlight-actions",      type: "bool" },
+        { name: "spotlightCommand",     file: "spotlight-command",      type: "bool" },
         { name: "clipboardThumbs",      file: "clipboard-thumbs",       type: "bool" },
         { name: "barWheelAction",       file: "bar-wheel-action",       type: "string" },
         { name: "volumeStep",           file: "volume-step",            type: "int"  },

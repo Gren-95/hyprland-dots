@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
+import "LauncherRank.js" as LauncherRank
 
 Scope {
     id: root
@@ -94,27 +95,12 @@ Scope {
         if (!DesktopEntries.applications) return [];
         const apps = DesktopEntries.applications.values || [];
         const all = root.gamesView ? games.list(apps) : apps;
-        const q = root.query.toLowerCase();
-        return all
+        const shown = all
             .filter(a => !a.noDisplay)
-            .filter(a => !settingsStore.isAppHidden(a.id))
-            .filter(a => {
-                if (!q) return true;
-                const name = (a.name || "").toLowerCase();
-                const gen = (a.genericName || "").toLowerCase();
-                const cmt = (a.comment || "").toLowerCase();
-                return name.includes(q) || gen.includes(q) || cmt.includes(q);
-            })
-            .sort((a, b) => {
-                if (q) {
-                    const an = (a.name || "").toLowerCase();
-                    const bn = (b.name || "").toLowerCase();
-                    const aStarts = an.startsWith(q) ? 0 : 1;
-                    const bStarts = bn.startsWith(q) ? 0 : 1;
-                    if (aStarts !== bStarts) return aStarts - bStarts;
-                }
-                return (a.name || "").localeCompare(b.name || "");
-            });
+            .filter(a => !settingsStore.isAppHidden(a.id));
+        // Best match first: the program an app runs or its whole name, then
+        // names that start with the search, then words (LauncherRank.js).
+        return LauncherRank.sorted(shown, root.query);
     }
 
     // Rows only exist for the apps shown, so the indices below count those,

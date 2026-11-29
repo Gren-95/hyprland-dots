@@ -443,7 +443,7 @@ impl App {
         let fonts = Task::perform(crate::system::spawn(crate::fonts::load), |f| {
             Message::Fonts(f.unwrap_or_default())
         });
-        let mut tasks = vec![app.refresh_page(), fonts];
+        let mut tasks = vec![app.refresh_page(), fonts, reveal::show_in_sidebar(PANELS[panel].id)];
         // The changed settings close the About page.
         if at == OpenAt::Changed {
             tasks.push(Task::done(Message::ScrollEdge(false)));
@@ -673,7 +673,8 @@ impl App {
                 // The results stay in a full sidebar; a compact one folds
                 // back to give the panel its room.
                 self.sidebar_open = false;
-                return Task::batch([leave, self.refresh_page()]);
+                let shown = reveal::show_in_sidebar(PANELS[i].id);
+                return Task::batch([leave, self.refresh_page(), shown]);
             }
             Message::ServicesTab(tab) => self.services_tab = tab,
             Message::Network(msg) => return self.network.update(msg).map(Message::Network),
@@ -964,7 +965,11 @@ impl App {
                 }
                 self.sidebar_open = false;
                 self.highlight = Some((file, Instant::now()));
-                return Task::batch([leave, reveal::reveal(PANELS[panel].id, file)]);
+                return Task::batch([
+                    leave,
+                    reveal::reveal(PANELS[panel].id, file),
+                    reveal::show_in_sidebar(PANELS[panel].id),
+                ]);
             }
             Message::RevealSection(panel, title) => {
                 let open = self.update(Message::SelectPanel(panel));

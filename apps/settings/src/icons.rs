@@ -76,6 +76,7 @@ const ICONS: &[(&str, Icon)] = &[
     // Launcher & clipboard
     ("spotlight-cap", ico::LIST),
     ("spotlight-calc", ico::LAYOUT_GRID),
+    ("spotlight-command", ico::SQUARE_TERMINAL),
     ("clipboard-thumbs", ico::IMAGE),
     // Screenshots & recording
     ("shot-dir", ico::FOLDER_OPEN),
