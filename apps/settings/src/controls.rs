@@ -2,9 +2,8 @@
 //! it (toggle, slider, choice, text entry or a list of flags).
 
 use std::collections::HashMap;
-use std::fmt;
 
-use iced::widget::{button, column, container, pick_list, row, slider, text, text_input};
+use iced::widget::{button, column, container, row, slider, text, text_input};
 use iced::{Alignment, Element, Length};
 
 use crate::app::Message;
@@ -16,19 +15,6 @@ use crate::ui;
 
 /// Width of a control beside its label.
 const CONTROL_WIDTH: f32 = 300.0;
-
-/// A pick-list entry: shows the label, stores the value.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Choice {
-    value: &'static str,
-    label: &'static str,
-}
-
-impl fmt::Display for Choice {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.label)
-    }
-}
 
 /// `draft` is the text being typed into an entry, not yet applied.
 /// `stacked` puts the control under its label (narrow panels).
@@ -109,8 +95,7 @@ pub fn setting_row<'a>(
         Control::Toggle => row![label, control].spacing(16).align_y(Alignment::Center).into(),
         Control::Pills { .. } => column![label, control].spacing(8).into(),
         _ if stacked => column![label, control].spacing(10).into(),
-        // An open checkbox dropdown grows down from beside its label.
-        _ => row![label, control].spacing(16).align_y(Alignment::Start).into(),
+        _ => row![label, control].spacing(16).align_y(Alignment::Center).into(),
     };
     // An open font picker lists its search and matches under the row.
     let line: Element<'a, Message> = match (open == Some(s.file), &s.control) {
@@ -196,20 +181,14 @@ fn control<'a>(
             slider_row(bar.into(), label, width)
         }
         (Control::Choice(options), Value::Text(current)) => {
-            let choices: Vec<Choice> = options.iter().map(|(value, label)| Choice { value, label }).collect();
-            let at = options.iter().position(|(value, _)| *value == current);
-            let set = |i: usize| Some(Message::Set(file, Value::Text(options[i].0.to_string())));
-            // Enter picks the next choice, Left and Right the one before or after.
-            let messages: Vec<Option<Message>> = (0..options.len()).map(set).collect();
-            let activate = set(at.map_or(0, |i| (i + 1) % options.len()));
-            let selected = choices.iter().find(|c| c.value == current).cloned();
-            let list = pick_list(choices, selected, move |c| {
-                Message::Set(file, Value::Text(c.value.to_string()))
-            })
-            .width(width);
-            crate::focus::focusable(list, activate)
-                .steps(ui::neighbours(&messages, at))
-                .into()
+            let items = options
+                .iter()
+                .map(|(value, label)| {
+                    let set = Message::Set(file, Value::Text(value.to_string()));
+                    (*label, *value == current, Some(set))
+                })
+                .collect();
+            ui::select(items, width)
         }
         (Control::Entry { placeholder }, Value::Text(current)) => {
             let input = text_input(placeholder, draft.map(String::as_str).unwrap_or(&current))

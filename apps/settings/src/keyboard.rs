@@ -2,9 +2,8 @@
 //! and key repeat, stored and applied through hypr.rs.
 
 use lucide_iced::bytes as ico;
-use std::fmt;
 
-use iced::widget::{Column, column, container, pick_list, row, slider, text, text_input};
+use iced::widget::{Column, column, container, row, slider, text, text_input};
 use iced::{Alignment, Element, Length, Task};
 
 use crate::hypr::{Keyboard, Settings};
@@ -132,15 +131,6 @@ pub enum Msg {
     Applied(Result<(), String>),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Pick(&'static str, &'static str);
-
-impl fmt::Display for Pick {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.1)
-    }
-}
-
 impl State {
     fn name_of(&self, layout: &str, variant: &str) -> String {
         self.catalog
@@ -244,8 +234,10 @@ impl State {
         let k = &settings.keyboard;
         body = ui::section(body, "Layouts", self.layout_rows(k));
 
-        let switch = SWITCHES.iter().map(|(o, l)| Pick(o, l)).collect::<Vec<_>>();
-        let current = switch.iter().find(|p| p.0 == k.switch).cloned();
+        let switch = SWITCHES
+            .iter()
+            .map(|(o, l)| (*l, k.switch == *o, Some(Msg::Switch(o))))
+            .collect::<Vec<_>>();
         let caps = CAPS
             .iter()
             .map(|(o, l)| (*l, k.caps == *o, Some(Msg::Caps(o))))
@@ -258,7 +250,7 @@ impl State {
                     ico::KEYBOARD,
                     "Switch layout with".into(),
                     "Cycles through the layouts above".into(),
-                    vec![pick_list(switch, current, |p| Msg::Switch(p.0)).width(220).into()],
+                    vec![ui::select(switch, Length::Fixed(220.0))],
                 ),
                 ui::item(
                     ico::ARROW_BIG_UP,

@@ -38,6 +38,7 @@ mod ocr;
 mod onedrive;
 mod optional;
 mod placement;
+mod popover;
 mod power;
 mod privacy;
 mod proton;
@@ -67,6 +68,7 @@ mod updates;
 mod users;
 mod vnc;
 mod vpn;
+mod widest;
 mod windowrules;
 mod windows;
 

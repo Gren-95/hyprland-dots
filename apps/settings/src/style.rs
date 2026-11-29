@@ -332,6 +332,25 @@ pub fn card(_: &Theme) -> container::Style {
     }
 }
 
+/// Something floating over the panel (a checkbox dropdown's options): a
+/// card with a stronger border and a shadow, so it stands off the rows.
+pub fn popup(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(BG_ALT)),
+        border: Border {
+            color: BORDER,
+            width: 1.0,
+            radius: border::radius(8.0),
+        },
+        shadow: iced::Shadow {
+            color: Color { a: 0.5, ..Color::BLACK },
+            offset: iced::Vector::new(0.0, 4.0),
+            blur_radius: 16.0,
+        },
+        ..container::Style::default()
+    }
+}
+
 /// The About header: a card washed with the accent from the left.
 pub fn hero(theme: &Theme) -> container::Style {
     let accent = theme.palette().primary;

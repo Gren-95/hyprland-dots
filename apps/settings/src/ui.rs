@@ -1,9 +1,7 @@
 //! Pieces every panel is built from: section headers, cards, list rows and
 //! small action buttons.
 
-use std::fmt;
-
-use iced::widget::{Column, Row, Space, TextInput, button, column, container, pick_list, row, text, tooltip};
+use iced::widget::{Column, Row, Space, TextInput, button, column, container, row, text, tooltip};
 use iced::{Alignment, Element, Length};
 
 use crate::focus::focusable;
@@ -149,8 +147,9 @@ fn share(label: &str) -> Length {
 const GROUP_TEXT: f32 = 14.0;
 
 /// Several on/off options as a dropdown with a checkbox each (UI.md):
-/// closed, a field naming what is on; open, the options under it. Each item
-/// is (label, on, message that flips it).
+/// closed, a field naming what is on; open, the options float under it
+/// (popover.rs) until a click outside or Escape. Each item is (label, on,
+/// message that flips it).
 pub fn check_select<'a, M: Clone + 'a>(
     items: Vec<(&'a str, bool, Option<M>)>,
     open: bool,
@@ -158,34 +157,18 @@ pub fn check_select<'a, M: Clone + 'a>(
     width: Length,
 ) -> Element<'a, M> {
     let summary = on_summary(&items.iter().map(|(l, on, _)| (*l, *on)).collect::<Vec<_>>());
-    let chevron = if open {
-        lucide_iced::bytes::CHEVRON_UP
-    } else {
-        lucide_iced::bytes::CHEVRON_DOWN
-    };
-    let head = button(
-        row![
-            text(summary)
-                .size(GROUP_TEXT)
-                .wrapping(text::Wrapping::None)
-                .width(Length::Fill),
-            icon(chevron, 14.0)
-        ]
-        .spacing(8)
-        .align_y(Alignment::Center),
-    )
-    .on_press(on_toggle.clone())
-    .padding([6, 10])
-    .width(Length::Fill)
-    .style(style::field_button);
-    let mut list = column![focusable(head, Some(on_toggle))].spacing(4).width(width);
-    if open {
+    // As wide as the longest summary: every option named.
+    let all = items.iter().map(|(l, _, _)| *l).collect::<Vec<_>>().join(", ");
+    let sizes = vec![all, "None".into(), "All".into()];
+    let head = field_head(summary, sizes, open, Some(on_toggle.clone()), width);
+    let popup = open.then(|| {
+        let labels: Vec<&str> = items.iter().map(|(l, _, _)| *l).collect();
         let rows = items.into_iter().map(|(label, on, message)| {
             let flip = message.clone().map(|m| move |_: bool| m.clone());
-            let mark = iced::widget::checkbox(on).size(16).on_toggle_maybe(flip);
+            let mark = iced::widget::checkbox(on).size(MARK).on_toggle_maybe(flip);
             let b = button(
                 row![mark, text(label).size(GROUP_TEXT)]
-                    .spacing(10)
+                    .spacing(MARK_GAP)
                     .align_y(Alignment::Center),
             )
             .on_press_maybe(message.clone())
@@ -194,14 +177,84 @@ pub fn check_select<'a, M: Clone + 'a>(
             .style(style::nav(false));
             focusable(b, message).into()
         });
-        list = list.push(
-            container(Column::with_children(rows).spacing(2))
-                .padding(4)
-                .width(Length::Fill)
-                .style(style::card),
-        );
+        popup_list(rows.collect(), &labels, true)
+    });
+    crate::popover::popover(focusable(head, Some(on_toggle.clone())), popup, on_toggle).into()
+}
+
+/// Room for the checkbox or tick before an option in a popover, and the gap
+/// after it.
+const MARK: f32 = 16.0;
+const MARK_GAP: f32 = 10.0;
+
+/// A dropdown field's chevron and the gap before it: together as wide as
+/// the tick and its gap in the popover (MARK + MARK_GAP).
+const CHEVRON: f32 = 14.0;
+const CHEVRON_GAP: f32 = 12.0;
+
+/// The most a popover's list takes before it scrolls.
+const POPUP_HEIGHT: f32 = 320.0;
+
+/// A dropdown field: `shown` and a chevron, as wide as the widest of
+/// `sizes` (so it does not jump as the pick changes). A fixed `width` is
+/// the most it takes; Fill fills.
+fn field_head<'a, M: Clone + 'a>(
+    shown: String,
+    sizes: Vec<String>,
+    open: bool,
+    on_press: Option<M>,
+    width: Length,
+) -> Element<'a, M> {
+    let line = |t: String| text(t).size(GROUP_TEXT).wrapping(text::Wrapping::None);
+    let chevron = if open {
+        lucide_iced::bytes::CHEVRON_UP
+    } else {
+        lucide_iced::bytes::CHEVRON_DOWN
+    };
+    // The chevron is measured with each size, so a field capped by `width`
+    // cuts its text, never the chevron. Its gap matches the tick and gap in
+    // the popover, so field and options are equally wide.
+    let shown = row![
+        container(line(shown)).width(Length::Fill).clip(true),
+        icon(chevron, CHEVRON)
+    ]
+    .spacing(CHEVRON_GAP)
+    .align_y(Alignment::Center);
+    let sizes = sizes
+        .into_iter()
+        .map(|t| row![line(t), Space::new().width(CHEVRON)].spacing(CHEVRON_GAP).into())
+        .collect();
+    let fill = width == Length::Fill;
+    let head = button(crate::widest::widest(shown, sizes).fill(fill))
+        .on_press_maybe(on_press)
+        .padding([6, 10])
+        .width(if fill { Length::Fill } else { Length::Shrink })
+        .style(style::field_button);
+    match width {
+        Length::Fixed(most) => container(head).max_width(most).into(),
+        _ => head.into(),
     }
-    list.into()
+}
+
+/// The floating list of a dropdown: `rows`, as wide as the longest of
+/// `labels` (with room for a mark before each when `marked`), scrolling
+/// when long.
+fn popup_list<'a, M: Clone + 'a>(rows: Vec<Element<'a, M>>, labels: &[&str], marked: bool) -> Element<'a, M> {
+    let ghost = |label: &str| -> Element<'a, M> {
+        let words = text(label.to_string()).size(GROUP_TEXT);
+        let line: Element<'a, M> = if marked {
+            row![Space::new().width(MARK), words].spacing(MARK_GAP).into()
+        } else {
+            words.into()
+        };
+        container(line).padding([0, 10]).into()
+    };
+    let list = iced::widget::scrollable(Column::with_children(rows).spacing(2)).width(Length::Fill);
+    container(crate::widest::widest(list, labels.iter().map(|l| ghost(l)).collect()))
+        .padding(4)
+        .max_height(POPUP_HEIGHT)
+        .style(style::popup)
+        .into()
 }
 
 /// A multi-select button group: joined buttons that are each on or off;
@@ -466,47 +519,46 @@ pub fn fields_group<'a, M: Clone + 'a>(
     group.into()
 }
 
-/// A dropdown entry: shown by label, picked by position.
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct Entry {
-    index: usize,
-    label: String,
-}
-
-impl fmt::Display for Entry {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.label)
-    }
-}
-
-/// A dropdown of options, each (label, selected, message when picked).
+/// A dropdown of options, each (label, selected, message when picked): a
+/// field as wide as the longest option, its options floating under it when
+/// clicked (popover.rs), the picked one ticked.
 pub fn select<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: Length) -> Element<'a, M> {
-    let entries: Vec<Entry> = items
-        .iter()
-        .enumerate()
-        .map(|(index, (label, _, _))| Entry {
-            index,
-            label: label.to_string(),
-        })
-        .collect();
-    let selected = items.iter().position(|(_, on, _)| *on).map(|i| entries[i].clone());
-    let messages: Vec<Option<M>> = items.into_iter().map(|(_, _, m)| m).collect();
-    // iced's pick_list cannot be disabled, so a busy dropdown is drawn as a
-    // disabled button showing the current pick.
-    if messages.iter().any(Option::is_none) {
-        let shown = selected.map(|e| e.label).unwrap_or_default();
+    let selected = items.iter().position(|(_, on, _)| *on);
+    let shown = selected.map(|i| items[i].0.to_string()).unwrap_or_default();
+    // A busy dropdown is drawn as a disabled button showing the current pick.
+    if items.iter().any(|(_, _, m)| m.is_none()) {
         return disabled(shown, width);
     }
-    let steps = neighbours(&messages, selected.as_ref().map(|e| e.index));
-    let messages: Vec<M> = messages.into_iter().flatten().collect();
+    let messages: Vec<Option<M>> = items.iter().map(|(_, _, m)| m.clone()).collect();
+    let steps = neighbours(&messages, selected);
     // From the keyboard, Enter or Space picks the next option, Left and
     // Right the one before or after.
-    let next = selected.as_ref().map_or(0, |e| (e.index + 1) % messages.len().max(1));
-    let activate = messages.get(next).cloned();
-    let list = pick_list(entries, selected, move |e: Entry| messages[e.index].clone())
-        .text_size(GROUP_TEXT)
-        .width(width);
-    focusable(list, activate).steps(steps).into()
+    let next = selected.map_or(0, |i| (i + 1) % items.len().max(1));
+    let activate = messages.get(next).cloned().flatten();
+    let labels: Vec<&str> = items.iter().map(|(l, _, _)| *l).collect();
+    let sizes = labels.iter().map(|l| l.to_string()).collect();
+    let head = field_head(shown, sizes, false, activate.clone(), width);
+    let rows = items.into_iter().map(|(label, on, message)| {
+        let mark: Element<'a, M> = if on {
+            icon(lucide_iced::bytes::CHECK, MARK)
+        } else {
+            Space::new().width(MARK).into()
+        };
+        button(
+            row![mark, text(label).size(GROUP_TEXT)]
+                .spacing(MARK_GAP)
+                .align_y(Alignment::Center),
+        )
+        .on_press_maybe(message)
+        .padding([6, 10])
+        .width(Length::Fill)
+        .style(style::nav(on))
+        .into()
+    });
+    let popup = popup_list(rows.collect(), &labels, true);
+    focusable(crate::popover::menu(head, popup), activate)
+        .steps(steps)
+        .into()
 }
 
 /// A greyed-out, inert stand-in for a control.
@@ -522,9 +574,6 @@ fn disabled<'a, M: Clone + 'a>(label: String, width: Length) -> Element<'a, M> {
 pub fn choice<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: Length) -> Element<'a, M> {
     select(items, width)
 }
-
-/// Width of every "More" dropdown, so rows line up.
-const MORE_WIDTH: f32 = 128.0;
 
 /// The main action as a button with the other actions in a "More" dropdown
 /// beside it (UI.md: more than two buttons on a row). With one other action
@@ -543,31 +592,30 @@ pub fn more_actions<'a, M: Clone + 'a>(
         .into()
 }
 
-/// A "More" dropdown of actions. Actions without a message are left out;
-/// with none left it is drawn disabled.
+/// A "More" dropdown of actions, floating under it when clicked
+/// (popover.rs). Actions without a message are left out; with none left it
+/// is drawn disabled.
 pub fn menu<'a, M: Clone + 'a>(actions: Vec<(&'a str, Option<M>)>) -> Element<'a, M> {
     let usable: Vec<(&'a str, M)> = actions
         .into_iter()
         .filter_map(|(label, m)| m.map(|m| (label, m)))
         .collect();
-    if usable.is_empty() {
-        return disabled("More".into(), Length::Fixed(MORE_WIDTH));
-    }
-    let entries: Vec<Entry> = usable
-        .iter()
-        .enumerate()
-        .map(|(index, (label, _))| Entry {
-            index,
-            label: label.to_string(),
-        })
-        .collect();
-    let messages: Vec<M> = usable.into_iter().map(|(_, m)| m).collect();
-    pick_list(entries, None::<Entry>, move |e: Entry| messages[e.index].clone())
-        .placeholder("More")
-        .text_size(13)
-        .padding([5, 10])
-        .width(MORE_WIDTH)
-        .into()
+    let Some(first) = usable.first().map(|(_, m)| m.clone()) else {
+        return disabled("More".into(), Length::Shrink);
+    };
+    let labels: Vec<&str> = usable.iter().map(|(l, _)| *l).collect();
+    // The field needs a message to look live; a click only opens the list.
+    let head = field_head("More".into(), vec!["More".into()], false, Some(first), Length::Shrink);
+    let rows = usable.into_iter().map(|(label, message)| {
+        button(text(label).size(GROUP_TEXT))
+            .on_press(message)
+            .padding([6, 10])
+            .width(Length::Fill)
+            .style(style::nav(false))
+            .into()
+    });
+    let popup = popup_list(rows.collect(), &labels, false);
+    focusable(crate::popover::menu(head, popup), None).into()
 }
 
 /// One match of a search picker: label, the font to draw it in (fonts are
