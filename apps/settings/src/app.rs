@@ -1268,11 +1268,7 @@ impl App {
             let row = ui::item(
                 lucide_iced::bytes::ROTATE_CCW,
                 "Reset this panel".into(),
-                if asking {
-                    "All settings here back to default".into()
-                } else {
-                    "All settings here back to default".into()
-                },
+                "All settings here back to default".into(),
                 vec![ui::confirm_action(
                     lucide_iced::bytes::ROTATE_CCW,
                     "Reset this panel",
