@@ -1,0 +1,14 @@
+# Installed by `dots.sh setup` as the dconf-db of the authselect profile
+# custom/dots: the profile local, with its PAM, nsswitch and lock files linked.
+#
+# authselect writes this to /etc/dconf/db/distro.d/ and locks these keys, so
+# no other dconf file can change them. The GDM login screen takes the password
+# only, not a finger: a fingerprint gives no password, and the login keyring is
+# encrypted with the password, so a fingerprint login leaves the keyring locked
+# and the first app that reads a secret asks for the password. The finger still
+# unlocks the lock screen and answers sudo and polkit prompts, because the
+# with-fingerprint feature stays on for PAM.
+[org/gnome/login-screen]
+enable-smartcard-authentication=false
+enable-fingerprint-authentication=false
+enable-switchable-authentication=false
