@@ -61,8 +61,9 @@ into results, like GNOME Settings: the panels whose name or keywords match,
 each with the sections whose title or search words match (marked with a
 list icon, `schema::PARTS` names the ones pages build themselves) and the
 settings whose label, help text or choices match. Clicking a panel opens
-it; clicking a section opens its panel scrolled to it; clicking a setting
-opens its panel, scrolls to it and outlines it for two seconds. Escape empties the field. In a narrow window the sidebar
+it; clicking a section opens its panel scrolled to it and outlines its card;
+clicking a setting opens its panel, scrolls to it and outlines it; the
+accent outline stays four seconds. Escape empties the field. In a narrow window the sidebar
 shows only icons, scrolling when the window is short, and widens while you
 search or after its top button (folded back by the button beside
 "Settings", or by opening a panel).

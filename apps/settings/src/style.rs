@@ -141,10 +141,23 @@ pub fn highlight(theme: &Theme) -> container::Style {
         background: Some(Background::Color(Color { a: 0.12, ..accent })),
         border: Border {
             color: accent,
-            width: 1.5,
+            width: 2.0,
             radius: border::radius(8.0),
         },
         ..container::Style::default()
+    }
+}
+
+/// A section's card a search result pointed at: the card, outlined in the
+/// accent colour.
+pub fn card_outlined(theme: &Theme) -> container::Style {
+    container::Style {
+        border: Border {
+            color: theme.palette().primary,
+            width: 2.0,
+            radius: border::radius(RADIUS),
+        },
+        ..card(theme)
     }
 }
 
