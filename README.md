@@ -1,8 +1,26 @@
-# Dotfiles for my theme of hyprland (inspired by tailwind)
+# hyprland-dots
+
+A Hyprland desktop with a Quickshell bar, launcher, notifications and popups
+in the Tailwind Stone palette, and a native settings app for all of it.
 
 [![lint](https://github.com/Gren-95/hyprland-dots/actions/workflows/lint.yml/badge.svg)](https://github.com/Gren-95/hyprland-dots/actions/workflows/lint.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Fedora / Nobara](https://img.shields.io/badge/distro-Fedora%20%2F%20Nobara-51A2DA?logo=fedora&logoColor=white)](docs/INSTALL.md)
+[![Hyprland](https://img.shields.io/badge/Hyprland-0.57%2C%20Lua%20config-58E1FF)](config/hypr/MODULES.md)
+[![Quickshell](https://img.shields.io/badge/shell-Quickshell-f97316)](config/quickshell/DESIGN.md)
+[![Settings app](https://img.shields.io/badge/settings%20app-Rust%20%2B%20iced-dea584?logo=rust&logoColor=white)](apps/settings/README.md)
 
 ![Desktop Screenshot](screenshots/desktop.png)
+
+## Quick start
+
+```bash
+bash <(curl -fsSL https://raw.githubusercontent.com/Gren-95/hyprland-dots/main/dots.sh) install
+```
+
+It clones the repo to `~/dotfiles` and runs the setup: packages, font,
+symlinks and services. Then open `settings` for everything else and
+<kbd>Super</kbd>+<kbd>F1</kbd> for the key binds. More in [Setup](#setup).
 
 ## Gallery
 
