@@ -1277,19 +1277,26 @@ setup_tmpfiles() {
 }
 
 # The GDM login screen takes the password only, so it unlocks the login
-# keyring (system/dconf/gdm.d). Skipped without GDM.
+# keyring. authselect writes and locks that setting, so this selects the
+# authselect profile custom/dots: local with its own dconf-db
+# (system/authselect/dots), keeping the features in use. Skipped unless
+# authselect uses local or custom/dots.
 setup_gdm_login() {
-    local file
-    [[ -f /usr/share/dconf/profile/gdm || -f /etc/dconf/profile/gdm ]] || return 0
-    for file in "$DOTS_DIR"/system/dconf/gdm.d/*; do
-        log_info "Installing $(basename "$file") to /etc/dconf/db/gdm.d (needs sudo)..."
-        if sudo install -Dm644 "$file" "/etc/dconf/db/gdm.d/$(basename "$file")" &&
-            sudo dconf update; then
-            log_success "$(basename "$file") applied at the next login screen"
-        else
-            log_warning "Could not apply $(basename "$file")"
-        fi
-    done
+    local dir=/etc/authselect/custom/dots
+    local -a current
+    command_exists authselect || return 0
+    read -r -a current < <(authselect current --raw 2>/dev/null)
+    [[ ${current[0]:-} == local || ${current[0]:-} == custom/dots ]] || return 0
+    log_info "Selecting the authselect profile custom/dots (needs sudo)..."
+    if { [[ -d $dir ]] || sudo authselect create-profile dots --base-on=local \
+        --symlink-meta --symlink-nsswitch --symlink-pam --symlink=dconf-locks >/dev/null; } &&
+        sudo install -m644 "$DOTS_DIR/system/authselect/dots/dconf-db" "$dir/dconf-db" &&
+        sudo authselect select custom/dots "${current[@]:1}" >/dev/null &&
+        sudo dconf update; then
+        log_success "The login screen takes the password from its next start"
+    else
+        log_warning "Could not select the authselect profile custom/dots"
+    fi
 }
 
 # Initial system setup
