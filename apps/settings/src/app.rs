@@ -106,10 +106,20 @@ impl ServicesTab {
     ];
 
     /// The tab `-p` opens: `-p sync` and `-p apps` were panels of their own.
-    fn opened_at(at: OpenAt) -> ServicesTab {
+    /// A section opened from the command line (`--section`, the launcher)
+    /// is on its tab; the panel's settings sections and settings are all on
+    /// the Sync tab (Message::Reveal).
+    fn opened_at(at: OpenAt, page: Page) -> ServicesTab {
+        let services = matches!(page, Page::Services);
         match at {
             OpenAt::Sync => ServicesTab::Sync,
             OpenAt::DefaultApps => ServicesTab::DefaultApps,
+            OpenAt::Section(title) => match ServicesTab::ALL.into_iter().find(|t| t.section() == title) {
+                Some(tab) => tab,
+                None if services => ServicesTab::Sync,
+                None => ServicesTab::Login,
+            },
+            OpenAt::Setting(_) if services => ServicesTab::Sync,
             _ => ServicesTab::Login,
         }
     }
@@ -400,7 +410,7 @@ impl App {
             themes: themes::State::default(),
             shortcuts: shortcuts::State::default(),
             shortcuts_open: at == OpenAt::KeyBinds,
-            services_tab: ServicesTab::opened_at(at),
+            services_tab: ServicesTab::opened_at(at, PANELS[panel].page),
             changed_open: at == OpenAt::Changed,
             changed_query: String::new(),
             polling: false,
@@ -447,6 +457,14 @@ impl App {
         // The changed settings close the About page.
         if at == OpenAt::Changed {
             tasks.push(Task::done(Message::ScrollEdge(false)));
+        }
+        // A section or setting from the command line (the launcher) is
+        // scrolled to and outlined like a search result. iced runs these
+        // tasks once the window is open, so the page is there to scroll.
+        match at {
+            OpenAt::Section(title) => tasks.push(Task::done(Message::RevealSection(panel, title))),
+            OpenAt::Setting(file) => tasks.push(Task::done(Message::Reveal(panel, file))),
+            _ => {}
         }
         (app, Task::batch(tasks))
     }
@@ -973,8 +991,8 @@ impl App {
             }
             Message::RevealSection(panel, title) => {
                 let open = self.update(Message::SelectPanel(panel));
-                if let Some(tab) = ServicesTab::ALL.iter().find(|t| t.section() == title) {
-                    self.services_tab = *tab;
+                if matches!(PANELS[panel].page, Page::Services) {
+                    self.services_tab = ServicesTab::opened_at(OpenAt::Section(title), Page::Services);
                 }
                 self.highlight_section = Some((title, Instant::now()));
                 return open.chain(reveal::reveal_section(PANELS[panel].id, title));
@@ -1687,6 +1705,30 @@ mod tests {
                 part.title
             );
         }
+    }
+
+    #[test]
+    fn a_section_or_setting_opens_on_its_services_tab() {
+        let services = Page::Services;
+        assert_eq!(
+            ServicesTab::opened_at(OpenAt::Section("Default apps"), services),
+            ServicesTab::DefaultApps
+        );
+        // The panel's own settings sections and settings are on Sync.
+        assert_eq!(
+            ServicesTab::opened_at(OpenAt::Section("Immich"), services),
+            ServicesTab::Sync
+        );
+        assert_eq!(
+            ServicesTab::opened_at(OpenAt::Setting("immich-folder"), services),
+            ServicesTab::Sync
+        );
+        // Another panel leaves Services on its first tab.
+        assert_eq!(
+            ServicesTab::opened_at(OpenAt::Setting("bar-height"), Page::Bar),
+            ServicesTab::Login
+        );
+        assert_eq!(ServicesTab::opened_at(OpenAt::Top, services), ServicesTab::Login);
     }
 
     #[test]

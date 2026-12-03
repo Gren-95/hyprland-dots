@@ -29,6 +29,7 @@ mod hypr;
 mod hyprpage;
 mod icons;
 mod idle;
+mod index;
 mod infocache;
 mod infoview;
 mod keyboard;
@@ -97,6 +98,10 @@ fn main() -> ExitCode {
         }
         Ok(Command::Schema) => {
             println!("{}", schemajson::schema());
+            return ExitCode::SUCCESS;
+        }
+        Ok(Command::Index) => {
+            println!("{}", index::json());
             return ExitCode::SUCCESS;
         }
         Ok(Command::Get(key)) => {

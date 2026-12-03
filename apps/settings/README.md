@@ -30,7 +30,7 @@ terminal, or `settings -p <panel>` for one panel; several shell flyouts
 | `bar` | Height, opacity, window title width, workspace icons, activity icons, scroll action; where each bar module, Quick Actions item and tray app shows: on the bar, in Quick Actions or hidden (the shell's placement files); tray apps are read live over D-Bus; the system monitor's refresh interval and sections |
 | `datetime` | Time zone (search picker over `timedatectl list-timezones`) and network time, through `timedatectl`, which asks for the password through polkit; 24-hour clock, seconds; the bar's date format typed or picked from presets shown as today's date, first day of the week; ICS feeds of the day panel (`~/.config/quickshell/calendar.url`; links shown shortened as they hold private tokens): add, switch on and off, name, colour, replace the link, move up, remove, and the refresh interval; weather location and Fahrenheit (`-p weather` opens it too) |
 | `notifications` | Do not disturb, by hand or every day between two times; toast position, time, count, width and sound; history; auto-dismiss; system event toasts; per app: show, no toasts or mute |
-| `launcher` | Results shown; calculator and quick actions among the results; commands on hover (the app under the pointer shows the command its desktop file runs, off by default); clipboard thumbnails; apps hidden from the launcher (Ctrl+D there), each with Show again |
+| `launcher` | Results shown; calculator, quick actions and settings (this app's panels, sections and settings, from `settings index`) among the results; commands on hover (the app under the pointer shows the command its desktop file runs, off by default); clipboard thumbnails; apps hidden from the launcher (Ctrl+D there), each with Show again |
 | `recording` | Screenshots (folder, PNG or JPEG, cursor, clipboard, actions sheet) and screen recording (folder, file type, frame rate, quality, codec, cursor, sound), and the installed Tesseract languages text recognition reads (`ocr.rs`) — read by `config/scripts/lib/screenshot.sh`, `screenrecord.sh` and `screenshot-ocr.sh` |
 | `about` | Header with the distro logo, system, computer, host name and uptime; processor, memory (size, type, speed, modules, use) and graphics tiles; disk usage meters; kernel, Hyprland, Quickshell, package counts, app version; the dots repository with Open on GitHub and what is not pushed; Copy as text for bug reports (battery and network included); Backup: export every setting to one file, or import one after a list of what it changes; Changed settings under Backup: every setting not at its default, with its panel, its value, Show (opens it there) and Reset, collapsed with a count and a search when there are more than three (`-p changed` opens it there); every panel with settings also ends with "Reset this panel" (asks once more before it resets) |
 | `gaming` | Game mode switch; connected controllers with their battery and a Connect button to Bluetooth; the game mode launcher opening on games; Proton versions (collapsed): installed GE-Proton and Valve Proton, the default, games per version, missing versions, the newest GE-Proton release, ProtonPlus; what it does (effects off, hide the bar, Do not disturb, performance profile, keep the screen awake, pause syncs, night light, Docker, Tailscale); turn on with Feral GameMode (`gamemoderun`); variable refresh rate, tearing, direct scanout |
@@ -47,6 +47,8 @@ terminal, or `settings -p <panel>` for one panel; several shell flyouts
 settings                        # open on the first panel
 settings -p notifications       # open on a panel (also --panel notifications)
 settings -s "toast"             # open with a search (also --search toast)
+settings -p services --section "Default apps"  # open scrolled to a section, outlined (on its tab)
+settings --setting bar-height   # open scrolled to a setting, outlined (the panel that has it)
 settings --list-panels          # panel names and titles
 settings get                    # every setting as "key value"
 settings get bar-height         # one value
@@ -54,6 +56,7 @@ settings set bar-height 40      # change one, checked like the window checks it
 settings export backup.json     # every setting (shell store, Hyprland choices, default apps) in one file
 settings import backup.json     # lists what it changes, then asks before writing
 settings schema                 # every panel, section and setting as JSON (the web demo draws itself from it)
+settings index                  # what the shell's launcher opens here, as JSON
 settings --help
 ```
 
@@ -73,6 +76,12 @@ search or after its top button (folded back by the button beside
 Ctrl+L or Ctrl+R opens quick jump, a search box over the app like the
 shell's launcher: type, move with Up and Down, Enter goes to the panel,
 section or setting (`src/palette.rs`).
+
+The shell's launcher lists this app's panels, sections and settings among
+its results too (Launcher › Also show › Settings): it reads `settings index`
+each time it opens, ranks the titles itself (`LauncherRank.js`), and runs
+`settings -p <panel> --section <title>` or `--setting <key>` for the one
+picked, so typing `default` there opens Default apps.
 
 Sliders write when released. Text fields write on Enter.
 
@@ -122,6 +131,7 @@ install -Dm755 target/release/settings ~/.local/bin/settings
 | `src/main.rs` | Command line, window |
 | `src/args.rs` | Argument parsing |
 | `src/cli.rs` | `settings get`, `settings set` and the `settings import` prompt |
+| `src/index.rs` | `settings index`: each panel, section and setting with where it is, more words it is found by and the arguments that open it, for the shell's launcher |
 | `src/schemajson.rs` | `settings schema`: panels, sections and settings (Hyprland options included) as JSON with their icons, for the [web demo](https://gren-95.github.io/hyprland-dots-demo/settings.html) |
 | `src/backup.rs` | Export and import of every setting; the Backup section on About |
 | `src/region.rs` | Time zone, network time and date presets on the Date & time panel |
