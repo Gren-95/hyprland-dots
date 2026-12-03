@@ -1256,7 +1256,7 @@ pub const PANELS: &[Panel] = &[
                     Setting {
                         file: "spotlight-calc",
                         label: "Also show",
-                        help: "Besides apps: the answer when the search is a sum, and quick actions like Do not disturb",
+                        help: "Besides apps: the answer when the search is a sum, quick actions like Do not disturb, and the settings panels, sections and settings this app opens at",
                         control: Control::Toggles(&[
                             Toggle {
                                 file: "spotlight-calc",
@@ -1266,6 +1266,11 @@ pub const PANELS: &[Panel] = &[
                             Toggle {
                                 file: "spotlight-actions",
                                 label: "Quick actions",
+                                default: true,
+                            },
+                            Toggle {
+                                file: "spotlight-settings",
+                                label: "Settings",
                                 default: true,
                             },
                         ]),
@@ -2126,6 +2131,27 @@ pub fn all_settings() -> impl Iterator<Item = &'static Setting> {
         .iter()
         .flat_map(|p| p.sections.iter())
         .flat_map(|s| s.settings.iter())
+}
+
+/// A section of `panel` by its title, as the page draws it: one of its
+/// settings sections or a part the page builds itself (PARTS).
+pub fn section_of(panel: &'static Panel, title: &str) -> Option<&'static str> {
+    panel
+        .sections
+        .iter()
+        .map(|s| s.title)
+        .chain(PARTS.iter().filter(|p| p.panel == panel.id).map(|p| p.title))
+        .find(|t| t.eq_ignore_ascii_case(title))
+}
+
+/// The setting of `panel` stored under `key`; a switch of a group of them
+/// belongs to its group's row.
+pub fn setting_of(panel: &'static Panel, key: &str) -> Option<&'static Setting> {
+    panel
+        .sections
+        .iter()
+        .flat_map(|s| s.settings.iter())
+        .find(|s| s.files().iter().any(|(file, ..)| *file == key))
 }
 
 #[cfg(test)]

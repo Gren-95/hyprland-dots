@@ -34,7 +34,7 @@ Modals reachable from keybindings or the bar:
 
 <table>
   <tr>
-    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/spotlight.png" width="100%"/><br><strong>Launcher</strong><br>apps, actions, calculator<br><kbd>Super</kbd>+<kbd>R</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/spotlight.png" width="100%"/><br><strong>Launcher</strong><br>apps, settings, actions, calculator<br><kbd>Super</kbd>+<kbd>R</kbd></td>
     <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/clipboard.png" width="100%"/><br><strong>Clipboard</strong><br>history with thumbnails<br><kbd>Super</kbd>+<kbd>V</kbd></td>
     <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/quickactions.png" width="100%"/><br><strong>Quick Actions</strong><br>microphone, screenshot, record, color picker<br><kbd>Super</kbd>+<kbd>A</kbd></td>
   </tr>

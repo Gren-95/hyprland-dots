@@ -1,7 +1,7 @@
 .pragma library
-// Ranking of the launcher's apps for a search (Spotlight.qml). Plain
-// JavaScript with no QML types, so tests/launcher-rank.test.js can run it
-// under node.
+// Ranking of the launcher's apps and settings for a search (Spotlight.qml).
+// Plain JavaScript with no QML types, so tests/launcher-rank.test.js can run
+// it under node.
 //
 // An app ({name, genericName, comment, keywords, command}) is ranked by the
 // best place the search is found, best first:
@@ -66,4 +66,64 @@ function sorted(apps, query) {
     }
     ranked.sort((a, b) => a.rank - b.rank || String(a.app.name || "").localeCompare(String(b.app.name || "")));
     return ranked.map(r => r.app);
+}
+
+// What the settings app opens (`settings index`: {kind, title, place, words,
+// args}) is ranked by its title first, then by its words, best first:
+//   0  the whole title
+//   1  the start of its title
+//   2  the start of a word in its title
+//   3  inside its title
+//   4  the start of one of a section's or setting's words ("browser" finds
+//      Default apps)
+//   5  the start of one of a panel's keywords: they are broad, so a title
+//      found later in the list still comes first ("default": Default apps
+//      before About)
+//   6  a search of several words, each starting a word of its title, place
+//      or words, one of them in its title ("bar height": Height, on Bar)
+// A help text does not count: a setting found only there would crowd out
+// the apps. Within a rank: more of the search in the title first, then
+// panels, sections and settings, then by title.
+const PANEL_WORD = 5;
+const SEVERAL_WORDS = 6;
+const KIND_ORDER = { panel: 0, section: 1, setting: 2 };
+
+function startsAWord(list, part) {
+    return list.some(w => w.startsWith(part));
+}
+
+function settingRank(entry, query) {
+    const q = String(query || "").trim().toLowerCase();
+    if (!q) return -1;
+    const title = String(entry.title || "").toLowerCase();
+    const titleWords = words(title);
+    if (title === q) return EXACT;
+    if (title.startsWith(q)) return NAME_START;
+    if (startsAWord(titleWords, q)) return WORD_START;
+    if (title.includes(q)) return IN_NAME;
+    const own = words(entry.words);
+    if (startsAWord(own, q)) return entry.kind === "panel" ? PANEL_WORD : ELSEWHERE;
+    const parts = words(q);
+    if (parts.length < 2) return -1;
+    const all = titleWords.concat(words(entry.place), own);
+    return parts.every(p => startsAWord(all, p)) && parts.some(p => startsAWord(titleWords, p)) ? SEVERAL_WORDS : -1;
+}
+
+function titleHits(entry, query) {
+    const title = words(entry.title);
+    return words(query).filter(p => startsAWord(title, p)).length;
+}
+
+// The settings that match `query`, best first, at most `cap`; none for an
+// empty search.
+function settingsSorted(entries, query, cap) {
+    const ranked = [];
+    for (let i = 0; i < entries.length; i++) {
+        const r = settingRank(entries[i], query);
+        if (r >= 0) ranked.push({ entry: entries[i], rank: r, hits: titleHits(entries[i], query) });
+    }
+    ranked.sort((a, b) => a.rank - b.rank || b.hits - a.hits
+        || KIND_ORDER[a.entry.kind] - KIND_ORDER[b.entry.kind]
+        || String(a.entry.title).localeCompare(String(b.entry.title)));
+    return ranked.slice(0, cap).map(r => r.entry);
 }

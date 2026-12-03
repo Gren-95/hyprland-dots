@@ -139,6 +139,8 @@ Scope {
                 // Command palette: every Quick Actions item (auto-synced from
                 // its arrays) + the flyout destinations;
                 // panels open at their own home anchors (own icon / QA chevron).
+                // Places in the settings app are the launcher's own SETTINGS
+                // results (`settings index`), not listed here.
                 spotlight.shellActions = quickMod.allToggles.map(t => ({
                     name: t.label, glyph: t.glyph, accent: t.accent,
                     keywords: t.action, isToggle: true,
@@ -149,11 +151,6 @@ Scope {
                     keywords: t.action, isToggle: false,
                     run: () => quickMod.performAction(t.action),
                 }))).concat([
-                    { name: "Services",      glyph: "󰒓", accent: Theme.accent.slate,  keywords: "background daemons startup autostart vm windows games browser systemd settings", isToggle: false, run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "services"]) },
-                    { name: "Sync",          glyph: "󰓦", accent: Theme.accent.teal,   keywords: "immich jellyfin photos music sync settings", isToggle: false, run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "sync"]) },
-                    { name: "Sharing",       glyph: "󰢹", accent: Theme.accent.blue,   keywords: "remote access vnc ssh tailnet settings", isToggle: false, run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "sharing"]) },
-                    { name: "Hidden apps",   glyph: "󰈉", accent: Theme.accent.slate,  keywords: "hidden apps unhide show settings", isToggle: false, run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "launcher"]) },
-                    { name: "Default apps",  glyph: "󰖟", accent: Theme.accent.blue,   keywords: "default app browser terminal editor file manager mail settings", isToggle: false, run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "apps"]) },
                     { name: "Bluetooth",      glyph: "󰂯", accent: Theme.accent.blue,   keywords: "bt devices",                      isToggle: false, run: () => btMod.toggleOpen() },
                     { name: "Sound",          glyph: "󰕾", accent: Theme.accent.blue,   keywords: "audio volume output input",       isToggle: false, run: () => soundMod.toggleOpen() },
                     { name: "Power",          glyph: "󰐥", accent: Theme.accent.red,    keywords: "battery profile sleep reboot shutdown session", isToggle: false, run: () => powerMod.toggleOpen(batteryIcon.visible ? batteryIcon : null) },

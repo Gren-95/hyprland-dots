@@ -1,4 +1,6 @@
-// Shell action result row: tinted glyph square, name, live state pill.
+// Shell action result row: tinted glyph square, name, live state pill. An
+// action with a `detail` (a setting's place in the settings app) shows it
+// muted before "↵ open".
 import QtQuick
 import QtQuick.Layouts
 
@@ -43,6 +45,15 @@ Item {
             font.bold: arow.highlighted
             elide: Text.ElideRight
             Behavior on color { ColorAnimation { duration: Theme.duration.fast } }
+        }
+        Text {
+            visible: text !== ""
+            Layout.maximumWidth: arow.width * 0.4
+            text: arow.action && arow.action.detail ? arow.action.detail : ""
+            color: Theme.muted
+            font.family: Theme.font
+            font.pixelSize: Theme.fontSize.base
+            elide: Text.ElideRight
         }
         Rectangle {
             visible: arow.action && arow.action.isToggle

@@ -14,7 +14,7 @@ add a new modal" or "where do I change X" — not a tutorial.
 | **Bar modules** | `ConnectivityModule.qml`, `SoundModule.qml`, `PowerModule.qml`, `NotifBell.qml`, `QuickActions.qml` | Bar entry points that open their own flyout |
 | **Flyout modals** | `Spotlight.qml`, `Clipboard.qml`, `DayPanel.qml`, `SystemMonitor.qml`, `GameLauncher.qml` | Scope-level services whose UI opens as a centred flyout |
 | **Services (headless)** | `IcsCalendar.qml`, `Notifications.qml`, `WeatherService.qml`, `IdleService.qml`, `AccentService.qml`, `SuperWatch.qml`, `GameModeService.qml`, `RemoteSyncStatus.qml`, `EventToasts.qml`, `AutoBrightness.qml`, `AutoKbdBacklight.qml`, `ThunderboltWatch.qml` | State and system plumbing with no surface of their own; panes read them (EventToasts turns charger/VPN/audio/layout changes into toasts; AutoBrightness and AutoKbdBacklight set the screen and keyboard light from the light sensor; ThunderboltWatch runs `thunderbolt.sh watch`) |
-| **JavaScript helpers** | `IcsParse.js`, `LauncherRank.js` | Pure logic with no QML types (ICS parsing and recurrence; how the launcher ranks apps for a search); unit-tested under node in `tests/` |
+| **JavaScript helpers** | `IcsParse.js`, `LauncherRank.js` | Pure logic with no QML types (ICS parsing and recurrence; how the launcher ranks apps and settings for a search); unit-tested under node in `tests/` |
 | **Panes** | `CalendarPane.qml`, `EventsPane.qml`, `NotifPane.qml`, `MediaCard.qml`, `WeatherCard.qml`, `BatteryCard.qml`, `DayCard.qml`, `DayCell.qml`, `DayScroll.qml` | Views over a service, composed into a flyout |
 | **Drawers & overlays** | `WorkspaceOverview.qml` (top drawer strip), `WallpaperDeck.qml` (card fan), `PolkitPrompt.qml` (top-center drawer), `ScreenshotActions.qml` (top-right sheet), `ScreenRecorder.qml`, `Osd.qml`, `RegionSelector.qml` | Everything not anchored to a specific bar icon |
 | **Reusable widgets** | `AirPodsControls` (AirPods noise control under a Bluetooth row), `VolumeLine` (icon, label and slider line of the Sound popup), `PinButton`, `VolumeSlider`, `BrightnessRow`, `ProfileSelector`, `QaTile`, `SysGauge`, `SysGraph`, `Spinner`, `ThinScrollBar`, `LazyView`, `Launcher*` (Spotlight parts), `*Row` files | Pieces composed into modules; `LazyView` builds a modal's window only while it is open |
@@ -179,7 +179,7 @@ Activity icons) + a 3-column grid of one-shots (Clipboard, Screenshot, Record,
 Color picker, Keybinds). Bound to `Super+A`. Do Not Disturb and Stay Awake
 have moved out to sit in the day panel. Background services, the scheduled
 syncs and remote access live in the settings app (Services, Sync and
-Sharing); Spotlight has an action that opens each, and `quickshell:services`
+Sharing); Spotlight's SETTINGS results (`settings index`) open each, and `quickshell:services`
 opens the Services panel (no key bound by default). A bar widget for them
 duplicated the app and polled the same scripts.
 
@@ -255,8 +255,9 @@ Picking a default app and showing a hidden app again are configuration, so
 they belong to the settings app (Default apps; Launcher > Hidden apps). The
 launcher keeps the one quick action: `Ctrl+D` hides the highlighted app and
 the list stays open, so hiding a run of entries does not mean reopening it.
-The "Hidden · n" chip, the `Hidden apps` / `Default apps` palette entries and
-the `unhide` shortcut open those settings panels. Defaults are still written
+The "Hidden · n" chip, the Hidden apps and Default apps entries among
+Spotlight's SETTINGS results and the `unhide` shortcut open those settings
+panels. Defaults are still written
 through `scripts/default-app.sh set`, which the Hyprland binds read back with
 `default-app.sh run <role>`.
 

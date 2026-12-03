@@ -47,6 +47,28 @@ Scope {
         root.selectedIndex = Math.max(0, Math.min(root.selectedIndex, root.totalRows - 1));
     }
 
+    // ===== Settings =====
+    // What the settings app opens: its panels, sections and settings, from
+    // `settings index`, read again each time the launcher opens so a new
+    // build of the app shows at once. Ranked by LauncherRank.js; picking one
+    // opens the app there (Default apps for "default").
+    property var settingsEntries: []
+    Process {
+        id: settingsIndex
+        command: [Paths.home + "/.local/bin/settings", "index"]
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() !== "") root.settingsEntries = JSON.parse(text)
+        }
+    }
+    onOpenChanged: if (open && settingsStore.spotlightSettings && !settingsIndex.running) settingsIndex.running = true
+    readonly property var matchedSettings: {
+        if (!settingsStore.spotlightSettings || root.gamesView) return [];
+        return LauncherRank.settingsSorted(root.settingsEntries, root.query, 5);
+    }
+    function openSetting(entry) {
+        Cmd.run([Paths.home + "/.local/bin/settings"].concat(entry.args));
+    }
+
     readonly property var matchedActions: {
         const q = root.query.trim().toLowerCase();
         if (!q || !settingsStore.spotlightActions) return [];
@@ -107,11 +129,12 @@ Scope {
     // not everything that matched.
     readonly property var shownApps: filtered.slice(0, settingsStore.spotlightCap)
 
-    // Row order: calculator result, apps, then shell actions.
+    // Row order: calculator result, apps, shell actions, then settings.
     readonly property int calcOffset: hasCalc ? 1 : 0
     readonly property int appOffset: calcOffset
     readonly property int actionOffset: appOffset + shownApps.length
-    readonly property int totalRows: actionOffset + matchedActions.length
+    readonly property int settingsOffset: actionOffset + matchedActions.length
+    readonly property int totalRows: settingsOffset + matchedSettings.length
 
     // Opening through the shortcut always starts on all apps.
     function toggle() {
@@ -144,6 +167,12 @@ Scope {
             const a = matchedActions[ai];
             a.run();
             if (!a.isToggle) close();
+            return;
+        }
+        const si = i - settingsOffset;
+        if (si >= 0 && si < matchedSettings.length) {
+            openSetting(matchedSettings[si]);
+            close();
             return;
         }
         const item = shownApps[i - appOffset];
@@ -240,7 +269,7 @@ Scope {
                 Layout.fillWidth: true
                 text: root.query
                 glyph: "󰍉"
-                placeholder: "Search apps, actions, or type = to calculate"
+                placeholder: "Search apps, actions, settings, or type = to calculate"
                 countText: root.totalRows > 0 ? String(root.totalRows) : ""
                 onCleared: { root.query = ""; root.selectedIndex = 0; }
             }
@@ -351,6 +380,33 @@ Scope {
                                     onHovered: root.selectedIndex = index + root.actionOffset
                                 }
                             }
+
+                            LauncherSectionHeader {
+                                Layout.fillWidth: true
+                                Layout.leftMargin: Theme.spacing.md
+                                Layout.rightMargin: Theme.spacing.md
+                                Layout.topMargin: Theme.spacing.xs
+                                visible: root.matchedSettings.length > 0
+                                title: "SETTINGS"
+                                count: root.matchedSettings.length
+                            }
+                            Repeater {
+                                id: settingsRepeater
+                                model: root.matchedSettings
+                                onItemAdded: Qt.callLater(contentCol.syncSelection)
+                                // Shown like a shell action that opens something,
+                                // with where it is in the settings app.
+                                delegate: SpotlightActionRow {
+                                    required property var modelData
+                                    required property int index
+                                    action: ({ name: modelData.title, detail: modelData.place, glyph: "󰒓",
+                                               accent: Theme.accent.slate, isToggle: false })
+                                    highlighted: root.selectedIndex === (index + root.settingsOffset)
+                                    Layout.fillWidth: true
+                                    onPicked: root.activate(index + root.settingsOffset)
+                                    onHovered: root.selectedIndex = index + root.settingsOffset
+                                }
+                            }
                         }
 
                         LauncherEmptyState {
@@ -380,9 +436,11 @@ Scope {
             function syncSelection() {
                 const idx = root.selectedIndex;
                 const ai = idx - root.actionOffset;
+                const si = idx - root.settingsOffset;
                 let item = null;
                 if (root.hasCalc && idx === 0) item = calcRow;
                 else if (ai >= 0 && ai < root.matchedActions.length) item = actionsRepeater.itemAt(ai);
+                else if (si >= 0 && si < root.matchedSettings.length) item = settingsRepeater.itemAt(si);
                 else item = appsRepeater.itemAt(idx - root.appOffset);
                 selection.target = item;
                 if (!item) return;
@@ -394,7 +452,8 @@ Scope {
                 const maxY = Math.max(0, results.contentHeight - results.height);
                 let to = viewTop;
                 if (root.hasCalc && idx === 0) to = 0;
-                else if (top < viewTop + pad) to = Math.max(0, top - pad - (idx === root.actionOffset || idx === root.appOffset ? 32 : 0));
+                else if (top < viewTop + pad) to = Math.max(0, top - pad
+                    - (idx === root.actionOffset || idx === root.appOffset || idx === root.settingsOffset ? 32 : 0));
                 else if (bot > viewBot - pad) to = Math.min(maxY, bot - results.height + pad);
                 if (to === viewTop) return;
                 scrollAnim.stop();
