@@ -250,6 +250,14 @@ pub fn parse_binds(json: &str) -> Result<Vec<Bind>, String> {
         .collect())
 }
 
+/// The key bind that locks the screen: the keyboard bind whose action runs
+/// lock-screen.sh, on whatever keys it has now.
+pub fn lock_bind(binds: &[Bind]) -> Option<usize> {
+    binds
+        .iter()
+        .position(|b| b.editable && b.action.contains("lock-screen.sh"))
+}
+
 /// A bind's modifiers and key as the old keybinds viewer shows them.
 fn shown(b: &Bind) -> (Vec<&'static str>, String, &str) {
     let mut parts: Vec<&str> = b.combo.split(" + ").collect();
@@ -337,6 +345,8 @@ pub struct State {
     /// Dangerous bind whose Run was picked once.
     confirming: Option<usize>,
     error: Option<String>,
+    /// The next load opens the lock bind's editor (Power & lock's Change).
+    select_lock: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -369,6 +379,20 @@ fn load() -> Result<(Vec<Bind>, BTreeMap<String, Rebind>), String> {
 }
 
 impl State {
+    /// Open on the lock bind, with its editor, once the binds are loaded.
+    pub fn select_lock(&mut self) {
+        self.select_lock = true;
+    }
+
+    /// The lock bind, once the binds are loaded.
+    pub fn lock(&self) -> Option<&Bind> {
+        lock_bind(&self.binds).map(|i| &self.binds[i])
+    }
+
+    pub fn loaded(&self) -> bool {
+        self.loaded
+    }
+
     /// The original keys of a bind now on `combo`, when it was moved.
     fn original_of(&self, combo: &str) -> Option<&String> {
         self.moved
@@ -448,6 +472,13 @@ impl State {
                 self.binds = binds;
                 self.moved = moved;
                 self.loaded = true;
+                if std::mem::take(&mut self.select_lock)
+                    && let Some(i) = lock_bind(&self.binds)
+                {
+                    self.query = label(&self.binds[i]);
+                    self.category = None;
+                    return self.update(Msg::Edit(i));
+                }
             }
             Msg::Loaded(Err(e)) => self.error = Some(e),
             Msg::Search(q) => self.query = q,
@@ -685,7 +716,7 @@ fn label(b: &Bind) -> String {
 }
 
 /// Keys drawn as keycaps: SUPER + R as [Super] [R].
-fn keycaps<'a>(combo: &str) -> Element<'a, Msg> {
+pub fn keycaps<'a, M: 'a>(combo: &str) -> Element<'a, M> {
     let caps = combo.split(" + ").filter(|p| !p.is_empty()).map(|part| {
         let name = match part {
             "SUPER" => "Super".to_string(),
@@ -736,6 +767,41 @@ mod tests {
         // A combo nothing has falls back to text: "mute" is in the action.
         assert_eq!(filter(&binds, "mute").len(), 1);
         assert_eq!(filter(&binds, "").len(), 2);
+    }
+
+    #[test]
+    fn finds_the_lock_bind() {
+        // The lid switch also locks, but through lid.sh: not the key bind.
+        let json = r#"[
+          {"modmask":0,"key":"switch:on:Lid Switch","dispatcher":"exec","arg":"bash ~/.config/scripts/lid.sh close","lua":"hl.dsp.exec_cmd(\"bash ~/.config/scripts/lid.sh close\")","locked":true,"mouse":false,"submap":""},
+          {"modmask":64,"key":"R","description":"Open the app launcher","dispatcher":"global","arg":"quickshell:spotlight","lua":"hl.dsp.global(\"quickshell:spotlight\")","mouse":false,"submap":""},
+          {"modmask":65,"key":"K","description":"Lock the screen","dispatcher":"exec","arg":"bash ~/.config/scripts/lock-screen.sh","lua":"hl.dsp.exec_cmd(\"bash ~/.config/scripts/lock-screen.sh\")","mouse":false,"submap":""}
+        ]"#;
+        let binds = parse_binds(json).unwrap();
+        // Moved in settings.lua: Hyprland lists it on its new keys.
+        let i = lock_bind(&binds).unwrap();
+        assert_eq!(binds[i].combo, "SUPER + SHIFT + K");
+        assert_eq!(lock_bind(&binds[..2]), None);
+    }
+
+    #[test]
+    fn opens_on_the_lock_bind_when_asked() {
+        let json = r#"[
+          {"modmask":64,"key":"R","description":"Open the app launcher","dispatcher":"global","arg":"quickshell:spotlight","lua":"hl.dsp.global(\"quickshell:spotlight\")","mouse":false,"submap":""},
+          {"modmask":64,"key":"L","description":"Lock the screen","dispatcher":"exec","arg":"bash ~/.config/scripts/lock-screen.sh","lua":"hl.dsp.exec_cmd(\"bash ~/.config/scripts/lock-screen.sh\")","mouse":false,"submap":""}
+        ]"#;
+        let binds = parse_binds(json).unwrap();
+        let mut state = State::default();
+        state.select_lock();
+        let _ = state.update(Msg::Loaded(Ok((binds.clone(), BTreeMap::new()))));
+        let editor = state.editor.as_ref().expect("the lock bind's editor is open");
+        assert!(state.binds[editor.index].action.contains("lock-screen.sh"));
+        // The search shows that one bind.
+        assert_eq!(filter(&state.binds, &state.query).len(), 1);
+        // A later load leaves the page as the user left it.
+        state.editor = None;
+        let _ = state.update(Msg::Loaded(Ok((binds, BTreeMap::new()))));
+        assert!(state.editor.is_none());
     }
 
     #[test]

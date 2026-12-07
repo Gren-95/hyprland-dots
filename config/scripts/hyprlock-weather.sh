@@ -1,6 +1,7 @@
 #!/bin/bash
-# Prints the current weather for the hyprlock corner, e.g. "󰖐  3°  overcast",
-# with the glyph coloured as pango markup.
+# Prints the current weather for the lock screen corner (dots-lock), e.g.
+# "󰖐  3°  overcast", with the glyph coloured as pango-style markup that
+# dots-lock's status.rs reads.
 #
 # Reads the same settings as quickshell's WeatherService (weather-location,
 # weather-fahrenheit) and asks the same keyless open-meteo API, mapping the
@@ -11,8 +12,7 @@
 # STALE_SECONDS are dropped rather than shown as current.
 #
 # Prints nothing when weather is off (empty location) or nothing usable is
-# known. Always exits 0 and keeps stderr clean, because hyprlock logs stderr
-# output as an error.
+# known. Always exits 0 and keeps stderr clean.
 
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"

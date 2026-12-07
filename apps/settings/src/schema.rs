@@ -84,9 +84,10 @@ pub enum Page {
     /// What the system is (about.rs), then the settings backup
     /// (backup.rs) and every setting not at its default (changed.rs).
     About,
-    /// The battery above the power settings (power.rs), then the idle
-    /// timings from hypridle.conf (idle.rs) above the lock settings, then
-    /// the firmware settings the machine has (firmware.rs).
+    /// In tabs (powertab.rs): the battery (power.rs) above the power
+    /// settings; stay awake, the idle timings from hypridle.conf (idle.rs)
+    /// and the lid; the lock screen settings and the Locking rows
+    /// (locktab.rs); the firmware settings the machine has (firmware.rs).
     Power,
     /// Screenshot and recording settings, then the OCR languages (ocr.rs).
     Recording,
@@ -802,27 +803,6 @@ pub const PANELS: &[Panel] = &[
                         "A random one from the folder; off keeps the last wallpaper",
                         false,
                     ),
-                    choice(
-                        "lock-background",
-                        "Lock screen",
-                        "Behind the lock screen, blurred",
-                        &[
-                            ("random", "A random wallpaper"),
-                            ("desktop", "The desktop wallpaper"),
-                            ("picture", "A picture of my choice"),
-                        ],
-                        "random",
-                    ),
-                    Setting {
-                        file: "lock-picture",
-                        label: "Lock picture",
-                        help: "Used when the background is a picture of my choice",
-                        control: Control::Folder {
-                            placeholder: "~/Pictures/lock.jpg",
-                            picture: true,
-                        },
-                        default: Default::Text(""),
-                    },
                 ],
             },
         ],
@@ -1673,7 +1653,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::BATTERY_CHARGING,
         group: Group::System,
         page: Page::Power,
-        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid hyprlock hypridle stay awake timeout firmware bios uefi fn lock keyboard light backlight timeout usb powershare wake dock express charging",
+        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid dots-lock hypridle stay awake timeout firmware bios uefi fn lock keyboard light backlight timeout usb powershare wake dock express charging",
         sections: &[
             Section {
                 title: "Power mode",
@@ -1791,29 +1771,82 @@ pub const PANELS: &[Panel] = &[
             },
             Section {
                 title: "Lock screen",
-                settings: &[Setting {
-                    file: "lock-show-media",
-                    label: "Show",
-                    help: "What the lock screen shows besides the clock",
-                    control: Control::Toggles(&[
-                        Toggle {
-                            file: "lock-show-media",
-                            label: "Now playing",
-                            default: true,
+                settings: &[
+                    Setting {
+                        file: "lock-show-media",
+                        label: "Show",
+                        help: "What the lock screen shows besides the clock",
+                        control: Control::Toggles(&[
+                            Toggle {
+                                file: "lock-show-media",
+                                label: "Now playing",
+                                default: true,
+                            },
+                            Toggle {
+                                file: "lock-show-weather",
+                                label: "Weather",
+                                default: true,
+                            },
+                            Toggle {
+                                file: "lock-show-battery",
+                                label: "Battery",
+                                default: true,
+                            },
+                        ]),
+                        default: Default::Bool(true),
+                    },
+                    toggle(
+                        "lock-fingerprint",
+                        "Fingerprint unlock",
+                        "Unlock with an enrolled finger; off leaves the reader alone",
+                        true,
+                    ),
+                    toggle(
+                        "lock-shake",
+                        "Shake on a failed attempt",
+                        "The password box shakes after a wrong password or finger",
+                        true,
+                    ),
+                    choice(
+                        "lock-clock",
+                        "Clock",
+                        "How the lock screen shows the time",
+                        &[("24", "24-hour"), ("12", "12-hour")],
+                        "24",
+                    ),
+                    toggle(
+                        "lock-accent",
+                        "Use the accent colour",
+                        "Date, picture ring and outline in the accent colour; off is orange",
+                        true,
+                    ),
+                ],
+            },
+            Section {
+                title: "Background",
+                settings: &[
+                    choice(
+                        "lock-background",
+                        "Background",
+                        "Behind the lock screen, blurred",
+                        &[
+                            ("random", "A random wallpaper"),
+                            ("desktop", "The desktop wallpaper"),
+                            ("picture", "A picture of my choice"),
+                        ],
+                        "random",
+                    ),
+                    Setting {
+                        file: "lock-picture",
+                        label: "Lock picture",
+                        help: "Used when the background is a picture of my choice",
+                        control: Control::Folder {
+                            placeholder: "~/Pictures/lock.jpg",
+                            picture: true,
                         },
-                        Toggle {
-                            file: "lock-show-weather",
-                            label: "Weather",
-                            default: true,
-                        },
-                        Toggle {
-                            file: "lock-show-battery",
-                            label: "Battery",
-                            default: true,
-                        },
-                    ]),
-                    default: Default::Bool(true),
-                }],
+                        default: Default::Text(""),
+                    },
+                ],
             },
         ],
     },
@@ -2044,6 +2077,11 @@ pub const PARTS: &[Part] = &[
         panel: "power",
         title: "When idle",
         words: "idle dim lock screen off suspend timeout",
+    },
+    Part {
+        panel: "power",
+        title: "Locking",
+        words: "lock screen dots-lock shortcut keys super l lock now preview test fingerprint reader",
     },
     Part {
         panel: "power",

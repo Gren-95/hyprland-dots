@@ -59,6 +59,7 @@ __pycache__/
 # Rust build output (apps/settings)
 apps/settings/target/
 apps/upi/target/
+apps/lockscreen/target/
 
 # Kernel module build output (system/dkms/ipu-bridge-noir; DKMS builds in /var/lib/dkms)
 system/dkms/**/*.ko

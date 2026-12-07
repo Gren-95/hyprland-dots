@@ -33,12 +33,6 @@ reload_hypridle() {
     hypridle >/dev/null 2>&1 &
 }
 
-notify_hyprlock() {
-    can_reload hyprlock || return
-    log "hyprlock.conf → saved"
-    notify low dotwatch-hyprlock system-lock-screen "Hyprlock updated" "Changes apply on next lock"
-}
-
 notify_gtk() {
     can_reload gtk || return
     log "gtk-3.0/gtk.css → updated (restart GTK apps to apply)"
@@ -57,7 +51,6 @@ inotifywait -m -r -e close_write,moved_to,create \
     case "$rel" in
         hypr/hyprland*.lua | hypr/modules/*) reload_hyprland ;;
         hypr/hypridle.conf) reload_hypridle ;;
-        hypr/hyprlock.conf) notify_hyprlock ;;
         gtk-3.0/gtk.css) notify_gtk ;;
     esac
 done

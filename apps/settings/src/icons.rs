@@ -22,8 +22,6 @@ const ICONS: &[(&str, Icon)] = &[
     ("radius-scale", ico::SQUARE_ROUND_CORNER),
     ("wallpaper-dir", ico::FOLDER_OPEN),
     ("wallpaper-random-login", ico::SHUFFLE),
-    ("lock-background", ico::LOCK),
-    ("lock-picture", ico::IMAGE),
     // Displays
     ("auto-brightness", ico::SUN_MEDIUM),
     ("auto-kbd-backlight", ico::KEYBOARD),
@@ -118,6 +116,12 @@ const ICONS: &[(&str, Icon)] = &[
     ("idle-inhibit-media", ico::EYE),
     ("lid-close-action", ico::LAPTOP),
     ("lock-show-media", ico::LAYOUT_LIST),
+    ("lock-fingerprint", ico::FINGERPRINT_PATTERN),
+    ("lock-shake", ico::VIBRATE),
+    ("lock-clock", ico::CLOCK),
+    ("lock-accent", ico::PALETTE),
+    ("lock-background", ico::LOCK),
+    ("lock-picture", ico::IMAGE),
 ];
 
 /// Hyprland options on the Windows, Mouse and Gaming panels.

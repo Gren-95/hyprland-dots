@@ -31,6 +31,9 @@ fn open_at(name: &str) -> OpenAt {
         CHANGED => OpenAt::Changed,
         "sync" => OpenAt::Sync,
         "apps" => OpenAt::DefaultApps,
+        // Power & lock's tabs.
+        "idle" => OpenAt::Section("When idle"),
+        "firmware" => OpenAt::Section("Firmware"),
         _ => OpenAt::Top,
     }
 }
@@ -272,6 +275,25 @@ mod tests {
                 run(&["-p", name]),
                 Ok(Command::Open {
                     panel: services,
+                    search: String::new(),
+                    at
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn opens_power_tabs_that_were_panels() {
+        let power = panel_index("power").unwrap();
+        for (name, at) in [
+            ("idle", OpenAt::Section("When idle")),
+            ("firmware", OpenAt::Section("Firmware")),
+            ("power", OpenAt::Top),
+        ] {
+            assert_eq!(
+                run(&["-p", name]),
+                Ok(Command::Open {
+                    panel: power,
                     search: String::new(),
                     at
                 })

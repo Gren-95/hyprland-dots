@@ -896,7 +896,7 @@ install_dependencies() {
     fi
 }
 
-# Iosevka Nerd Font: the font of Hyprland, Quickshell, kitty and hyprlock, and
+# Iosevka Nerd Font: the font of Hyprland, Quickshell, kitty and dots-lock, and
 # the source of every icon glyph. Not packaged for Fedora, so it is fetched
 # from the nerd-fonts release into the user font directory.
 setup_font() {
@@ -1177,6 +1177,21 @@ setup_settings_app() {
     log_success "Settings app installed: run settings, or settings -p <panel>"
 }
 
+# Lock screen (apps/lockscreen, Rust): built with cargo and installed to
+# ~/.local/bin/dots-lock, which config/scripts/lock-screen.sh runs. Required:
+# without it nothing can lock the session (hyprlock is gone, no fallback).
+# Also removes the patched hyprlock an older setup installed.
+setup_lockscreen() {
+    local app="$DOTS_DIR/apps/lockscreen"
+    log_info "Building the lock screen..."
+    cargo build --release --locked --manifest-path "$app/Cargo.toml" || return 1
+    install -Dm755 "$app/target/release/dots-lock" "$HOME/.local/bin/dots-lock" || return 1
+    if [[ -e /usr/local/bin/hyprlock ]]; then
+        sudo rm -f /usr/local/bin/hyprlock || log_warning "Could not remove /usr/local/bin/hyprlock"
+    fi
+    log_success "Lock screen installed: ~/.local/bin/dots-lock"
+}
+
 # upi (apps/upi): checks and updates every package source, `upi --help`.
 setup_upi() {
     local app="$DOTS_DIR/apps/upi"
@@ -1276,6 +1291,22 @@ setup_tmpfiles() {
     done
 }
 
+# System units (system/systemd), installed to /etc/systemd/system and enabled.
+setup_systemd_units() {
+    local file name
+    for file in "$DOTS_DIR"/system/systemd/*.service; do
+        name=$(basename "$file")
+        log_info "Installing $name to /etc/systemd/system (needs sudo)..."
+        if sudo install -Dm644 "$file" "/etc/systemd/system/$name" &&
+            sudo systemctl daemon-reload &&
+            sudo systemctl enable "$name" >/dev/null 2>&1; then
+            log_success "$name enabled"
+        else
+            log_warning "Could not enable $name"
+        fi
+    done
+}
+
 # The GDM login screen takes the password only, so it unlocks the login
 # keyring. authselect writes and locks that setting, so this selects the
 # authselect profile custom/dots: local with its own dconf-db
@@ -1313,6 +1344,7 @@ system_setup() {
     setup_webcam_ir_fix
     setup_sysctl
     setup_tmpfiles
+    setup_systemd_units
     setup_gdm_login
     setup_teamviewer
 
@@ -1457,6 +1489,9 @@ cmd_setup() {
     if ask "Install and enable the session daemon units (battery, power profile, Bluetooth audio)? (Y/n)" Y; then
         setup_step "User units" setup_user_units
     fi
+
+    # Nothing else locks the session, so this one is not optional.
+    setup_step "Lock screen" setup_lockscreen
 
     echo ""
     if ask "Build and install the settings app and upi (needs cargo)? (Y/n)" Y; then

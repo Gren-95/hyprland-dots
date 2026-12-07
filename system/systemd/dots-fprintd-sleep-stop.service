@@ -1,0 +1,18 @@
+# Stops fprintd before suspend or hibernate; D-Bus starts it again on first
+# use after wake. libfprint turns a sensor off after about 3 minutes of
+# scanning and models the cool-down with the monotonic clock, which stops
+# during sleep. Without this, a sensor that ran hot on the lock screen stays
+# "too hot" for minutes after wake, though it cooled while asleep. A new
+# fprintd starts the model cold. dots-lock (apps/lockscreen) claims the
+# sensor again on wake.
+[Unit]
+Description=Stop fprintd before sleep (resets the fingerprint overheat model)
+Before=sleep.target
+
+[Service]
+Type=oneshot
+# "-": machines without fprintd still suspend without a failed unit.
+ExecStart=-/usr/bin/systemctl stop fprintd.service
+
+[Install]
+WantedBy=sleep.target

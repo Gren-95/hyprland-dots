@@ -1,13 +1,11 @@
 #!/bin/bash
-# Text sources for hyprlock labels. Usage: hyprlock-status.sh battery|title|artist
+# Text sources for the lock screen (dots-lock, apps/lockscreen/src/status.rs).
+# Usage: hyprlock-status.sh battery|title|artist
 #
-# These live in a script because hyprlock.conf cannot hold them inline:
-# hyprlang evaluates "{{ }}" as an arithmetic expression, so a playerctl
-# --format string there turns the label into "Sample Text".
+# The name is from hyprlock, which the lock screen used to be.
 #
 # Every mode prints nothing when there is nothing to show (no battery, no
-# player), always exits 0 and keeps stderr clean, because hyprlock logs
-# stderr output as an error.
+# player), always exits 0 and keeps stderr clean.
 
 MAX_CHARS=42
 

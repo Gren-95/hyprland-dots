@@ -127,14 +127,36 @@ check_symlinks() {
     if ((bad == 0)); then pass "dotfiles-manager symlinks intact"; fi
 }
 
-# hyprlock.conf sends the password to password-auth (authselect's
-# password-only stack); without it PAM falls back to "other", which refuses
-# every password.
+# dots-lock (apps/lockscreen) sends the password to password-auth
+# (authselect's password-only stack); without it PAM falls back to "other",
+# which refuses every password.
 check_lock_pam() {
     if [[ -e /etc/pam.d/password-auth ]]; then
         pass "lock screen PAM service found: /etc/pam.d/password-auth"
     else
-        fail "/etc/pam.d/password-auth is missing: hyprlock cannot check passwords (auth:pam:module in hyprlock.conf)"
+        fail "/etc/pam.d/password-auth is missing: dots-lock cannot check passwords"
+    fi
+}
+
+# dots-lock is the only lock screen (lock-screen.sh has no fallback), so a
+# missing or broken build means the session cannot lock at all.
+check_lockscreen() {
+    if "$HOME/.local/bin/dots-lock" --version >/dev/null 2>&1; then
+        pass "lock screen runs: ~/.local/bin/dots-lock"
+    else
+        fail "dots-lock missing or broken: nothing can lock the session; run dots.sh setup"
+    fi
+}
+
+# system/systemd/dots-fprintd-sleep-stop.service restarts fprintd across sleep;
+# without it the fingerprint sensor can count as overheated for minutes after
+# wake (libfprint's cool-down clock stops during sleep).
+check_fprintd_sleep_stop() {
+    command -v fprintd-list >/dev/null 2>&1 || return 0
+    if systemctl is-enabled --quiet dots-fprintd-sleep-stop.service 2>/dev/null; then
+        pass "fprintd stops before sleep (dots-fprintd-sleep-stop.service)"
+    else
+        warn "dots-fprintd-sleep-stop.service not enabled: fingerprint may stay disabled after wake; run dots.sh setup"
     fi
 }
 
@@ -155,6 +177,8 @@ check_user_units
 check_scripts_executable
 check_symlinks
 check_lock_pam
+check_lockscreen
+check_fprintd_sleep_stop
 check_webcam_ir_fix
 
 echo

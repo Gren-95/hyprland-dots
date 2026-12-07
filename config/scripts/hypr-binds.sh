@@ -186,7 +186,7 @@ def build_index():
 EXEC_TEXT = [
     (r"default-app\.sh run terminal", "Open a terminal"),
     (r"default-app\.sh run filemanager", "Open the file manager"),
-    (r"hyprlock", "Lock the screen"),
+    (r"lock-screen\.sh", "Lock the screen"),
     (r"hyprpicker", "Pick a color from the screen and copy it"),
     (r"wallpaper\.sh", "Switch to a random wallpaper"),
     (r"screenshot-ocr\.sh", "Screenshot a region and copy the text in it (OCR)"),
