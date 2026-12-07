@@ -160,6 +160,20 @@ check_fprintd_sleep_stop() {
     fi
 }
 
+# system/NetworkManager/dispatcher.d/90-dots-one-vpn keeps one VPN up at a
+# time; NetworkManager only runs it from /etc, root-owned and up to date.
+check_one_vpn() {
+    local installed=/etc/NetworkManager/dispatcher.d/90-dots-one-vpn
+    command -v nmcli >/dev/null 2>&1 || return 0
+    if [[ ! -x $installed ]]; then
+        warn "90-dots-one-vpn not installed: several VPNs can be on at once; run dots.sh setup"
+    elif ! cmp -s "$installed" "$DOTS_DIR/system/NetworkManager/dispatcher.d/90-dots-one-vpn"; then
+        warn "90-dots-one-vpn in /etc differs from the repo; run dots.sh setup"
+    else
+        pass "one VPN at a time (90-dots-one-vpn)"
+    fi
+}
+
 # A Himax HM1092 IR sensor without its kernel driver blocks the IPU6 webcam
 # unless ipu-bridge-noir (system/dkms/ipu-bridge-noir) is the ipu-bridge in use.
 check_webcam_ir_fix() {
@@ -179,6 +193,7 @@ check_symlinks
 check_lock_pam
 check_lockscreen
 check_fprintd_sleep_stop
+check_one_vpn
 check_webcam_ir_fix
 
 echo

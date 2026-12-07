@@ -1291,6 +1291,24 @@ setup_tmpfiles() {
     done
 }
 
+# NetworkManager dispatcher scripts (system/NetworkManager/dispatcher.d),
+# installed root-owned to /etc/NetworkManager/dispatcher.d; NetworkManager
+# refuses scripts that are not owned by root. 90-dots-one-vpn keeps a single
+# VPN up at a time.
+setup_nm_dispatcher() {
+    local file name dest=/etc/NetworkManager/dispatcher.d
+    [[ -d $dest ]] || return 0
+    for file in "$DOTS_DIR"/system/NetworkManager/dispatcher.d/*; do
+        name=$(basename "$file")
+        log_info "Installing $name to $dest (needs sudo)..."
+        if sudo install -o root -g root -m755 "$file" "$dest/$name"; then
+            log_success "$name installed"
+        else
+            log_warning "Could not install $name"
+        fi
+    done
+}
+
 # System units (system/systemd), installed to /etc/systemd/system and enabled.
 setup_systemd_units() {
     local file name
@@ -1345,6 +1363,7 @@ system_setup() {
     setup_sysctl
     setup_tmpfiles
     setup_systemd_units
+    setup_nm_dispatcher
     setup_gdm_login
     setup_teamviewer
 
