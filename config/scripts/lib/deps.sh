@@ -13,7 +13,7 @@
 # shellcheck disable=SC2034  # arrays are consumed by the sourcing script
 
 DEPS_REQUIRED=(
-    hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker hypridle hyprlock
+    hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker hypridle
     grim slurp swappy wl-copy wl-paste cliphist tesseract convert magick bc
     firefox brightnessctl playerctl powerprofilesctl upower mpv
     gpu-screen-recorder inotifywait gnome-keyring-daemon nm-applet nmcli
@@ -35,11 +35,11 @@ DEPS_OPTIONAL=(
     zoxide               # fish/config.fish (skipped when missing)
     disktree             # scripts/disktree.sh, fish disktree function
     unsquashfs           # thumbnailers/appimage-thumbnailer (AppImage icons)
-    cargo                # apps/settings (dots.sh setup builds it)
+    cargo                # apps/settings, apps/lockscreen (dots.sh setup builds them)
     pw-dump              # apps/settings Sound panel
     gst-launch-1.0       # apps/settings Camera tester (with pipewire-gstreamer)
     zenity               # apps/settings folder chooser (Browse buttons)
-    fprintd-list         # fprintd: fingerprints (settings Users panel, hyprlock unlock)
+    fprintd-list         # fprintd: fingerprints (settings Users panel, dots-lock unlock)
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light
     boltctl              # bolt: Thunderbolt devices (settings Privacy, thunderbolt.sh)
     onedrive             # scripts/onedrive-sync.sh (manual OneDrive sync, Services Sync tab)
@@ -47,11 +47,11 @@ DEPS_OPTIONAL=(
 
 DEPS_DNF=(
     hyprland hyprland-devel quickshell kitty nautilus cliphist
-    awww hyprpicker hypridle hyprlock grim slurp
+    awww hyprpicker hypridle grim slurp
     swappy tesseract tesseract-langpack-est ImageMagick wl-clipboard firefox
     brightnessctl playerctl powerprofilesctl gpu-screen-recorder
     network-manager-applet libnotify upower mpv bc curl
-    gnome-keyring jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pipewire-utils zenity
+    gnome-keyring jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity
     gstreamer1-plugins-good pipewire-gstreamer
     fish ranger python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts adwaita-sans-fonts
 )

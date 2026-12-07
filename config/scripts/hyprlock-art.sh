@@ -1,7 +1,7 @@
 #!/bin/bash
-# Copies the current MPRIS album art to a fixed path for hyprlock to read, and
+# Copies the current MPRIS album art to a fixed path for dots-lock to read, and
 # repoints the lock background (Appearance, Lock screen background): a random
-# wallpaper, the desktop wallpaper, or a chosen picture. A choice that cannot
+# wallpaper, the desktop wallpaper, or a chosen picture, then blurs it. A choice that cannot
 # be met (no picture set, awww not answering) leaves the previous background.
 #
 # Two rules this script has to obey, both learned from it breaking:
@@ -12,13 +12,9 @@
 #      halfway used to leave the previous track's cover sitting on the lock
 #      screen.
 #
-# With --print it re-fetches the art and writes its path to stdout, which is
-# what hyprlock's image reload_cmd consumes; printing nothing leaves hyprlock
-# showing whatever it already has. In that mode the wallpaper is left alone,
-# since reload_cmd fires every couple of seconds.
-#
-# stderr is kept clean: hyprlock logs anything a reload_cmd writes there as an
-# error.
+# With --print it only re-fetches the art (and writes its path to stdout);
+# dots-lock runs it every few seconds while locked, so the wallpaper is left
+# alone in that mode. stderr is kept clean.
 
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
@@ -55,9 +51,26 @@ lock_background() {
     esac
 }
 
+# dots-lock shows LOCK_BG blurred and dimmed like hyprlock's background
+# (blur_passes 2, blur_size 4, brightness 0.55, vibrancy 0.15). The picture
+# is blurred at a quarter of its size and left small: dots-lock scales it up
+# to cover the screen, which smooths it further. Under 0.4 s for 4K. A
+# failure keeps the previous picture.
+blur_background() {
+    local tmp
+    mkdir -p "$(dirname "$LOCK_BG_BLUR")" || return
+    tmp=$(mktemp "${LOCK_BG_BLUR}.XXXXXX") || return
+    if magick "$LOCK_BG" -resize 25% -blur 0x3 -modulate 55,115 "jpg:$tmp" 2>/dev/null; then
+        mv -f "$tmp" "$LOCK_BG_BLUR"
+    else
+        rm -f "$tmp"
+    fi
+}
+
 if ((!PRINT)); then
     WP=$(lock_background)
     [[ -n $WP && -f $WP ]] && ln -sf "$WP" "$LOCK_BG"
+    blur_background
 fi
 
 # Media switched off on the lock screen (settings app, lock-show-media).

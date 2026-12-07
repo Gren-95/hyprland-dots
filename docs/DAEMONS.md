@@ -28,7 +28,6 @@ Edits to dotfiles are picked up automatically without restarting your session:
 |---|---|
 | `config/hypr/hyprland*.lua`, `config/hypr/modules/*` | `hyprctl reload` |
 | `config/hypr/hypridle.conf` | Restart hypridle |
-| `config/hypr/hyprlock.conf` | Notification (applies on next lock) |
 | `config/gtk-3.0/gtk.css` | Notification (restart GTK apps to apply) |
 | `config/quickshell/*` | Quickshell auto-reloads on file changes |
 

@@ -72,7 +72,6 @@ entry point, `dots.sh`:
 
 - `config/hypr/hyprland*.lua` or `config/hypr/modules/*` → `hyprctl reload`
 - `config/hypr/hypridle.conf` → restart hypridle
-- `config/hypr/hyprlock.conf` → notify (changes apply next lock)
 - `config/gtk-3.0/gtk.css` → notify (changes apply next GTK app launch)
 
 Quickshell auto-watches its own QML files — edits to `config/quickshell/*.qml` are

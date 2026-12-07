@@ -24,9 +24,12 @@ HYPR_DIR="$HOME/.config/hypr"
 
 # Cache / runtime
 CACHE_DIR="$HOME/.cache"
-# LOCK_ART stays in /tmp: hypr/hyprlock.conf hardcodes /tmp/hyprlock-art.jpg.
+# LOCK_ART stays in /tmp: dots-lock (apps/lockscreen, status.rs) reads
+# /tmp/hyprlock-art.jpg.
 LOCK_ART="/tmp/hyprlock-art.jpg"
 LOCK_BG="$HOME/.config/hypr/lockbg"
+# Blurred, dimmed copy of LOCK_BG that dots-lock shows (status.rs).
+LOCK_BG_BLUR="$HOME/.cache/dots-lock/background.jpg"
 # Per-user runtime dir: private (0700) and cleaned at logout, unlike /tmp.
 RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID}"
 SCREENRECORD_PID="$RUNTIME_DIR/screenrecord.pid"

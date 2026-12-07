@@ -9,7 +9,8 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `kitty` — terminal
 - `nautilus` — file manager
 - `cliphist` + `wl-clipboard` — clipboard history (Quickshell shows the picker)
-- `awww` `hyprpicker` `hypridle` `hyprlock` — wallpaper, color picker, idle daemon, lock screen
+- `awww` `hyprpicker` `hypridle` — wallpaper, color picker, idle daemon
+- `dots-lock` — the lock screen ([`apps/lockscreen`](../apps/lockscreen/README.md)), built by `dots.sh setup` with `cargo` and `pam-devel`; not optional, nothing else locks the session
 - `hyprshutdown` — Logout in the power menu (closes apps before Hyprland exits)
 - Iosevka Nerd Font — font and icon glyphs everywhere; not packaged, `dots.sh setup` fetches it (see below)
 - `grim` `slurp` `swappy` — screenshots
@@ -63,12 +64,12 @@ sudo dnf copr enable errornointernet/quickshell  # only if lionheartp has no qui
 
 ```bash
 sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww \
-  hyprpicker hypridle hyprlock grim slurp swappy tesseract \
+  hyprpicker hypridle grim slurp swappy tesseract \
   tesseract-langpack-est ImageMagick wl-clipboard firefox \
   brightnessctl playerctl powerprofilesctl gpu-screen-recorder \
   network-manager-applet libnotify upower mpv bc curl gnome-keyring \
   jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf \
-  gnome-font-viewer squashfs-tools cargo pipewire-utils zenity \
+  gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity \
   gstreamer1-plugins-good pipewire-gstreamer fish ranger \
   python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts \
   adwaita-sans-fonts
@@ -134,6 +135,7 @@ The setup script will:
 - Set script permissions and enable the tracked git hooks
 - Link the desktop entry overrides in `applications/` into `~/.local/share/applications`: kitty runs every window in one process, and TeamViewer starts its daemon only while the app is open (`dots-teamviewer` in `~/.local/bin`)
 - Link the Nautilus thumbnailers (3MF, PSD, STL, GLB, OBJ, WOFF2, AppImage), and install the programs the 3D and AppImage ones run to `/usr/local/bin` (sudo)
+- Build the lock screen to `~/.local/bin/dots-lock` (always; nothing else locks the session) and remove an old patched `/usr/local/bin/hyprlock`
 - Build the settings app to `~/.local/bin/settings` and add its launcher entry
 - Build `upi`, the updater, to `~/.local/bin/upi`
 - Install and enable the systemd user units (`dots.sh units`)
@@ -145,6 +147,7 @@ The setup script will:
   ([`system/dkms/ipu-bridge-noir`](../system/dkms/ipu-bridge-noir/README.md), sudo), so the webcam
   works after a restart
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
+- Install `system/systemd/dots-fprintd-sleep-stop.service` to `/etc/systemd/system` and enable it (sudo): fprintd stops before sleep, so the fingerprint sensor is not counted as overheated after wake
 - When authselect uses the profile `local`: select `custom/dots` (sudo), which is `local` with the same PAM files and features, but its `system/authselect/dots/dconf-db` makes the GDM login screen take the password only. A fingerprint login gives no password and leaves the login keyring locked, and the first app that reads a secret then asks for it. authselect locks that setting, so no other dconf file can change it
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)
 - Optionally generate an initials avatar for the lock screen

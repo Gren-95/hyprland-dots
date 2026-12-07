@@ -6,7 +6,7 @@ var_terminal = "bash " .. scripts .. "/default-app.sh run terminal"
 var_fileManager = "bash " .. scripts .. "/default-app.sh run filemanager"
 var_colorpicker = "hyprpicker -a"
 var_mainMod = "SUPER"
-var_lockscreen = "bash -c 'bash ~/.config/scripts/hyprlock-art.sh; hyprlock'"
+var_lockscreen = "bash ~/.config/scripts/lock-screen.sh"
 var_screenshotocr = "bash ~/.config/scripts/screenshot-ocr.sh"
 var_externalscript1 = "bash ~/.config/scripts/restart.sh"
 var_externalscript2 = "bash ~/.config/scripts/wallpaper.sh"
@@ -41,7 +41,7 @@ hl.config({
         animate_manual_resizes = false,
         disable_splash_rendering = true,
         focus_on_activate = false,
-        -- A crashed hyprlock leaves the session locked: let a new lock client
+        -- A crashed lock screen leaves the session locked: let a new lock client
         -- take it over instead of stranding the red screen.
         allow_session_lock_restore = true,
         -- No chime on every terminal BEL (tab-completion misses, TUI alerts).

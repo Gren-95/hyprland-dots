@@ -27,6 +27,7 @@ use crate::hiddenapps;
 use crate::hyprpage;
 use crate::idle;
 use crate::keyboard;
+use crate::locktab;
 use crate::mouse;
 use crate::network;
 use crate::notifapps;
@@ -36,6 +37,7 @@ use crate::optional;
 use crate::palette;
 use crate::placement;
 use crate::power;
+use crate::powertab::PowerTab;
 use crate::privacy;
 use crate::proton;
 use crate::region;
@@ -219,6 +221,9 @@ pub struct App {
     shortcuts_open: bool,
     /// The Services panel's open tab.
     services_tab: ServicesTab,
+    /// The Power & lock panel's open tab.
+    power_tab: PowerTab,
+    lock: locktab::State,
     /// The changed settings list on About is open, and its search text.
     changed_open: bool,
     changed_query: String,
@@ -340,6 +345,8 @@ pub enum Message {
     /// Open (true) or leave (false) Keyboard's key binds page.
     ShowShortcuts(bool),
     ServicesTab(ServicesTab),
+    PowerTab(PowerTab),
+    Lock(locktab::Msg),
     /// A timed refresh finished.
     Polled,
     /// Reset every setting of a panel: the first press asks, the second
@@ -411,6 +418,8 @@ impl App {
             shortcuts: shortcuts::State::default(),
             shortcuts_open: at == OpenAt::KeyBinds,
             services_tab: ServicesTab::opened_at(at, PANELS[panel].page),
+            power_tab: PowerTab::opened_at(at),
+            lock: locktab::State::default(),
             changed_open: at == OpenAt::Changed,
             changed_query: String::new(),
             polling: false,
@@ -610,6 +619,8 @@ impl App {
                 self.power.update(power::Msg::Refresh).map(Message::Power),
                 self.idle.update(idle::Msg::Load).map(Message::Idle),
                 self.firmware.update(firmware::Msg::Load).map(Message::Firmware),
+                // The lock bind's keys, on the Lock screen tab.
+                self.shortcuts.update(shortcuts::Msg::Load).map(Message::Shortcuts),
             ]),
         }
     }
@@ -683,6 +694,10 @@ impl App {
         match message {
             Message::SelectPanel(i) => {
                 let leave = self.leave_tests(i);
+                // Power & lock opens on its first tab.
+                if i != self.panel {
+                    self.power_tab = PowerTab::Battery;
+                }
                 self.panel = i;
                 self.confirm_reset = None;
                 self.shortcuts_open = false;
@@ -695,6 +710,17 @@ impl App {
                 return Task::batch([leave, self.refresh_page(), shown]);
             }
             Message::ServicesTab(tab) => self.services_tab = tab,
+            Message::PowerTab(tab) => self.power_tab = tab,
+            Message::Lock(locktab::Msg::ChangeShortcut) => {
+                // Keyboard's key binds page, on the lock bind's editor.
+                if let Some(i) = crate::schema::panel_index("keyboard") {
+                    let open = self.update(Message::SelectPanel(i));
+                    self.shortcuts.select_lock();
+                    let binds = self.update(Message::ShowShortcuts(true));
+                    return Task::batch([open, binds]);
+                }
+            }
+            Message::Lock(msg) => return self.lock.update(msg).map(Message::Lock),
             Message::Network(msg) => return self.network.update(msg).map(Message::Network),
             Message::Bluetooth(msg) => return self.bluetooth.update(msg).map(Message::Bluetooth),
             Message::Audio(msg) => return self.audio.update(msg).map(Message::Audio),
@@ -976,15 +1002,23 @@ impl App {
             }
             Message::Reveal(panel, file) => {
                 let leave = self.leave_tests(panel);
+                let moved = panel != self.panel;
                 self.panel = panel;
                 // The Services panel's settings are all on its Sync tab.
                 if matches!(PANELS[panel].page, Page::Services) {
                     self.services_tab = ServicesTab::Sync;
                 }
+                if matches!(PANELS[panel].page, Page::Power) {
+                    self.power_tab = PowerTab::opened_at(OpenAt::Setting(file));
+                }
                 self.sidebar_open = false;
                 self.highlight = Some((file, Instant::now()));
+                // A page that shows system state reads it, as when opened
+                // from the sidebar.
+                let refresh = if moved { self.refresh_page() } else { Task::none() };
                 return Task::batch([
                     leave,
+                    refresh,
                     reveal::reveal(PANELS[panel].id, file),
                     reveal::show_in_sidebar(PANELS[panel].id),
                 ]);
@@ -993,6 +1027,9 @@ impl App {
                 let open = self.update(Message::SelectPanel(panel));
                 if matches!(PANELS[panel].page, Page::Services) {
                     self.services_tab = ServicesTab::opened_at(OpenAt::Section(title), Page::Services);
+                }
+                if matches!(PANELS[panel].page, Page::Power) {
+                    self.power_tab = PowerTab::opened_at(OpenAt::Section(title));
                 }
                 self.highlight_section = Some((title, Instant::now()));
                 return open.chain(reveal::reveal_section(PANELS[panel].id, title));
@@ -1368,12 +1405,13 @@ impl App {
                 let mut body = page_column(panel.title, layout);
                 for section in panel.sections {
                     if section.title == "Wallpaper" {
-                        let picker = self
+                        let mut picker: Vec<Element<'_, Message>> = self
                             .appearance
                             .wallpaper_rows()
                             .into_iter()
                             .map(|r| r.map(Message::Appearance))
                             .collect();
+                        picker.extend(lock_background_link());
                         body = self.section_with(body, section, layout, picker);
                         continue;
                     }
@@ -1414,38 +1452,7 @@ impl App {
                 let rest = ui::section(rest, "Window rules", rules);
                 column![look, rest].width(Length::Fill).max_width(PAGE_WIDTH).into()
             }
-            Page::Power => {
-                let battery = Element::from(self.power.view(page_column(panel.title, layout))).map(Message::Power);
-                // Power sections, the idle times, then the lock sections.
-                let split = panel
-                    .sections
-                    .iter()
-                    .position(|s| s.title == "Stay awake")
-                    .unwrap_or(panel.sections.len());
-                let mut power = tail_column(layout);
-                for section in &panel.sections[..split] {
-                    power = self.section(power, section, layout);
-                }
-                let times = Element::from(self.idle.view(tail_column(layout))).map(Message::Idle);
-                let mut lock = tail_column(layout);
-                for section in &panel.sections[split..] {
-                    lock = self.section(lock, section, layout);
-                }
-                if let Some(error) = &self.error {
-                    lock = lock.push(text(error).color(style::RED));
-                }
-                if let Some(error) = self.firmware.error() {
-                    lock = lock.push(ui::error(error));
-                }
-                if let Some(rows) = self.firmware.rows() {
-                    let rows = rows.into_iter().map(|r| r.map(Message::Firmware)).collect();
-                    lock = ui::section(lock, "Firmware", rows);
-                }
-                column![battery, power, times, lock]
-                    .width(Length::Fill)
-                    .max_width(PAGE_WIDTH)
-                    .into()
-            }
+            Page::Power => self.power_page(panel, layout),
             Page::About => {
                 let about = Element::from(self.about.view(page_column(panel.title, layout))).map(Message::About);
                 let rows = self.backup.rows().into_iter().map(|r| r.map(Message::Backup)).collect();
@@ -1466,9 +1473,11 @@ impl App {
             }
         };
         // Panels with store settings end with a reset for all of them.
-        // On Services the settings, and so the reset, are the Sync tab's.
+        // On Services the settings, and so the reset, are the Sync tab's;
+        // Power & lock's Firmware tab has none.
         let resettable = !panel.sections.is_empty()
-            && !(matches!(panel.page, Page::Services) && self.services_tab != ServicesTab::Sync);
+            && !(matches!(panel.page, Page::Services) && self.services_tab != ServicesTab::Sync)
+            && !(matches!(panel.page, Page::Power) && self.power_tab == PowerTab::Firmware);
         let content = if resettable && crate::changed::panel_changed(panel, &self.values) {
             let i = self.panel;
             let asking = self.confirm_reset == Some(i);
@@ -1495,6 +1504,64 @@ impl App {
             .id(panel.id)
             .height(Length::Fill)
             .into()
+    }
+
+    /// Power & lock in tabs: the battery, idle and sleep, the lock screen,
+    /// and the firmware settings when the machine has them.
+    fn power_page(&self, panel: &'static Panel, layout: Layout) -> Element<'_, Message> {
+        let firmware = self.firmware.rows();
+        let has_firmware = firmware.is_some() || self.firmware.error().is_some();
+        let tab = match self.power_tab {
+            PowerTab::Firmware if !has_firmware => PowerTab::Battery,
+            tab => tab,
+        };
+        let tabs = PowerTab::ALL
+            .iter()
+            .filter(|t| **t != PowerTab::Firmware || has_firmware)
+            .map(|t| (t.label(), *t == tab, Message::PowerTab(*t)))
+            .collect();
+        let mut body = page_column(panel.title, layout).push(ui::tabs(tabs));
+        match tab {
+            PowerTab::Battery => {
+                let battery = Element::from(self.power.view(Column::new().spacing(10))).map(Message::Power);
+                body = body.push(battery);
+            }
+            PowerTab::Firmware => {
+                if let Some(error) = self.firmware.error() {
+                    body = body.push(ui::error(error));
+                }
+                if let Some(rows) = firmware {
+                    let rows = rows.into_iter().map(|r| r.map(Message::Firmware)).collect();
+                    body = ui::section(body, "Firmware", rows);
+                }
+            }
+            PowerTab::Idle | PowerTab::Lock => {}
+        }
+        for section in panel
+            .sections
+            .iter()
+            .filter(|s| PowerTab::of_section(s.title) == Some(tab))
+        {
+            body = self.section(body, section, layout);
+            // The idle times follow the stay awake switches.
+            if section.title == "Stay awake" {
+                body = body.push(Element::from(self.idle.view(Column::new().spacing(10))).map(Message::Idle));
+            }
+        }
+        if tab == PowerTab::Lock {
+            let fingerprint = matches!(self.values.get("lock-fingerprint"), Some(Value::Bool(true)));
+            let rows = self
+                .lock
+                .rows(self.shortcuts.lock(), self.shortcuts.loaded(), fingerprint)
+                .into_iter()
+                .map(|r| r.map(Message::Lock))
+                .collect();
+            body = ui::section(body, "Locking", rows);
+        }
+        if let Some(error) = &self.error {
+            body = body.push(text(error).color(style::RED));
+        }
+        body.into()
     }
 
     /// Every setting not at its default, with Show and Reset: listed as is
@@ -1656,6 +1723,23 @@ fn key_message(event: iced::Event, status: iced::event::Status, _window: iced::w
         keys::Key::Named(Named::End) => Some(Message::ScrollEdge(false)),
         _ => None,
     }
+}
+
+/// Appearance's row for the lock screen background, which lives on Power &
+/// lock's Lock screen tab.
+fn lock_background_link<'a>() -> Option<Element<'a, Message>> {
+    let power = crate::schema::panel_index("power")?;
+    Some(ui::item(
+        lucide_iced::bytes::LOCK,
+        "Lock screen background".into(),
+        "On Power & lock › Lock screen".into(),
+        vec![ui::icon_action(
+            lucide_iced::bytes::ARROW_UP_RIGHT,
+            "Open it",
+            Some(Message::Reveal(power, "lock-background")),
+            style::Action::Normal,
+        )],
+    ))
 }
 
 fn sharing_rows(rows: Vec<Element<'_, sharing::Msg>>) -> Vec<Element<'_, Message>> {

@@ -154,11 +154,16 @@ Scope {
     property bool idleInhibitOnPower: false    // Stay Awake while on AC
     property bool idleStayAwake: false         // the manual Stay Awake toggle
     property bool idleHoldClaude: true         // Claude Code at work holds idle (claude-activity.sh reads it)
-    // Read by scripts, not the shell: lid.sh and the hyprlock text scripts.
+    // Read by scripts, not the shell: lid.sh and the lock screen scripts (hyprlock-*.sh).
     property string lidCloseAction: "lock"     // lock | suspend | nothing
     property bool lockShowMedia: true
     property bool lockShowWeather: true
     property bool lockShowBattery: true
+    // Read by dots-lock when it locks (apps/lockscreen/src/options.rs).
+    property bool lockFingerprint: true
+    property bool lockShake: true
+    property string lockClock: "24"            // 24 | 12
+    property bool lockAccent: true             // false: orange
     // Read by scripts: battery-notify.sh and night.sh.
     property int batteryLowPct: 20
     property int batteryWarnPct: 10
@@ -340,6 +345,10 @@ Scope {
         { name: "lockShowMedia",        file: "lock-show-media",        type: "bool" },
         { name: "lockShowWeather",      file: "lock-show-weather",      type: "bool" },
         { name: "lockShowBattery",      file: "lock-show-battery",      type: "bool" },
+        { name: "lockFingerprint",      file: "lock-fingerprint",       type: "bool" },
+        { name: "lockShake",            file: "lock-shake",             type: "bool" },
+        { name: "lockClock",            file: "lock-clock",             type: "string" },
+        { name: "lockAccent",           file: "lock-accent",            type: "bool" },
         { name: "batteryLowPct",        file: "battery-low-pct",        type: "int"  },
         { name: "batteryWarnPct",       file: "battery-warn-pct",       type: "int"  },
         { name: "nightTemperature",     file: "night-temperature",      type: "int"  },

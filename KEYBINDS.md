@@ -13,7 +13,7 @@ flags rows that no longer match.
 | Key | Action |
 |---|---|
 | `Super+T` | Open terminal (default app) |
-| `Super+L` | Lock screen (hyprlock + album art) |
+| `Super+L` | Lock screen (dots-lock) |
 | `Super+E` | Open file manager (default app) |
 | `Super+C` | Color picker (hyprpicker) |
 | `Super+B` | Restart all userspace services (`config/scripts/restart.sh`) |

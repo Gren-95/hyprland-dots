@@ -46,4 +46,4 @@ Run only the shots affected by the change. Each shot opens a popup through its Q
 - `bar.png`: the bell badge counts every test toast, so take it with no pending notifications.
 - `settings-*.png`: the settings app panels, with `apps/settings/scripts/screenshot.sh <panel> <out>`. Crop out the wallpaper folder path (it holds the user name).
 - `wallpaper.png`: the deck only deals while Super is held.
-- `lockscreen.png`: locking needs the password to get back in. Run `bash ~/.config/scripts/hyprlock-art.sh; setsid -f hyprlock; sleep 4; grim -o eDP-1 /tmp/lock.png`, unlock, then save it with `magick /tmp/lock.png -resize 1440x -strip ../hyprland-dots-demo/images/lockscreen.png`. Check for personal content (now-playing title, weather location) before committing.
+- `lockscreen.png`: locking needs the password to get back in. Run `setsid -f bash ~/.config/scripts/lock-screen.sh; sleep 4; grim -o eDP-1 /tmp/lock.png`, unlock, then save it with `magick /tmp/lock.png -resize 1440x -strip ../hyprland-dots-demo/images/lockscreen.png`. Check for personal content (now-playing title, weather location) before committing.

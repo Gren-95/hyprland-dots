@@ -1,7 +1,7 @@
 //! Fingerprint section of the Users panel: the fingers enrolled with fprintd
 //! (`fprintd-list`), adding one (`fprintd-enroll`, its progress read line by
 //! line) and deleting one (`fprintd-delete`). fprintd asks for the password
-//! through polkit before it enrolls or deletes. The lock screen (hyprlock's
+//! through polkit before it enrolls or deletes. The lock screen (dots-lock's
 //! fingerprint auth) and password prompts (pam_fprintd) accept the fingers.
 //! The section is missing when fprintd or a reader is.
 

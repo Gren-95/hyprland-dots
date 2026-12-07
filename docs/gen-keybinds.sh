@@ -87,7 +87,7 @@ EXEC_LABELS = [  # (substring of arg, category, label)
     ("default-app.sh run filemanager", APP, "Open file manager (default app)"),
     ("default-app.sh run", APP, "Open default app"),
     ("hyprpicker", APP, "Color picker (hyprpicker)"),
-    ("hyprlock", APP, "Lock screen (hyprlock + album art)"),
+    ("lock-screen.sh", APP, "Lock screen (dots-lock)"),
     ("restart.sh", APP, "Restart all userspace services (`config/scripts/restart.sh`)"),
     ("screenshot-ocr.sh", CAP, "Screenshot region → OCR → clipboard text"),
     ("screenrecord.sh", CAP, "Toggle screen recording (gpu-screen-recorder)"),
