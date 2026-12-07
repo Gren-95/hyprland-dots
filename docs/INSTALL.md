@@ -147,6 +147,7 @@ The setup script will:
   ([`system/dkms/ipu-bridge-noir`](../system/dkms/ipu-bridge-noir/README.md), sudo), so the webcam
   works after a restart
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
+- Install `system/NetworkManager/dispatcher.d/90-dots-one-vpn` to `/etc/NetworkManager/dispatcher.d` (sudo, root-owned): when a VPN comes up (settings app, nm-applet or `nmcli`), every other VPN, Tailscale included, goes down, so only one is ever on
 - Install `system/systemd/dots-fprintd-sleep-stop.service` to `/etc/systemd/system` and enable it (sudo): fprintd stops before sleep, so the fingerprint sensor is not counted as overheated after wake
 - When authselect uses the profile `local`: select `custom/dots` (sudo), which is `local` with the same PAM files and features, but its `system/authselect/dots/dconf-db` makes the GDM login screen take the password only. A fingerprint login gives no password and leaves the login keyring locked, and the first app that reads a secret then asks for it. authselect locks that setting, so no other dconf file can change it
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)
