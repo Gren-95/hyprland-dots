@@ -14,7 +14,7 @@ hl.bind(var_mainMod .. " + J", hl.dsp.layout("togglesplit"))
 hl.bind(var_mainMod .. " + N", hl.dsp.global("quickshell:notifications"))
 hl.bind(var_mainMod .. " + V", hl.dsp.global("quickshell:clipboard"))
 hl.bind(var_mainMod .. " + C", hl.dsp.exec_cmd(var_colorpicker))
-hl.bind(var_mainMod .. " + SHIFT + N", hl.dsp.exec_cmd(var_externalscript2))
+hl.bind(var_mainMod .. " + SHIFT + N", hl.dsp.global("quickshell:network"))
 hl.bind(var_mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:screenshot-region"))
 hl.bind(var_mainMod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd(var_screenshotocr))
 

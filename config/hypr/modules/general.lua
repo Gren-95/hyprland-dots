@@ -9,7 +9,6 @@ var_mainMod = "SUPER"
 var_lockscreen = "bash ~/.config/scripts/lock-screen.sh"
 var_screenshotocr = "bash ~/.config/scripts/screenshot-ocr.sh"
 var_externalscript1 = "bash ~/.config/scripts/restart.sh"
-var_externalscript2 = "bash ~/.config/scripts/wallpaper.sh"
 
 -- ## PROGRAM SHORTCUTS ###
 hl.config({

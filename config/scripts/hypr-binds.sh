@@ -237,6 +237,7 @@ GLOBAL_TEXT = {
     "wallpaper-cancel": "Close the wallpaper browser without changing it",
     "wallpaper-back": "Go back one wallpaper while browsing",
     "bluetooth": "Open Bluetooth devices",
+    "network": "Open the network menu",
     "overview-cycle": "Workspace overview: go to the next workspace",
     "overview-cycle-prev": "Workspace overview: go to the previous workspace",
 }

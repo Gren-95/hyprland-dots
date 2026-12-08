@@ -69,6 +69,7 @@ QS_LABELS = {
     "calendar": (QS, "Toggle the day panel (calendar + notifications)"),
     "quickactions": (QS, "Quick actions panel"),
     "bluetooth": (QS, "Bluetooth flyout (paired and nearby devices)"),
+    "network": (QS, "Network flyout (Wi-Fi, VPNs, speed test)"),
     "sysmon": (QS, "System monitor (CPU / RAM / temps / fans / uptime)"),
     "audiopower": (QS, "Sound popup (volume, devices, per-app mixer)"),
     "wallpaper": (QS, "Wallpaper deck - hold Super, W deals the next card, release applies"),

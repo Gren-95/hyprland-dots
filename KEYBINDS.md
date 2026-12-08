@@ -31,6 +31,7 @@ flags rows that no longer match.
 | `Super+Shift+D` | Hidden apps - pick one to show again (`↵`) |
 | `Super+N` / `Super+D` | Toggle the day panel (calendar + notifications) |
 | `Super+V` | Clipboard history |
+| `Super+Shift+N` | Network flyout (Wi-Fi, VPNs, speed test) |
 | `Super+M` | System monitor (CPU / RAM / temps / fans / uptime) |
 | `Super+A` | Quick actions panel |
 | `Super+S` | Sound popup (volume, devices, per-app mixer) |
@@ -46,7 +47,6 @@ flags rows that no longer match.
 
 | Key | Action |
 |---|---|
-| `Super+Shift+N` | Random wallpaper |
 | `Super+Shift+S` | Screenshot region → file + clipboard |
 | `Super+Ctrl+Shift+S` | Screenshot region → OCR → clipboard text |
 | `Super+Ctrl+R` | Toggle WayVNC remote access |
