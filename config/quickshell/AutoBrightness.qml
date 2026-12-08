@@ -187,8 +187,8 @@ Scope {
         running: root.wanted
         onTriggered: {
             const now = Date.now();
-            // A long gap means the machine slept: after_sleep_cmd restores
-            // the brightness in a moment.
+            // A long gap means the machine slept: dots-sessiond restores
+            // the brightness in a moment (its after-sleep step).
             if (root.lastTick > 0 && now - root.lastTick > 3 * interval) root.graceUntil = now + 4000;
             root.lastTick = now;
             if (!root.hasSensor || root.lux < 0 || idle.isIdle || now < root.graceUntil || root.writing) return;
