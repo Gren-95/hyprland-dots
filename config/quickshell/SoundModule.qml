@@ -1,6 +1,6 @@
-// Sound popup: an output card and an input card, each with a mute button, a
-// volume slider and a device list that only reveals from a dropdown, plus a
-// per-app mixer card while anything is playing. Owns the bar speaker icon.
+// Sound popup, in the Network and Bluetooth flyouts' cards: an Output and an
+// Input card, each a volume line (the badge mutes) over its device list, and
+// an Apps card with a volume line per playing app. Owns the bar speaker icon.
 // Power lives in PowerModule.
 import QtQuick
 import QtQuick.Layouts
@@ -208,14 +208,40 @@ Item {
     }
 
 
-    component SectionLabel: Text {
-        Layout.leftMargin: Theme.spacing.sm
-        Layout.bottomMargin: 2
-        color: Theme.mutedDeep
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSize.xs
-        font.letterSpacing: 1
-        font.bold: true
+    // A section of the popup: a rounded card with its uppercase label inside,
+    // the same card the Network and Bluetooth flyouts use.
+    component SoundCard: Rectangle {
+        id: card
+        property string title: ""
+        default property alias content: rows.data
+        Layout.fillWidth: true
+        implicitHeight: cardCol.implicitHeight + Theme.spacing.xl * 2
+        radius: 10 * Theme.radiusScale
+        color: Theme.bg
+        border.color: Theme.border
+        border.width: 1
+        ColumnLayout {
+            id: cardCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: Theme.spacing.xl
+            spacing: Theme.spacing.md
+            Text {
+                text: card.title
+                color: Theme.mutedDeep
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize.sm
+                font.letterSpacing: 1
+                font.bold: true
+                font.capitalization: Font.AllUppercase
+            }
+            ColumnLayout {
+                id: rows
+                Layout.fillWidth: true
+                spacing: 2
+            }
+        }
     }
 
     // ===== Popup =====
@@ -231,7 +257,7 @@ Item {
         id: apPopup
         parentBar: ap.parentBar
         open: ap.popupOpen
-        cardWidth: settingsStore.flyoutSize("audiopower", "w", 720)
+        cardWidth: settingsStore.flyoutSize("audiopower", "w", 460)
         cardHeight: settingsStore.flyoutSize("audiopower", "h", ap.lockedHeight > 0 ? ap.lockedHeight : ap.fitHeight)
         pinned: ap.pinned
         onDismissed: ap.popupOpen = false
@@ -297,71 +323,15 @@ Item {
                     policy: flick.contentHeight > flick.height + 2 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                 }
 
-                RowLayout {
+                ColumnLayout {
                     id: col
                     width: flick.width - Theme.spacing.md
                     spacing: Theme.spacing.lg
 
-                    // ===== Left: devices, always listed =====
-                    ColumnLayout {
-                        Layout.preferredWidth: 236
-                        Layout.maximumWidth: 236
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 2
-
-                        SectionLabel { text: "OUTPUT" }
-                        Repeater {
-                            model: ap.outputDevices
-                            delegate: AudioDeviceRow {
-                                required property var modelData
-                                required property int index
-                                Layout.fillWidth: true
-                                node: modelData
-                                glyph: ap.kindGlyph(modelData, true)
-                                kind: ap.kindLabel(modelData)
-                                accent: Theme.accentPrimary
-                                isActive: ap.sink === modelData
-                                highlighted: ap.sndIndex === index + 1
-                                onPicked: ap.activateOutput(index)
-                                onHovered: ap.sndIndex = index + 1
-                            }
-                        }
-                        SectionLabel { text: "INPUT"; Layout.topMargin: Theme.spacing.md }
-                        Repeater {
-                            model: ap.inputDevices
-                            delegate: AudioDeviceRow {
-                                required property var modelData
-                                required property int index
-                                Layout.fillWidth: true
-                                node: modelData
-                                glyph: ap.kindGlyph(modelData, false)
-                                kind: ap.kindLabel(modelData)
-                                accent: Theme.accent.teal
-                                isActive: ap.source === modelData
-                                highlighted: ap.sndIndex === ap.outCount + 2 + index
-                                onPicked: ap.activateInput(index)
-                                onHovered: ap.sndIndex = ap.outCount + 2 + index
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.fillHeight: true
-                        implicitWidth: 1
-                        color: Theme.borderSubtle
-                    }
-
-                    // ===== Right: volumes =====
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignTop
-                        spacing: 2
-
-                        SectionLabel { text: "VOLUME" }
+                    // ===== Output: volume, then the devices =====
+                    SoundCard {
+                        title: "Output"
                         VolumeLine {
-                            Layout.fillWidth: true
-                            label: "Output"
-                            sublabel: ap.nodeName(ap.sink)
                             glyph: {
                                 const v = ap.sink && ap.sink.audio ? ap.sink.audio.volume : 0;
                                 return v < 0.34 ? "󰕿" : v < 0.67 ? "󰖀" : "󰕾";
@@ -374,10 +344,27 @@ Item {
                             onMuteToggled: { if (ap.sink && ap.sink.audio) ap.sink.audio.muted = !ap.sink.audio.muted; }
                             onHovered: ap.sndIndex = 0
                         }
+                        Repeater {
+                            model: ap.outputDevices
+                            delegate: AudioDeviceRow {
+                                required property var modelData
+                                required property int index
+                                node: modelData
+                                glyph: ap.kindGlyph(modelData, true)
+                                kind: ap.kindLabel(modelData)
+                                accent: Theme.accentPrimary
+                                isActive: ap.sink === modelData
+                                highlighted: ap.sndIndex === index + 1
+                                onPicked: ap.activateOutput(index)
+                                onHovered: ap.sndIndex = index + 1
+                            }
+                        }
+                    }
+
+                    // ===== Input: volume, then the devices =====
+                    SoundCard {
+                        title: "Input"
                         VolumeLine {
-                            Layout.fillWidth: true
-                            label: "Input"
-                            sublabel: ap.nodeName(ap.source)
                             glyph: "󰍬"
                             volume: ap.source && ap.source.audio ? ap.source.audio.volume : 0
                             muted: !!(ap.source && ap.source.audio && ap.source.audio.muted)
@@ -387,24 +374,43 @@ Item {
                             onMuteToggled: { if (ap.source && ap.source.audio) ap.source.audio.muted = !ap.source.audio.muted; }
                             onHovered: ap.sndIndex = ap.outCount + 1
                         }
+                        Repeater {
+                            model: ap.inputDevices
+                            delegate: AudioDeviceRow {
+                                required property var modelData
+                                required property int index
+                                node: modelData
+                                glyph: ap.kindGlyph(modelData, false)
+                                kind: ap.kindLabel(modelData)
+                                accent: Theme.accent.teal
+                                isActive: ap.source === modelData
+                                highlighted: ap.sndIndex === ap.outCount + 2 + index
+                                onPicked: ap.activateInput(index)
+                                onHovered: ap.sndIndex = ap.outCount + 2 + index
+                            }
+                        }
+                    }
 
-                        SectionLabel { text: "APPS"; Layout.topMargin: Theme.spacing.md }
-                        // Per-app volumes; mouse only, not part of the keyboard cursor.
+                    // ===== Apps: per-app volumes; mouse only, not part of the keyboard cursor =====
+                    SoundCard {
+                        title: "Apps"
                         Repeater {
                             model: ap.appStreams
                             delegate: AudioAppRow {
                                 required property var modelData
-                                Layout.fillWidth: true
                                 node: modelData
                             }
                         }
                         Text {
                             visible: ap.appStreams.length === 0
-                            Layout.leftMargin: Theme.spacing.sm
+                            Layout.fillWidth: true
+                            Layout.topMargin: Theme.spacing.sm
+                            Layout.bottomMargin: Theme.spacing.sm
                             text: "Nothing is playing"
                             color: Theme.mutedDeep
                             font.family: Theme.font
-                            font.pixelSize: Theme.fontSize.sm
+                            font.pixelSize: Theme.fontSize.base
+                            horizontalAlignment: Text.AlignHCenter
                         }
                     }
                 }
