@@ -85,7 +85,7 @@ Scope {
     property bool borderGradient: true         // fade to a lighter tint
     property int borderAngle: 45               // gradient direction, degrees
     property bool animations: true             // off: shell, Hyprland and GTK animations all off
-    // Game mode: what it does (gamemode.sh reads the rest of these files).
+    // Game mode: what it does (dots-sessiond gamemode reads the rest of these files).
     property bool gamemodeEffects: true
     property bool gamemodePerformance: true
     property bool gamemodeHugepages: true

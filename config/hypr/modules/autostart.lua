@@ -31,7 +31,7 @@ end)
 
 -- Immich + Jellyfin sync are scheduled via cron, toggleable from Quick Actions.
 
--- See scripts/sync-toggle.sh.
+-- See dots-sessiond sync (apps/sessiond).
 
 -- Auto-switch power profile on AC plug/unplug: dots-sessiond does it and runs
 -- as a systemd user unit (systemd/user/dots-sessiond.service), restarted by

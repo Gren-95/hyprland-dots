@@ -13,7 +13,7 @@ use crate::system;
 use crate::ui;
 
 /// A service with an on/off switch: (key, label, detail, toggle script and
-/// its arguments).
+/// its arguments, or "dots-sessiond" and the subcommand).
 struct Switchable {
     key: &'static str,
     label: &'static str,
@@ -31,7 +31,7 @@ const SCHEDULED: &[Switchable] = &[
         key: "immich",
         label: "Immich sync",
         detail: "Photos, every hour",
-        toggle: &["sync-toggle.sh", "toggle", "immich"],
+        toggle: &["dots-sessiond", "sync", "toggle", "immich"],
         run_now: Some(&["immich-sync.sh"]),
         folder: Some(("immich-folder", "~/Pictures")),
     },
@@ -39,7 +39,7 @@ const SCHEDULED: &[Switchable] = &[
         key: "jellyfin",
         label: "Jellyfin sync",
         detail: "Music, every day",
-        toggle: &["sync-toggle.sh", "toggle", "jellyfin"],
+        toggle: &["dots-sessiond", "sync", "toggle", "jellyfin"],
         run_now: Some(&["jellyfin-music-sync.sh"]),
         folder: Some(("jellyfin-folder", "~/Music")),
     },
@@ -48,7 +48,7 @@ const SCHEDULED: &[Switchable] = &[
         key: "onedrive",
         label: "OneDrive sync",
         detail: "Files, every hour; off syncs only by hand",
-        toggle: &["sync-toggle.sh", "toggle", "onedrive"],
+        toggle: &["dots-sessiond", "sync", "toggle", "onedrive"],
         run_now: Some(&["onedrive-sync.sh", "run"]),
         folder: Some(("onedrive-folder", "~/OneDrive")),
     },
@@ -204,9 +204,23 @@ impl State {
                     return Task::none();
                 };
                 self.busy = Some(key);
-                let mut list = vec![script(s.toggle[0])];
-                list.extend(s.toggle[1..].iter().map(|a| a.to_string()));
-                return Task::perform(system::run("bash", list, None), |r| Msg::Done(r.map(|_| ())));
+                // "dots-sessiond …" runs the session daemon, anything else is a script under ~/.config/scripts.
+                let (program, list) = match s.toggle {
+                    ["dots-sessiond", rest @ ..] => (system::sessiond(), rest.iter().map(|a| a.to_string()).collect()),
+                    [name, rest @ ..] => {
+                        let mut list = vec![script(name)];
+                        list.extend(rest.iter().map(|a| a.to_string()));
+                        ("bash".to_owned(), list)
+                    }
+                    [] => return Task::none(),
+                };
+                let run = move || system::run_blocking(&program, &list, None);
+                return Task::perform(system::spawn(run), |r| {
+                    Msg::Done(
+                        r.unwrap_or_else(|| Err("the switch stopped unexpectedly".into()))
+                            .map(|_| ()),
+                    )
+                });
             }
             Msg::RunNow(list) => {
                 self.note = Some("Syncing in the background; a notification tells how it went".into());

@@ -29,8 +29,8 @@ DEPS_OPTIONAL=(
     gnome-thumbnail-font # font thumbnails, also thumbnailers/woff2.thumbnailer
     expect               # scripts/ledvance.sh
     immich               # scripts/immich-sync.sh
-    crontab              # sync-toggle.sh (immich schedule)
-    docker               # scripts/games-browser-toggle.sh, winvm-toggle.sh, gamemode.sh
+    crontab              # dots-sessiond sync (immich schedule)
+    docker               # scripts/games-browser-toggle.sh, winvm-toggle.sh, dots-sessiond gamemode
     evtest               # quickshell/SuperWatch.qml (falls back to a timer without it)
     zoxide               # fish/config.fish (skipped when missing)
     disktree             # scripts/disktree.sh, fish disktree function

@@ -66,7 +66,7 @@ pub fn notification(profile: &str) -> Notification {
     }
 }
 
-/// Whether game mode has the performance profile pinned: `gamemode.sh` writes "off", or "on <previous profile>".
+/// Whether game mode has the performance profile pinned: `dots-sessiond gamemode` writes "off", or "on <previous profile>".
 fn game_mode_on(state: &str) -> bool {
     state.lines().next().and_then(|line| line.split(' ').next()) == Some("on")
 }
@@ -121,13 +121,13 @@ const ENDPOINTS: [Endpoint; 2] = [
 ];
 
 /// power-profiles-daemon's `ActiveProfile`, under whichever of its names answers.
-struct ProfileDaemon {
+pub struct ProfileDaemon {
     properties: PropertiesProxy<'static>,
     interface: InterfaceName<'static>,
 }
 
 impl ProfileDaemon {
-    async fn connect(system: &Connection) -> Result<Self, String> {
+    pub async fn connect(system: &Connection) -> Result<Self, String> {
         let mut failures = Vec::new();
         for endpoint in &ENDPOINTS {
             match Self::open(system, endpoint).await {
@@ -156,12 +156,12 @@ impl ProfileDaemon {
         Ok(daemon)
     }
 
-    async fn active(&self) -> zbus::Result<String> {
+    pub async fn active(&self) -> zbus::Result<String> {
         let value = self.properties.get(self.interface.clone(), "ActiveProfile").await?;
         Ok(String::try_from(value)?)
     }
 
-    async fn set_active(&self, profile: &str) -> zbus::Result<()> {
+    pub async fn set_active(&self, profile: &str) -> zbus::Result<()> {
         Ok(self
             .properties
             .set(self.interface.clone(), "ActiveProfile", Value::from(profile))
@@ -184,7 +184,7 @@ pub struct Power<'a> {
 
 impl Power<'_> {
     /// Puts power-profiles-daemon on the profile the policy gives for `reading`, and says so when that is a switch.
-    /// Game mode pins the performance profile and gets its way: `gamemode.sh` puts the old one back when it ends.
+    /// Game mode pins the performance profile and gets its way: `dots-sessiond gamemode` puts the old one back when it ends.
     async fn apply(&self, reading: &Reading) -> Result<(), String> {
         let policy = Policy::read(self.settings_dir);
         // A reading without a percentage is never below the saver level, as in the script.

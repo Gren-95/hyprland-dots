@@ -107,7 +107,7 @@ EXEC_LABELS = [  # (substring of arg, category, label)
     ("screenshot-window.sh", CAP, "Screenshot the active window → file + clipboard"),
     ("night.sh toggle", HW, "Night light on / off (hyprsunset)"),
     ("idle-inhibit-toggle.sh", APP, "Keep the screen awake until pressed again (idle inhibitor)"),
-    ("gamemode.sh toggle", APP, "Game mode on / off"),
+    ("dots-sessiond gamemode toggle", APP, "Game mode on / off"),
     ("window-tools.sh tiled-fullscreen", WIN, "Tiled fullscreen (the app goes fullscreen, the window stays tiled)"),
     ("window-tools.sh width save", WIN, "Remember the window's width"),
     ("window-tools.sh width restore", WIN, "Restore the remembered window width"),

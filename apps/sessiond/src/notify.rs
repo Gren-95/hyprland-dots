@@ -94,6 +94,11 @@ impl Notifier {
 
     /// Shows the notification; the daemon's own timeout applies.
     pub async fn send(&self, notification: &Notification) -> zbus::Result<()> {
+        self.send_for(notification, -1).await
+    }
+
+    /// Shows the notification for `timeout_ms` milliseconds (-1: the daemon's own timeout).
+    pub async fn send_for(&self, notification: &Notification, timeout_ms: i32) -> zbus::Result<()> {
         self.proxy
             .notify(
                 APP_NAME,
@@ -103,7 +108,7 @@ impl Notifier {
                 &notification.body,
                 &[],
                 notification.hints(),
-                -1,
+                timeout_ms,
             )
             .await
             .map(drop)

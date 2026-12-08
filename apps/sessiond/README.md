@@ -15,7 +15,14 @@ dots-sessiond --version     # prints "dots-sessiond <version>"
 dots-sessiond               # same as `dots-sessiond run`: starts the watchers and runs until the session ends
 dots-sessiond power-once    # applies the power profile policy once and exits (the settings app runs it after a change)
 dots-sessiond fix-audio bluez_card.CC_22_FE_32_52_E4   # switches a sound card off and back on (the Sound flyout runs it)
+dots-sessiond gamemode toggle|on|off|status|feral     # game mode (Super+Shift+G, the bar, the settings app's Gaming panel)
+dots-sessiond sync status all                          # "immich=0|1 jellyfin=0|1 onedrive=0|1"
+dots-sessiond sync status|toggle|enable|disable immich|jellyfin|onedrive
+dots-sessiond sync schedule immich "*/30 * * * *"      # cron for Immich; an OnCalendar expression for the timers
 ```
+
+`gamemode` and `sync` replaced `gamemode.sh` and `sync-toggle.sh` with the same arguments, output and exit status (2
+for wrong arguments).
 
 `run` ends, with a message on stderr and exit status 1, only when the session cannot be set up (a bus that cannot be
 reached, no `HOME`); systemd starts it again (`Restart=on-failure`, `RestartSec=5`; five starts within a minute leave the
@@ -62,7 +69,7 @@ signal of the display device (the charger plugged in or out, the percentage move
 
 The percentage is cut to a whole number, not rounded, so 29.9% is below 30. A `power-saver-below` of 0 turns the saver
 off. Nothing is set when the profile already is the wanted one. Game mode pins the performance profile: while
-`$XDG_RUNTIME_DIR/gamemode` says `on`, nothing is switched (`gamemode.sh` puts the old profile back when it ends).
+`$XDG_RUNTIME_DIR/gamemode` says `on`, nothing is switched (`dots-sessiond gamemode` puts the old profile back when it ends).
 After a switch a low-urgency notification says "Switched to Performance", "Balanced" or "Power Saver" (title `Power`,
 icon `power-profile-<profile>-symbolic`, replace key `power-profile`).
 
@@ -113,6 +120,34 @@ Wayland idle inhibitors (a browser video) hold them off too. They are also held 
 Claude Code; game mode; `Super+Shift+I`) or a logind idle inhibitor (`systemd-inhibit --what=idle`, upi). A hold ends
 with `UnInhibit` from the same connection or when that connection closes; steps that had run get their resume commands
 when a hold starts. Locking before sleep goes on while idle is held.
+
+### Game mode
+
+`dots-sessiond gamemode on` does, each when its `gamemode-*` setting (settings app, Gaming) is not 0:
+
+| Setting | On | Off puts back |
+|---|---|---|
+| `gamemode-effects` | `hyprctl eval`: animations, blur, shadows, gaps and rounding off | `hyprctl reload` |
+| `gamemode-performance` | the performance power profile (power-profiles-daemon over D-Bus) | the profile from before |
+| `gamemode-syncs` | the syncs that are on switched off, a running OneDrive sync ended | the syncs it switched off |
+| `gamemode-night` | night light off (`night.sh off`) when it was on | `night.sh on` |
+| `gamemode-awake` | an idle inhibitor (the holder of `scripts/lib/inhibit.sh`) | the holder ended |
+| `gamemode-docker` | running Docker containers paused | those containers unpaused |
+| `gamemode-hugepages` | transparent huge pages `always` (needs `system/tmpfiles.d/90-dots-thp.conf`) | the mode from before |
+
+State is `$XDG_RUNTIME_DIR/gamemode`: `off`, or `on <profile before>`; Quickshell (GameModeService.qml: bar, Do Not
+Disturb, Tailscale) and the power watcher read it. What was paused is `$XDG_RUNTIME_DIR/gamemode.paused`, one
+`key=value` per line, so only that is resumed. A notification says On or Off. `gamemode feral` writes
+`~/.config/gamemode.ini` (Feral GameMode runs `dots-sessiond gamemode on|off` for games started with `gamemoderun`)
+when `gamemode-feral` is 1, and removes it when it wrote it; the settings app runs it when that setting changes.
+
+### Sync
+
+`dots-sessiond sync` switches the background syncs. Immich runs from the user's crontab: the line after a
+`# QSSYNC:immich` marker (added, switched off, on first use) is commented out while it is off. Jellyfin and OneDrive run
+from Persistent user timers (`jellyfin-sync.timer`, `onedrive-sync.timer`), enabled or disabled with `--now`; their
+`schedule` is a drop-in `<timer>.d/schedule.conf`. Switching tells Quickshell (`qs ipc call status refresh`). Without
+`crontab`, changing the Immich sync shows a notification instead.
 
 ### Config watch
 

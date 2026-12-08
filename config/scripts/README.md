@@ -12,8 +12,8 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 | File | Purpose |
 |---|---|
 | `lib/notify.sh` | `notify <urgency> <key> <icon> <title> <body> [timeout]` wrapper around `notify-send`. Always sets `-a hyprland-dots` and `-h x-canonical-private-synchronous:<key>` so repeat notifications replace instead of stacking. |
-| `lib/shell-ipc.sh` | `shell_ipc <target> <function> [args]`: best-effort `qs ipc call` into Quickshell (silent no-op when it is not running). Used by `screenrecord.sh`, `wayvnc-toggle.sh`, `sync-toggle.sh` and `claude-activity.sh` to report state changes, so the shell never polls for them. |
-| `lib/inhibit.sh` | `inhibit_start <app> <reason>` / `inhibit_stop`: holds an `org.freedesktop.ScreenSaver` inhibitor on a long-lived D-Bus connection. Used by `idle-inhibit-hold.sh`, `idle-inhibit-toggle.sh`, and `gamemode.sh`. |
+| `lib/shell-ipc.sh` | `shell_ipc <target> <function> [args]`: best-effort `qs ipc call` into Quickshell (silent no-op when it is not running). Used by `screenrecord.sh`, `wayvnc-toggle.sh`, `dots-sessiond sync` and `claude-activity.sh` to report state changes, so the shell never polls for them. |
+| `lib/inhibit.sh` | `inhibit_start <app> <reason>` / `inhibit_stop`: holds an `org.freedesktop.ScreenSaver` inhibitor on a long-lived D-Bus connection. Used by `idle-inhibit-hold.sh`, `idle-inhibit-toggle.sh`, and `dots-sessiond gamemode`. |
 | `lib/server.sh` | `server_reachable <url>`: succeeds when the server answers at all (any HTTP status), fails on refused, DNS or timeout. Used by `immich-sync.sh` to skip quietly away from home. |
 | `lib/env.sh` | `load_util_env` loads `util.env` (`KEY=VALUE`) into the environment. |
 | `lib/screenshot.sh` | `capture_region "X,Y WxH"`: grim, wl-copy, notify, print path. Folder, PNG or JPEG, cursor and clipboard copy come from the `shot-*` settings (settings app, Screenshots & recording panel). Shared by `screenshot.sh` and `screenshot-window.sh`. |
@@ -36,7 +36,7 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 audio recovery and the Hyprland / `gtk.css` reload when those files are saved, idle dimming, locking and suspend, the lock before sleep) runs as a systemd
 user unit (`systemd/user/dots-sessiond.service`, installed and enabled by `dots.sh units`); `restart.sh`
 restarts it with `systemctl --user restart`. `dots.sh units` also installs `jellyfin-sync.service` and
-`.timer` without enabling them; the Services panel toggle (`sync-toggle.sh`) does that.
+`.timer` without enabling them; the Services panel toggle (`dots-sessiond sync`) does that.
 
 `dots-net serve` ([`apps/network`](../../apps/network/README.md)), the bar's network client and NetworkManager's
 secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and starts it again 2 s after it exits.
@@ -45,10 +45,10 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 |---|---|---|
 | `build-librepods.sh` | manual | Builds LibrePods at a pinned commit with the patches in `librepods/` (battery and controls JSON for `AirPodsBattery.qml`, a command socket for `airpods.sh`, AAC preferred over SBC-XQ) and installs it to `~/.local/bin/librepods`. |
 | `airpods.sh` | Bluetooth flyout AirPods section | `mode off\|anc\|transparency\|adaptive`, `conversation on\|off` and `ear-pause on\|off` (pause media when a bud leaves the ear; librepods keeps it in `~/.config/librepods/ear-detection`) go to the patched librepods over `$XDG_RUNTIME_DIR/librepods.sock`; `codec <MAC> aac\|sbc-xq\|sbc`, `codec-status <MAC>` and `reset-audio <MAC>` (card off and back, for a bud that went silent) act on the PipeWire card. |
-| `onedrive-sync.sh` | Settings app (Services, Sync tab), game mode (`stop`) | `run`: one two-way `onedrive --sync` of the whole OneDrive into the `onedrive-folder` setting, with notifications, the log in `~/.cache/onedrive-sync.log` and the last result for the panel; `login` opens kitty for `onedrive --reauth`; `status` prints key=value lines; `stop` ends a running sync; `auto` is `run` without the start and "nothing changed" notifications, for `onedrive-sync.timer` (off by default, switched by `sync-toggle.sh toggle onedrive`). |
+| `onedrive-sync.sh` | Settings app (Services, Sync tab), game mode (`stop`) | `run`: one two-way `onedrive --sync` of the whole OneDrive into the `onedrive-folder` setting, with notifications, the log in `~/.cache/onedrive-sync.log` and the last result for the panel; `login` opens kitty for `onedrive --reauth`; `status` prints key=value lines; `stop` ends a running sync; `auto` is `run` without the start and "nothing changed" notifications, for `onedrive-sync.timer` (off by default, switched by `dots-sessiond sync toggle onedrive`). |
 | `thunderbolt.sh` | Quickshell (`ThunderboltWatch.qml`) | `watch`: follows `boltctl monitor`; a Thunderbolt device still waiting to be allowed 2 s after it is plugged in gets a notification whose Open settings button opens `settings -p thunderbolt`. Exits 3 without a Thunderbolt controller or bolt, so the shell leaves it off. |
-| `immich-sync.sh` | cron (via `sync-toggle.sh`) | Runs once by default. `--daemon` flag for legacy loop mode (unused by current setup). Uses `immich-rs` (`~/.local/bin/immich-rs`) to upload `$PICTURES_DIR` (excluding `**/{ocr,Screenshots}/**`). |
-| `jellyfin-music-sync.sh` | `jellyfin-sync.timer` user timer (daily; switched by `sync-toggle.sh`) | Runs `jellyfin-music-rs sync --json` (`~/.local/bin/jellyfin-music-rs`) on the music folder and server address from the settings app, logs to `$JELLYFIN_LOG`, and notifies from its JSON summary. In a terminal without a login it asks for one. `--overwrite` downloads everything again. |
+| `immich-sync.sh` | cron (via `dots-sessiond sync`) | Runs once by default. `--daemon` flag for legacy loop mode (unused by current setup). Uses `immich-rs` (`~/.local/bin/immich-rs`) to upload `$PICTURES_DIR` (excluding `**/{ocr,Screenshots}/**`). |
+| `jellyfin-music-sync.sh` | `jellyfin-sync.timer` user timer (daily; switched by `dots-sessiond sync`) | Runs `jellyfin-music-rs sync --json` (`~/.local/bin/jellyfin-music-rs`) on the music folder and server address from the settings app, logs to `$JELLYFIN_LOG`, and notifies from its JSON summary. In a terminal without a login it asks for one. `--overwrite` downloads everything again. |
 
 ## Toggles (Hyprland keybind / Quickshell UI)
 
@@ -58,7 +58,6 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 | `clipboard-watch.sh` | restart.sh, settings app (Privacy) | (Re)starts `wl-paste --watch cliphist store` with the `clipboard-max-items` history length. |
 | `services-status.sh` | Settings app (Services, Sync) | One probe for the whole panel: prints `key=value` pairs on a single line — each session daemon's pgrep state, wayvnc, the WinApps container, both sync schedules, and the Jellyfin timer's next run as a unix timestamp. |
 | `wayvnc-toggle.sh` | Services panel "Remote access" toggle, or `Super+Ctrl+R` | Starts wayvnc if not running (bound to the Tailscale IPv4 when available, else loopback), waits until the port listens, kills it if running. Notifies only on failure. |
-| `sync-toggle.sh` | Services panel "Immich/Jellyfin sync" toggles | Immich: manages a cron entry between `# QSSYNC:immich` markers (off with a note when crontab is missing). Jellyfin: enables or disables `jellyfin-sync.timer`; `schedule jellyfin` writes a drop-in.  Commands: `status [all\|<kind>]`, `toggle <kind>`, `enable <kind>`, `disable <kind>`, `schedule <kind> '<cron-expr>'`. Self-installs commented-out lines on first call. |
 | `games-browser-toggle.sh` | Services panel "Games browser" row | `toggle\|start\|stop\|status` for the games-browser docker compose service (web UI on `http://127.0.0.1:8080/`); `status` prints 1 or 0. |
 | `winvm-toggle.sh` | Services panel "Windows VM" row | `toggle\|start\|stop\|status [--force]` for the WinApps Windows container. Stopping it is what frees the VM's RAM (WinApps' own pause keeps it resident); `status` prints 1 or 0. |
 
@@ -79,7 +78,6 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 | `idle-inhibit-toggle.sh` | Manual idle inhibit toggle; PID in `$XDG_RUNTIME_DIR/idle-inhibit.pid`. |
 | `claude-activity.sh` | Claude Code hooks | Reports working Claude Code sessions to Quickshell `IdleService` (`start`, `beat`, `stop`, `prune`), so the screen does not idle-lock mid-task. One file per session under `$XDG_RUNTIME_DIR/claude-activity/`; a session untouched for 15 minutes stops counting. Hook setup is in `docs/DAEMONS.md`. |
 | `idle-inhibit-hold.sh` | Started by Quickshell `IdleService` while media plays or a window is fullscreen. Holds a ScreenSaver inhibitor until terminated; the kernel ends it if Quickshell dies. |
-| `gamemode.sh` | Game mode `{toggle\|on\|off\|status}`: animations/gaps/rounding off, performance profile; Quickshell hides the bar and enables DND. Holds an idle inhibitor and pauses Immich/Jellyfin sync, night light and running Docker containers, then resumes only what it paused. State in `$XDG_RUNTIME_DIR/gamemode`, paused items in `gamemode.paused`. Each part can be switched off in the settings app (Gaming, `gamemode-*`); `feral` writes `~/.config/gamemode.ini` so Feral GameMode (`gamemoderun`) turns it on and off. |
 | `autostart-apps.sh` | Starts the apps in `~/.config/autostart` once per login (restart.sh runs it; a marker in `$XDG_RUNTIME_DIR` keeps a shell restart from starting them again). Follows the XDG rules: Hidden, X-GNOME-Autostart-enabled, OnlyShowIn/NotShowIn, TryExec. The settings app's Services panel manages the entries. |
 | `games.sh` | `list`: installed Steam games from every library as JSON (name, app id, cover art from Steam's cache), without Proton and runtimes. Read by the launchers' Games view (`GamesService.qml`). |
 

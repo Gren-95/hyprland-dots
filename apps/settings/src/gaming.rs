@@ -1,4 +1,4 @@
-//! Gaming panel: the game mode switch (scripts/gamemode.sh, whose state is
+//! Gaming panel: the game mode switch (dots-sessiond gamemode, whose state is
 //! $XDG_RUNTIME_DIR/gamemode), connected controllers with their battery
 //! (joysticks in /proc/bus/input/devices, batteries from UPower) and
 //! Hyprland's display options for games. What game mode does is ordinary
@@ -158,13 +158,6 @@ fn read_state() -> bool {
     parse_state(&std::fs::read_to_string(format!("{dir}/gamemode")).unwrap_or_default())
 }
 
-fn script() -> String {
-    crate::store::home()
-        .join(".config/scripts/gamemode.sh")
-        .to_string_lossy()
-        .into_owned()
-}
-
 impl State {
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
         match msg {
@@ -182,8 +175,13 @@ impl State {
             Msg::Set(on) => {
                 self.busy = true;
                 let arg = if on { "on" } else { "off" };
-                return Task::perform(system::run("bash", vec![script(), arg.into()], None), |r| {
-                    Msg::Done(r.map(|_| ()))
+                let command = vec!["gamemode".to_owned(), arg.to_owned()];
+                let run = move || system::run_blocking(&system::sessiond(), &command, None);
+                return Task::perform(system::spawn(run), |r| {
+                    Msg::Done(
+                        r.unwrap_or_else(|| Err("game mode stopped unexpectedly".into()))
+                            .map(|_| ()),
+                    )
                 });
             }
             Msg::Done(r) => {
