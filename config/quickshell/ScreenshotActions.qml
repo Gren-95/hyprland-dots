@@ -27,7 +27,7 @@ Scope {
     }
     // The actions live here, not on the buttons: the buttons sit inside the
     // card's Loader component, out of reach of the key handler.
-    function edit()   { runAction(["swappy", "-f", root.path]); }
+    function edit()   { runAction([Paths.home + "/.local/bin/dots-annotate", root.path]); }
     function ocr()    { runAction(["bash", Paths.scripts + "/screenshot-ocr.sh", root.path]); }
     function reveal() { runAction(["nautilus", root.path]); }
 

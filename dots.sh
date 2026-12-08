@@ -22,7 +22,6 @@ CONFIG_ITEMS=(
     "hypr"
     "kitty"
     "quickshell"
-    "swappy"
     "scripts"
     "wayvnc"
     "fish"
@@ -1196,6 +1195,19 @@ setup_settings_app() {
     log_success "Settings app installed: run settings, or settings -p <panel>"
 }
 
+# Screenshot editor (apps/annotate, Rust): built with cargo and installed to
+# ~/.local/bin/dots-annotate, which the screenshot card's Edit opens. Its
+# desktop entry offers it in "Open with" for pictures.
+setup_annotate() {
+    local app="$DOTS_DIR/apps/annotate"
+    log_info "Building the screenshot editor..."
+    cargo build --release --locked --manifest-path "$app/Cargo.toml" || return 1
+    install -Dm755 "$app/target/release/dots-annotate" "$HOME/.local/bin/dots-annotate" || return 1
+    mkdir -p "$HOME/.local/share/applications"
+    ln -sfn "$app/dots-annotate.desktop" "$HOME/.local/share/applications/dots-annotate.desktop"
+    log_success "Screenshot editor installed: ~/.local/bin/dots-annotate"
+}
+
 # Lock screen (apps/lockscreen, Rust): built with cargo and installed to
 # ~/.local/bin/dots-lock, which config/scripts/lock-screen.sh runs. Required:
 # without it nothing can lock the session (hyprlock is gone, no fallback).
@@ -1585,9 +1597,10 @@ cmd_setup() {
     setup_step "Network" setup_network
 
     echo ""
-    if ask "Build and install the settings app and upi (needs cargo)? (Y/n)" Y; then
+    if ask "Build and install the settings app, upi and the screenshot editor (needs cargo)? (Y/n)" Y; then
         setup_step "Settings app" setup_settings_app
         setup_step "upi" setup_upi
+        setup_step "Screenshot editor" setup_annotate
     fi
 
     # System setup

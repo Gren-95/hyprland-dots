@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Edit screenshot
+GenericName=Screenshot editor
+Comment=Draw arrows, boxes and text on a picture, blur or crop it, then copy or save it
+Exec=dots-annotate %f
+Icon=applications-graphics
+Terminal=false
+NoDisplay=true
+MimeType=image/png;image/jpeg;image/webp;
+Categories=Graphics;
+StartupWMClass=dots-annotate

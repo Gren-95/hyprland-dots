@@ -47,13 +47,13 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
 | **Hyprland compositor** | Window layout, workspaces, keyboard input, layer-shell protocol. |
 | **`config/scripts/`** | One-shot actions (screenshot/record/wallpaper/music). All notifications go through `config/scripts/lib/notify.sh`. |
 | **`dots-sessiond`** | The session daemon ([`apps/sessiond`](apps/sessiond/README.md), a systemd user unit): battery warnings, power profile, Bluetooth audio recovery and the config reload, from D-Bus, the sound server and inotify. |
-| **Quickshell** | Bar, popups, OSDs, notification daemon (replaces swaync), launcher (replaces rofi), polkit agent (replaces hyprpolkitagent). State for the bar's interactive bits (audio, brightness, BT) comes from `Quickshell.Services.*` modules talking directly to PipeWire / BlueZ / UPower / etc. Wi-Fi, wired, VPN and Tailscale are the Network flyout's, backed by `dots-net` ([`apps/network`](apps/network/README.md)), which Quickshell runs and which is also NetworkManager's secret agent (the Wi-Fi password prompt). |
+| **Quickshell** | Bar, popups, OSDs, notification daemon (replaces swaync), launcher (replaces rofi), polkit agent (replaces hyprpolkitagent). State for the bar's interactive bits (audio, brightness, BT) comes from `Quickshell.Services.*` modules talking directly to PipeWire / BlueZ / UPower / etc. Wi-Fi, wired, VPN and Tailscale are the Network flyout's, backed by `dots-net` ([`apps/network`](apps/network/README.md)), which Quickshell runs and which is also NetworkManager's secret agent (the Wi-Fi password prompt). The screenshot card's Edit opens `dots-annotate` ([`apps/annotate`](apps/annotate/README.md), replaces swappy). |
 | **`cron` / systemd timer** | Immich syncs hourly from cron; Jellyfin syncs daily from the `jellyfin-sync.timer` user timer (Persistent, so a missed run happens on the next boot); OneDrive hourly from `onedrive-sync.timer` when switched on, else only by hand. Both are switched on and off by `config/scripts/sync-toggle.sh` from the Sync tab of the settings app's Services panel. |
 
 ## Dotfiles plumbing
 
 `~/.config/<item>` is a symlink into this repo for every entry in
-`CONFIG_ITEMS` (hypr, kitty, quickshell, swappy, scripts, wayvnc, fish, ranger,
+`CONFIG_ITEMS` (hypr, kitty, quickshell, scripts, wayvnc, fish, ranger,
 btop, mpv, fastfetch, gtk-3.0, gtk-4.0, kdeglobals, immich, jellyfin). One
 entry point, `dots.sh`:
 

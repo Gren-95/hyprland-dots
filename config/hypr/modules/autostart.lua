@@ -20,7 +20,7 @@ end
 
 -- Silence Quickshell's per-desktop-entry parse warnings — they come from
 
--- system .desktop files we don't ship (swappy uses non-standard `\$` escapes
+-- system .desktop files we don't ship (some use non-standard `\$` escapes
 
 -- in Exec=) and can't fix. Keeps the qslog readable.
 hl.env("QT_LOGGING_RULES", "quickshell.desktopentry.warning=false")

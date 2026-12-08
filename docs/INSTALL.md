@@ -15,7 +15,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `dots-sessiond` — the session daemon: battery warnings, power profile, Bluetooth audio recovery and the Hyprland config reload ([`apps/sessiond`](../apps/sessiond/README.md)), built by `dots.sh setup` with `cargo`; not optional, the settings app calls it too
 - `hyprshutdown` — Logout in the power menu (closes apps before Hyprland exits)
 - Iosevka Nerd Font — font and icon glyphs everywhere; not packaged, `dots.sh setup` fetches it (see below)
-- `grim` `slurp` `swappy` — screenshots
+- `grim` `slurp` — screenshots (the editor is dots-annotate, [`apps/annotate`](../apps/annotate/README.md), built by `dots.sh setup`)
 - `tesseract` — OCR from screenshots
 - `gpu-screen-recorder` — screen recording
 - `firefox` — browser
@@ -67,7 +67,7 @@ sudo dnf copr enable errornointernet/quickshell  # only if lionheartp has no qui
 
 ```bash
 sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww \
-  hyprpicker grim slurp swappy tesseract \
+  hyprpicker grim slurp tesseract \
   tesseract-langpack-est ImageMagick wl-clipboard firefox \
   brightnessctl playerctl powerprofilesctl gpu-screen-recorder \
   network-manager-applet libnotify upower mpv bc curl gnome-keyring \
