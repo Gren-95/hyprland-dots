@@ -125,14 +125,78 @@ fn nmcli(list: &[&str]) -> Result<String, String> {
     system::run_blocking("nmcli", &args(list), None)
 }
 
+/// Whether a VPN service type is NetworkManager's Tailscale plugin. Tailscale's
+/// own daemon runs that connection, so it is Tailscale and no other VPN.
+fn is_tailscale_plugin(service: &str) -> bool {
+    service.rsplit('.').next() == Some("tailscale")
+}
+
+/// UUIDs of the active NetworkManager VPNs (WireGuard and VPN plugins) in
+/// `nmcli -t -f UUID,TYPE connection show --active` output that go down
+/// before `keep` comes up: all but `keep` and the Tailscale plugin connection.
+/// `service` names a "vpn" connection's service type by uuid.
+pub fn vpns_to_take_down(active: &str, keep: Option<&str>, service: impl Fn(&str) -> String) -> Vec<String> {
+    active
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .filter(|(uuid, _)| Some(*uuid) != keep)
+        .filter(|(uuid, kind)| match *kind {
+            "wireguard" => true,
+            "vpn" => !is_tailscale_plugin(&service(uuid)),
+            _ => false,
+        })
+        .map(|(uuid, _)| uuid.to_string())
+        .collect()
+}
+
+/// Takes the active NetworkManager VPNs down, `keep` excepted.
+pub fn down_active(keep: Option<&str>) -> Result<(), String> {
+    let active = nmcli(&["-t", "-f", "UUID,TYPE", "connection", "show", "--active"])?;
+    let problems: Vec<String> = vpns_to_take_down(&active, keep, service_type)
+        .iter()
+        .filter_map(|uuid| nmcli(&["connection", "down", "uuid", uuid]).err())
+        .collect();
+    joined(problems)
+}
+
+/// The service type of a "vpn" connection: "org.freedesktop.NetworkManager.openvpn"…
+fn service_type(uuid: &str) -> String {
+    nmcli(&["-g", "vpn.service-type", "connection", "show", "uuid", uuid])
+        .unwrap_or_default()
+        .trim()
+        .to_string()
+}
+
 fn load() -> Result<Vec<Vpn>, String> {
     let out = nmcli(&["-t", "-f", "NAME,UUID,TYPE,ACTIVE", "connection", "show"])?;
-    Ok(parse_vpns(&out, |uuid| {
-        nmcli(&["-g", "vpn.service-type", "connection", "show", "uuid", uuid])
-            .unwrap_or_default()
-            .trim()
-            .to_string()
-    }))
+    Ok(parse_vpns(&out, service_type))
+}
+
+/// Ok when nothing went wrong, else every problem in one error.
+fn joined(problems: Vec<String>) -> Result<(), String> {
+    if problems.is_empty() {
+        Ok(())
+    } else {
+        Err(problems.join("; "))
+    }
+}
+
+/// Switches a VPN. One VPN at a time: before one comes up, the other
+/// NetworkManager VPNs and Tailscale go down. What would not go down is in
+/// the error, but does not stop the VPN from coming up.
+fn switch(uuid: &str, on: bool) -> Result<(), String> {
+    let others = if on {
+        joined(
+            [down_active(Some(uuid)), crate::tailscale::down_if_running()]
+                .into_iter()
+                .filter_map(Result::err)
+                .collect(),
+        )
+    } else {
+        Ok(())
+    };
+    nmcli(&["connection", if on { "up" } else { "down" }, "uuid", uuid])?;
+    others
 }
 
 fn info(uuid: &str) -> Info {
@@ -328,8 +392,7 @@ impl State {
             Msg::Refreshed(Err(e)) => self.error = Some(e),
             Msg::Set(uuid, on) => {
                 self.busy = Some(uuid.clone());
-                let verb = if on { "up" } else { "down" };
-                return spawn_done(move || nmcli(&["connection", verb, "uuid", &uuid]).map(|_| ()));
+                return spawn_done(move || switch(&uuid, on));
             }
             Msg::ToggleDetails(uuid) => {
                 if self.open.as_ref().is_some_and(|(u, _)| *u == uuid) {
@@ -584,6 +647,37 @@ impl State {
 
 #[cfg(test)]
 mod tests {
+    fn openvpn(_uuid: &str) -> String {
+        "org.freedesktop.NetworkManager.openvpn".into()
+    }
+
+    #[test]
+    fn vpns_to_take_down_are_wireguard_and_vpn_connections() {
+        let active = "p33:wireguard\nwifi-uuid:802-11-wireless\nw:vpn\ntun-uuid:tun\nlo-uuid:loopback\n";
+        assert_eq!(vpns_to_take_down(active, None, openvpn), ["p33", "w"]);
+        assert!(vpns_to_take_down("", None, openvpn).is_empty());
+    }
+
+    #[test]
+    fn the_vpn_coming_up_is_not_taken_down() {
+        let active = "p33:wireguard\nw:vpn\nnew:wireguard\n";
+        assert_eq!(vpns_to_take_down(active, Some("new"), openvpn), ["p33", "w"]);
+        assert_eq!(
+            vpns_to_take_down("new:vpn\n", Some("new"), openvpn),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn networkmanagers_tailscale_connection_is_not_taken_down() {
+        let active = "ts:vpn\np33:wireguard\nw:vpn\n";
+        let service = |uuid: &str| match uuid {
+            "ts" => "org.freedesktop.NetworkManager.tailscale".to_string(),
+            _ => openvpn(uuid),
+        };
+        assert_eq!(vpns_to_take_down(active, None, service), ["p33", "w"]);
+    }
+
     use super::*;
 
     const KEY: &str = "N3IkjWjh9PFh3Wo0srltI6X8pm9EJbc3hTu0sFfxSwE=";

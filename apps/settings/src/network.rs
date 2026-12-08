@@ -371,8 +371,21 @@ impl State {
                 self.busy = Some(name.clone());
                 return act(vec!["connection".into(), "delete".into(), "id".into(), name], None);
             }
-            Msg::Vpn(m) => return self.vpn.update(m).map(Msg::Vpn),
-            Msg::Tailscale(m) => return self.tailscale.update(m).map(Msg::Tailscale),
+            Msg::Vpn(_) | Msg::Tailscale(_) => {
+                let settle = settles(&msg);
+                let task = match msg {
+                    Msg::Vpn(m) => self.vpn.update(m).map(Msg::Vpn),
+                    Msg::Tailscale(m) => self.tailscale.update(m).map(Msg::Tailscale),
+                    _ => unreachable!(),
+                };
+                if !settle {
+                    return task;
+                }
+                // The one-VPN rule turns the other VPN off a moment after this
+                // switch finished: look again so its switch shows it.
+                let again = Task::perform(system::spawn(|| std::thread::sleep(VPN_SETTLE)), |_| Msg::Refresh);
+                return Task::batch([task, again]);
+            }
             Msg::HiddenSsid(text) => self.hidden_ssid = text,
             Msg::HiddenPassword(text) => self.hidden_password = text,
             Msg::HiddenDialog(open) => {
@@ -627,8 +640,28 @@ impl State {
     }
 }
 
+/// How long after a VPN switch the list is read again (see `settles`).
+const VPN_SETTLE: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// A VPN or Tailscale switch that just finished: other VPNs may still be
+/// going down because of it.
+fn settles(msg: &Msg) -> bool {
+    matches!(
+        msg,
+        Msg::Vpn(crate::vpn::Msg::Done(_)) | Msg::Tailscale(crate::tailscale::Msg::Done(_))
+    )
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_finished_vpn_switch_is_checked_again() {
+        assert!(settles(&Msg::Vpn(crate::vpn::Msg::Done(Ok(())))));
+        assert!(settles(&Msg::Tailscale(crate::tailscale::Msg::Done(Ok(String::new())))));
+        assert!(!settles(&Msg::Vpn(crate::vpn::Msg::Refresh)));
+        assert!(!settles(&Msg::Refresh));
+    }
+
     use super::*;
 
     #[test]

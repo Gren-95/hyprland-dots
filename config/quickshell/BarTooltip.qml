@@ -39,6 +39,7 @@ PopupWindow {
             id: label
             anchors.centerIn: parent
             text: tip.text
+            textFormat: Text.PlainText   // SSIDs and app labels: never markup
             color: Theme.fgDim
             font.family: Theme.font
             font.pixelSize: Theme.fontSize.sm

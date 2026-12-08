@@ -18,7 +18,7 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 | `lib/env.sh` | `load_util_env` loads `util.env` (`KEY=VALUE`) into the environment. |
 | `lib/screenshot.sh` | `capture_region "X,Y WxH"`: grim, wl-copy, notify, print path. Folder, PNG or JPEG, cursor and clipboard copy come from the `shot-*` settings (settings app, Screenshots & recording panel). Shared by `screenshot.sh` and `screenshot-window.sh`. |
 | `lib/settings.sh` | `setting <file> <default>`, `valid <value> <regex> <default>`, `setting_dir <file> <default>`: read the Quickshell settings store from scripts (screenshots, screen recording). |
-| `lib/deps.sh` | Required/optional command lists and the dnf package list, shared by `dots.sh setup` and `doctor.sh`. |
+| `lib/deps.sh` | Required/optional command lists and the dnf package list, shared by `dots.sh setup` and `doctor.sh`. `nm-applet` is no longer a required command; its package stays in the dnf list for `nm-connection-editor`. |
 | `paths.sh` | Canonical user-path env vars (`PICTURES_DIR`, `WALLPAPER_DIR`, `RECORDINGS_DIR`, `CACHE_DIR`, etc.). Sourced by every consumer. |
 
 ## Helpers and config
@@ -36,6 +36,9 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 (`systemd/user/*.service`, installed and enabled by `dots.sh units`); `restart.sh` restarts them with
 `systemctl --user restart`. `dots.sh units` also installs `jellyfin-sync.service` and
 `.timer` without enabling them; the Services panel toggle (`sync-toggle.sh`) does that.
+
+`dots-net serve` ([`apps/network`](../../apps/network/README.md)), the bar's network client and NetworkManager's
+secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and starts it again 2 s after it exits.
 
 | File | Spawned by | What it does |
 |---|---|---|
@@ -66,7 +69,7 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 
 | File | What it does |
 |---|---|
-| `doctor.sh` | Read-only health check: required commands, user units, executable bits, dots.sh symlinks. Exit 1 on failure. |
+| `doctor.sh` | Read-only health check: required commands, user units, executable bits, dots.sh symlinks, the lock screen (`dots-lock`) and the network client (`~/.local/bin/dots-net`, FAIL when it is missing or broken; WARN when nm-applet runs beside it). Exit 1 on failure. |
 | `screenshot-window.sh` | Screenshot of the active window (`hyprctl activewindow -j`), same save/copy/notify as `screenshot.sh`. |
 | `gallery-shots.sh` | Retakes the README gallery pictures: switches to an empty workspace, opens each popup via its Quickshell global shortcut (and fires a test notification for the toast), then crops to the area that differs from a baseline capture. `gallery-shots.sh [name...]` retakes only named shots, `--list` prints them. Restores your workspace. Swaps the clipboard history for demo entries and strips the owner prefix from Bluetooth names while shooting, then restores both. Skips `desktop.png`, `bar.png`, `wallpaper.png` and `lockscreen.png` (taken by hand). |
 | `night.sh` | `toggle\|on\|off\|status\|resume\|apply` night light via `hyprsunset`. Temperature and an optional from/to schedule come from the `night-*` settings (settings app, Appearance); a schedule runs as hyprsunset profiles in `~/.config/hypr/hyprsunset.conf`. `resume` starts a scheduled one at login, `apply` restarts a running one with new settings. |
@@ -102,5 +105,5 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 | `hyprlock-art.sh` | `lock-screen.sh`, hypridle pre-sleep hook, dots-lock (`--print`, every 3 s) | Copies the current MPRIS album art to `$LOCK_ART` for the lock screen. Also points the lock background at a random wallpaper, the desktop one or a chosen picture (`lock-background`) and writes the blurred copy dots-lock shows (`$LOCK_BG_BLUR`). |
 | `hyprlock-status.sh` | dots-lock | Prints the battery line or the current track title / artist for the lock screen. Prints nothing when there is nothing to show. |
 | `hyprlock-weather.sh` | dots-lock | Prints the current weather for the lock screen corner, using the quickshell weather settings and open-meteo. Caches the last reading for when the network is down. |
-| `restart.sh` | `Super+B` | Restarts every userspace service: xdg-desktop-portal, gnome-keyring, Quickshell, awww-daemon (restoring the saved wallpaper), hypridle, the four session units, cliphist, dotwatch. Sets GTK theme, fallback monitor. Logs OK/FAILED per step to stdout. |
+| `restart.sh` | `Super+B` | Restarts every userspace service: xdg-desktop-portal, gnome-keyring, Quickshell, awww-daemon (restoring the saved wallpaper), hypridle, the four session units, cliphist, dotwatch. Stops a leftover nm-applet (it is not started: networking is Quickshell's `dots-net`). Sets GTK theme, fallback monitor. Logs OK/FAILED per step to stdout. |
 | `generate-avatar.sh` | `dots.sh setup`, settings app (Users) | Python+Pillow renders a circular initials avatar from `$USER` and sets it through AccountsService (`SetIconFile` over D-Bus, no sudo), which keeps it in `/var/lib/AccountsService/icons/$USER` (used as lockscreen avatar). |

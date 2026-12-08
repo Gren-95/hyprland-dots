@@ -21,6 +21,22 @@ const CONTROL_WIDTH: f32 = 300.0;
 /// The switch tree that is open, by setting file.
 pub type OpenTree = Option<&'static str>;
 
+/// A flag's default, from the setting's own defaults.
+fn flag_default(s: &Setting, key: &str) -> bool {
+    match s.default {
+        crate::schema::Default::Flags(defaults) => defaults.iter().any(|(k, on)| *k == key && *on),
+        _ => false,
+    }
+}
+
+/// Whether a flag is on: what the file says, else its default, as the shell
+/// reads `event-toasts.json`.
+fn flag_on(s: &Setting, map: &serde_json::Value, key: &str) -> bool {
+    map.get(key)
+        .and_then(|v| v.as_bool())
+        .unwrap_or_else(|| flag_default(s, key))
+}
+
 /// The options of a Flags or Toggles setting: (label, on, message that
 /// flips it).
 fn check_items(
@@ -38,7 +54,7 @@ fn check_items(
                 flags
                     .iter()
                     .map(|(key, label)| {
-                        let on = map.get(*key).and_then(|v| v.as_bool()).unwrap_or(false);
+                        let on = flag_on(s, &map, key);
                         let mut next = map.as_object().cloned().unwrap_or_default();
                         next.insert(key.to_string(), serde_json::Value::Bool(!on));
                         (
@@ -346,6 +362,12 @@ fn pair_value<'s>(on: [bool; 2], options: &[(&'s str, &str); 2], none: &'s str, 
 
 /// Whether every file of the setting holds its default.
 pub fn is_default(s: &Setting, values: &HashMap<&'static str, Value>) -> bool {
+    // A flag the file lacks is at its default.
+    if let (Control::Flags(flags), Some(Value::Json(map))) = (&s.control, values.get(s.file)) {
+        return flags
+            .iter()
+            .all(|(key, _)| flag_on(s, map, key) == flag_default(s, key));
+    }
     s.files()
         .into_iter()
         .all(|(file, _, default)| values.get(file).is_none_or(|v| *v == default))
@@ -421,5 +443,78 @@ mod tests {
             .unwrap();
         values.insert("sysmon-show-ram", Value::Bool(false));
         assert!(!is_default(group, &values));
+    }
+
+    fn event_toasts() -> &'static Setting {
+        crate::schema::all_settings()
+            .find(|s| s.file == "event-toasts.json")
+            .unwrap()
+    }
+
+    fn toasts_shown(file: Option<serde_json::Value>) -> Vec<(&'static str, bool)> {
+        let mut values = HashMap::new();
+        if let Some(map) = file {
+            values.insert("event-toasts.json", Value::Json(map));
+        }
+        check_items(event_toasts(), &values)
+            .unwrap()
+            .into_iter()
+            .map(|(label, on, _)| (label, on))
+            .collect()
+    }
+
+    #[test]
+    fn a_flag_missing_from_the_file_shows_its_default() {
+        let defaults = vec![
+            ("Charger", true),
+            ("VPN", true),
+            ("Network", true),
+            ("Audio output", false),
+            ("Keyboard layout", false),
+        ];
+        // No file at all.
+        assert_eq!(toasts_shown(None), defaults);
+        // A file written before the Network switch existed.
+        let old = serde_json::json!({"charger": true, "vpn": true, "audio": false, "layout": false});
+        assert_eq!(toasts_shown(Some(old)), defaults);
+        // What the file says wins over the default, in both directions.
+        let set = serde_json::json!({"charger": false, "network": false, "layout": true});
+        assert_eq!(
+            toasts_shown(Some(set)),
+            vec![
+                ("Charger", false),
+                ("VPN", true),
+                ("Network", false),
+                ("Audio output", false),
+                ("Keyboard layout", true),
+            ]
+        );
+    }
+
+    #[test]
+    fn flipping_a_missing_flag_writes_the_opposite_of_its_default() {
+        let mut values = HashMap::new();
+        values.insert("event-toasts.json", Value::Json(serde_json::json!({"audio": true})));
+        let items = check_items(event_toasts(), &values).unwrap();
+        let (_, _, press) = items.into_iter().find(|(label, _, _)| *label == "Network").unwrap();
+        match press {
+            Some(Message::Set("event-toasts.json", Value::Json(map))) => {
+                assert_eq!(map.get("network"), Some(&serde_json::json!(false)));
+                assert_eq!(map.get("audio"), Some(&serde_json::json!(true)));
+            }
+            _ => panic!("Network does not write the file"),
+        }
+    }
+
+    #[test]
+    fn a_file_without_the_new_flag_is_still_at_its_defaults() {
+        let s = event_toasts();
+        let mut values = HashMap::new();
+        let old = serde_json::json!({"charger": true, "vpn": true, "audio": false, "layout": false});
+        values.insert("event-toasts.json", Value::Json(old));
+        assert!(is_default(s, &values));
+        let turned_off = serde_json::json!({"charger": true, "vpn": true, "network": false, "audio": false});
+        values.insert("event-toasts.json", Value::Json(turned_off));
+        assert!(!is_default(s, &values));
     }
 }

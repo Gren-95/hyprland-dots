@@ -1192,6 +1192,34 @@ setup_lockscreen() {
     log_success "Lock screen installed: ~/.local/bin/dots-lock"
 }
 
+# A per-user autostart entry that hides the package's own nm-applet entry
+# (nm-applet stays installed for nm-connection-editor but must not run beside
+# dots-net, which is the secret agent). The settings app's "Apps at login"
+# panel edits this directory too, so an entry that is already there is not
+# overwritten: one with Hidden=true is left as it is, any other is reported.
+hide_nm_applet() {
+    local entry="$HOME/.config/autostart/nm-applet.desktop"
+    mkdir -p "$(dirname "$entry")" || return 1
+    if [[ ! -e $entry ]]; then
+        printf '[Desktop Entry]\nHidden=true\n' >"$entry" || return 1
+    elif ! grep -qx 'Hidden=true' "$entry"; then
+        log_warning "$entry exists without Hidden=true, so nm-applet can keep starting from it beside dots-net. Remove it or set Hidden=true, then re-run: dots.sh setup"
+    fi
+}
+
+# Network (apps/network, Rust): built with cargo and installed to
+# ~/.local/bin/dots-net, which Quickshell runs (NetworkService.qml). It is
+# NetworkManager's secret agent too, so it is required: without it Wi-Fi
+# networks that need a password cannot be joined.
+setup_network() {
+    local app="$DOTS_DIR/apps/network"
+    log_info "Building the network client..."
+    cargo build --release --locked --manifest-path "$app/Cargo.toml" || return 1
+    install -Dm755 "$app/target/release/dots-net" "$HOME/.local/bin/dots-net" || return 1
+    hide_nm_applet || return 1
+    log_success "Network client installed: ~/.local/bin/dots-net"
+}
+
 # upi (apps/upi): checks and updates every package source, `upi --help`.
 setup_upi() {
     local app="$DOTS_DIR/apps/upi"
@@ -1291,22 +1319,18 @@ setup_tmpfiles() {
     done
 }
 
-# NetworkManager dispatcher scripts (system/NetworkManager/dispatcher.d),
-# installed root-owned to /etc/NetworkManager/dispatcher.d; NetworkManager
-# refuses scripts that are not owned by root. 90-dots-one-vpn keeps a single
-# VPN up at a time.
-setup_nm_dispatcher() {
-    local file name dest=/etc/NetworkManager/dispatcher.d
-    [[ -d $dest ]] || return 0
-    for file in "$DOTS_DIR"/system/NetworkManager/dispatcher.d/*; do
-        name=$(basename "$file")
-        log_info "Installing $name to $dest (needs sudo)..."
-        if sudo install -o root -g root -m755 "$file" "$dest/$name"; then
-            log_success "$name installed"
-        else
-            log_warning "Could not install $name"
-        fi
-    done
+# The one-VPN dispatcher script an older setup installed to
+# /etc/NetworkManager/dispatcher.d is gone: dots-net and the settings app turn
+# the other VPNs off themselves when they switch one on.
+remove_nm_dispatcher() {
+    local installed=/etc/NetworkManager/dispatcher.d/90-dots-one-vpn
+    [[ -e $installed ]] || return 0
+    log_info "Removing the retired one-VPN dispatcher script $installed (needs sudo)..."
+    if sudo rm -f "$installed"; then
+        log_success "$installed removed"
+    else
+        log_warning "Could not remove $installed"
+    fi
 }
 
 # System units (system/systemd), installed to /etc/systemd/system and enabled.
@@ -1363,7 +1387,7 @@ system_setup() {
     setup_sysctl
     setup_tmpfiles
     setup_systemd_units
-    setup_nm_dispatcher
+    remove_nm_dispatcher
     setup_gdm_login
     setup_teamviewer
 
@@ -1511,6 +1535,9 @@ cmd_setup() {
 
     # Nothing else locks the session, so this one is not optional.
     setup_step "Lock screen" setup_lockscreen
+
+    # The bar's Network flyout and Wi-Fi password prompt run on it.
+    setup_step "Network" setup_network
 
     echo ""
     if ask "Build and install the settings app and upi (needs cargo)? (Y/n)" Y; then
