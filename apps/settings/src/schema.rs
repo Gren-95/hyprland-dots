@@ -720,7 +720,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::MOUSE,
         group: Group::InputOutput,
         page: Page::Mouse,
-        keywords: "pointer cursor speed acceleration scroll wheel touchpad trackpad tap click gestures swipe left-handed",
+        keywords: "pointer cursor speed acceleration scroll wheel touchpad trackpad tap click gestures swipe left-handed hide idle typing warp jump paste middle",
         sections: &[],
     },
     Panel {
@@ -879,7 +879,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::APP_WINDOW,
         group: Group::Appearance,
         page: Page::Windows,
-        keywords: "gaps border rounding blur shadow animations opacity tiling dwindle master focus follows mouse rule app float floating size transparent see-through workspace class",
+        keywords: "gaps border rounding blur shadow animations opacity tiling dwindle master scrolling monocle focus follows mouse rule app float floating size transparent see-through workspace class wobble wobbly jelly motion glow dim acrylic frost glass xray snap snapping split back forth drag",
         sections: &[Section {
             title: "Focused window border",
             settings: &[

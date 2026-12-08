@@ -1,4 +1,4 @@
-//! A panel of plain Hyprland options (Mouse & Touchpad, later Windows):
+//! A panel of plain Hyprland options (Windows, Mouse & Touchpad):
 //! declared as sections of rows, read with `hyprctl getoption` and saved
 //! through hypr.rs, which writes only the options the user changed.
 
@@ -83,6 +83,37 @@ impl Row {
             | Row::Slider { option, .. } => option,
         }
     }
+}
+
+/// Rows that only matter while another option has a value (UI.md: they
+/// hide while their switch is off): (option, the option it follows, the
+/// value that shows it).
+const SHOWN_WHEN: &[(&str, &str, &str)] = &[
+    ("decoration:wobble:intensity", "decoration:wobble:enabled", "true"),
+    ("decoration:blur:variant", "decoration:blur:enabled", "true"),
+    ("decoration:blur:size", "decoration:blur:enabled", "true"),
+    ("decoration:blur:passes", "decoration:blur:enabled", "true"),
+    ("decoration:blur:popups", "decoration:blur:enabled", "true"),
+    ("decoration:blur:xray", "decoration:blur:enabled", "true"),
+    ("decoration:blur:proportional", "decoration:blur:enabled", "true"),
+    ("decoration:shadow:range", "decoration:shadow:enabled", "true"),
+    ("decoration:dim_strength", "decoration:dim_inactive", "true"),
+    ("dwindle:preserve_split", "general:layout", "dwindle"),
+];
+
+/// An option value as SHOWN_WHEN spells it: text as it is, anything else
+/// as JSON ("true", "2").
+fn as_text(value: &Json) -> String {
+    value.as_str().map_or_else(|| value.to_string(), String::from)
+}
+
+/// Whether a row shows with these values. A row whose switch has no value
+/// (not in this Hyprland) shows.
+fn shown(option: &str, values: &HashMap<&'static str, Json>) -> bool {
+    SHOWN_WHEN
+        .iter()
+        .filter(|(o, ..)| *o == option)
+        .all(|(_, follows, wanted)| values.get(follows).is_none_or(|v| as_text(v) == *wanted))
 }
 
 #[derive(Default)]
@@ -202,7 +233,12 @@ impl State {
             );
         }
         for section in sections {
-            let rows = section.rows.iter().filter_map(|r| self.row(r)).collect();
+            let rows = section
+                .rows
+                .iter()
+                .filter(|r| shown(r.option(), &self.values))
+                .filter_map(|r| self.row(r))
+                .collect();
             body = ui::section(body, section.title, rows);
         }
         body
@@ -310,5 +346,38 @@ mod tests {
         assert_eq!(format_value(-0.5, Format::Signed), "-50%");
         assert_eq!(format_value(1.5, Format::Times), "1.5×");
         assert_eq!(format_value(500.0, Format::Unit("px")), "500 px");
+    }
+
+    #[test]
+    fn hides_rows_while_their_switch_is_off() {
+        let mut values = HashMap::new();
+        values.insert("decoration:blur:enabled", json!(false));
+        values.insert("general:layout", json!("master"));
+        assert!(!shown("decoration:blur:variant", &values));
+        assert!(!shown("dwindle:preserve_split", &values));
+        assert!(shown("decoration:blur:enabled", &values));
+        values.insert("decoration:blur:enabled", json!(true));
+        values.insert("general:layout", json!("dwindle"));
+        assert!(shown("decoration:blur:variant", &values));
+        assert!(shown("dwindle:preserve_split", &values));
+    }
+
+    #[test]
+    fn shows_rows_whose_switch_this_hyprland_lacks() {
+        assert!(shown("decoration:dim_strength", &HashMap::new()));
+    }
+
+    #[test]
+    fn every_shown_when_names_a_row() {
+        let rows: Vec<&str> = [crate::windows::SECTIONS, crate::mouse::SECTIONS]
+            .iter()
+            .flat_map(|sections| sections.iter())
+            .flat_map(|s| s.rows.iter())
+            .map(Row::option)
+            .collect();
+        for (option, follows, _) in SHOWN_WHEN {
+            assert!(rows.contains(option), "{option} is not a row");
+            assert!(rows.contains(follows), "{follows} is not a row");
+        }
     }
 }
