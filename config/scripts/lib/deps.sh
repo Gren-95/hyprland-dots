@@ -16,7 +16,7 @@ DEPS_REQUIRED=(
     hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker hypridle
     grim slurp swappy wl-copy wl-paste cliphist tesseract convert magick bc
     firefox brightnessctl playerctl powerprofilesctl upower mpv
-    gpu-screen-recorder inotifywait gnome-keyring-daemon nm-applet nmcli
+    gpu-screen-recorder inotifywait gnome-keyring-daemon nmcli
     notify-send busctl gsettings jq curl pactl wpctl bluetoothctl python3 fish ranger
     hyprshutdown timeshift fzf
 )
@@ -43,6 +43,7 @@ DEPS_OPTIONAL=(
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light
     boltctl              # bolt: Thunderbolt devices (settings Privacy, thunderbolt.sh)
     onedrive             # scripts/onedrive-sync.sh (manual OneDrive sync, Services Sync tab)
+    speedtest-cli        # Network flyout speed test
 )
 
 DEPS_DNF=(

@@ -2,8 +2,8 @@
 # doctor.sh - Read-only health check of the dotfiles install.
 #
 # Checks: required commands, PyGObject, systemd user units (daemons active, none
-# failed), scripts executable, symlinks managed by dots.sh, and the PAM
-# service the lock screen checks passwords with. Prints
+# failed), scripts executable, symlinks managed by dots.sh, the PAM
+# service the lock screen checks passwords with, and the network client. Prints
 # PASS/FAIL/WARN lines and a summary; exits 1 when anything FAILed. Changes
 # nothing.
 #
@@ -148,6 +148,21 @@ check_lockscreen() {
     fi
 }
 
+# dots-net (apps/network) is the bar's Network flyout and NetworkManager's
+# secret agent: without it a Wi-Fi network that needs a password cannot be
+# joined. nm-applet running beside it answers the same password requests, so
+# the two fight over who asks.
+check_network() {
+    if "$HOME/.local/bin/dots-net" --version >/dev/null 2>&1; then
+        pass "network client runs: ~/.local/bin/dots-net"
+    else
+        fail "dots-net missing or broken: the Network flyout and Wi-Fi passwords do not work; run dots.sh setup"
+    fi
+    if pgrep -x nm-applet >/dev/null 2>&1; then
+        warn "nm-applet is running beside dots-net: stop it (pkill -x nm-applet); restart.sh no longer starts it"
+    fi
+}
+
 # system/systemd/dots-fprintd-sleep-stop.service restarts fprintd across sleep;
 # without it the fingerprint sensor can count as overheated for minutes after
 # wake (libfprint's cool-down clock stops during sleep).
@@ -160,18 +175,13 @@ check_fprintd_sleep_stop() {
     fi
 }
 
-# system/NetworkManager/dispatcher.d/90-dots-one-vpn keeps one VPN up at a
-# time; NetworkManager only runs it from /etc, root-owned and up to date.
-check_one_vpn() {
+# dots-net and the settings app keep one VPN up at a time themselves. The
+# dispatcher script an older setup installed would turn VPNs off behind their
+# back.
+check_old_one_vpn_dispatcher() {
     local installed=/etc/NetworkManager/dispatcher.d/90-dots-one-vpn
-    command -v nmcli >/dev/null 2>&1 || return 0
-    if [[ ! -x $installed ]]; then
-        warn "90-dots-one-vpn not installed: several VPNs can be on at once; run dots.sh setup"
-    elif ! cmp -s "$installed" "$DOTS_DIR/system/NetworkManager/dispatcher.d/90-dots-one-vpn"; then
-        warn "90-dots-one-vpn in /etc differs from the repo; run dots.sh setup"
-    else
-        pass "one VPN at a time (90-dots-one-vpn)"
-    fi
+    [[ -e $installed ]] || return 0
+    warn "old one-VPN dispatcher script still installed: run dots.sh setup or sudo rm $installed"
 }
 
 # A Himax HM1092 IR sensor without its kernel driver blocks the IPU6 webcam
@@ -192,8 +202,9 @@ check_scripts_executable
 check_symlinks
 check_lock_pam
 check_lockscreen
+check_network
 check_fprintd_sleep_stop
-check_one_vpn
+check_old_one_vpn_dispatcher
 check_webcam_ir_fix
 
 echo

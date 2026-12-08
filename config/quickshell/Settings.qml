@@ -171,7 +171,10 @@ Scope {
     property bool nightSchedule: false
     property string nightFrom: "21:00"
     property string nightTo: "07:00"
-    property var eventToasts: ({ charger: true, vpn: true, audio: false, layout: false })
+    // A switch missing from event-toasts.json (one added after the file was
+    // written) takes its default from here.
+    readonly property var eventToastDefaults: ({ charger: true, vpn: true, network: true, audio: false, layout: false })
+    property var eventToasts: eventToastDefaults
     property string weatherLocation: ""        // city name; empty = weather off
     property bool weatherFahrenheit: false
     // Screenshots: lib/screenshot.sh reads the shot-* files; the shell reads

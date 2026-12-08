@@ -11,6 +11,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `cliphist` + `wl-clipboard` — clipboard history (Quickshell shows the picker)
 - `awww` `hyprpicker` `hypridle` — wallpaper, color picker, idle daemon
 - `dots-lock` — the lock screen ([`apps/lockscreen`](../apps/lockscreen/README.md)), built by `dots.sh setup` with `cargo` and `pam-devel`; not optional, nothing else locks the session
+- `dots-net` — the bar's Network flyout and NetworkManager's secret agent, which asks for Wi-Fi passwords ([`apps/network`](../apps/network/README.md)), built by `dots.sh setup` with `cargo`; not optional, without it a Wi-Fi network that needs a password cannot be joined
 - `hyprshutdown` — Logout in the power menu (closes apps before Hyprland exits)
 - Iosevka Nerd Font — font and icon glyphs everywhere; not packaged, `dots.sh setup` fetches it (see below)
 - `grim` `slurp` `swappy` — screenshots
@@ -30,7 +31,8 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `ranger` — TUI file manager
 - `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
 - `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `thumbnailers/woff2.thumbnailer`)
-- `mpv` `network-manager-applet` `libnotify` `upower` — music player, tray network applet, notifications, battery
+- `mpv` `libnotify` `upower` — music player, notifications, battery
+- `network-manager-applet` — only for `nm-connection-editor` (enterprise Wi-Fi and other connections the Network flyout cannot edit); `nm-applet` itself is not started, see the setup list
 - Optional, per feature: `zoxide` (directory jumping), `wayvnc` (remote access, `Super+Ctrl+R`), `btop`
   (TUI system monitor), `hyprsunset` (night light), `tailscale`, `docker` (Windows VM, games browser),
   `evtest` (hold-Super detection for the overview and wallpaper deck), `cronie` (Immich schedule),
@@ -136,6 +138,7 @@ The setup script will:
 - Link the desktop entry overrides in `applications/` into `~/.local/share/applications`: kitty runs every window in one process, and TeamViewer starts its daemon only while the app is open (`dots-teamviewer` in `~/.local/bin`)
 - Link the Nautilus thumbnailers (3MF, PSD, STL, GLB, OBJ, WOFF2, AppImage), and install the programs the 3D and AppImage ones run to `/usr/local/bin` (sudo)
 - Build the lock screen to `~/.local/bin/dots-lock` (always; nothing else locks the session) and remove an old patched `/usr/local/bin/hyprlock`
+- Build the network client to `~/.local/bin/dots-net` (always; it is NetworkManager's secret agent) and write `~/.config/autostart/nm-applet.desktop` with `Hidden=true`, so nm-applet from `network-manager-applet` never starts beside it (an existing `nm-applet.desktop` is never overwritten: one with `Hidden=true` is left alone, any other gets a warning)
 - Build the settings app to `~/.local/bin/settings` and add its launcher entry
 - Build `upi`, the updater, to `~/.local/bin/upi`
 - Install and enable the systemd user units (`dots.sh units`)
@@ -147,7 +150,7 @@ The setup script will:
   ([`system/dkms/ipu-bridge-noir`](../system/dkms/ipu-bridge-noir/README.md), sudo), so the webcam
   works after a restart
 - Install `system/tmpfiles.d/90-dots-thp.conf` to `/etc/tmpfiles.d` (sudo): transparent huge pages only for programs that ask for them (`madvise`), and the `wheel` group may switch the mode, which game mode does
-- Install `system/NetworkManager/dispatcher.d/90-dots-one-vpn` to `/etc/NetworkManager/dispatcher.d` (sudo, root-owned): when a VPN comes up (settings app, nm-applet or `nmcli`), every other VPN, Tailscale included, goes down, so only one is ever on
+- Remove `/etc/NetworkManager/dispatcher.d/90-dots-one-vpn` (sudo) when an older setup installed it: the Network flyout and the settings app turn the other VPNs, Tailscale included, off themselves when they switch one on
 - Install `system/systemd/dots-fprintd-sleep-stop.service` to `/etc/systemd/system` and enable it (sudo): fprintd stops before sleep, so the fingerprint sensor is not counted as overheated after wake
 - When authselect uses the profile `local`: select `custom/dots` (sudo), which is `local` with the same PAM files and features, but its `system/authselect/dots/dconf-db` makes the GDM login screen take the password only. A fingerprint login gives no password and leaves the login keyring locked, and the first app that reads a secret then asks for it. authselect locks that setting, so no other dconf file can change it
 - Optionally set up the Immich CLI, Jellyfin music sync and Gcode Viewer (skipped with `--yes`)

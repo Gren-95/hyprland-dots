@@ -125,6 +125,21 @@ fn load() -> Option<(Status, Option<Prefs>)> {
     Some((status, prefs))
 }
 
+/// Whether `tailscale status --json` says Tailscale is on.
+pub fn is_running(status: &str) -> bool {
+    parse_status(status).is_some_and(|status| status.state == "Running")
+}
+
+/// Turns Tailscale off when it is on. One that is not installed or not on is as asked.
+pub fn down_if_running() -> Result<(), String> {
+    let running = tailscale(&["status", "--json", "--peers=false"]).is_ok_and(|status| is_running(&status));
+    if running {
+        tailscale(&["down"]).map(drop)
+    } else {
+        Ok(())
+    }
+}
+
 /// An option as `tailscale set` takes it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Opt {
@@ -198,7 +213,12 @@ impl State {
             Msg::Refreshed(d) => self.data = Some(d),
             Msg::Power(on) => {
                 self.busy = true;
-                return run(args(&[if on { "up" } else { "down" }]));
+                if !on {
+                    return run(args(&["down"]));
+                }
+                // One VPN at a time: the others go down first.
+                return Task::perform(system::spawn(|| crate::vpn::down_active(None)), |_| ())
+                    .then(|_| run(args(&["up"])));
             }
             Msg::ExitNode(ip) => {
                 self.busy = true;
@@ -448,6 +468,22 @@ mod tests {
                 .unwrap();
         assert!(prefs.dns && prefs.routes && !prefs.shields_up && prefs.offer_exit && !prefs.lan_access);
         assert!(!parse_prefs(r#"{"AdvertiseRoutes":null}"#).unwrap().offer_exit);
+    }
+
+    #[test]
+    fn only_a_running_tailscale_is_on() {
+        assert!(is_running(
+            r#"{"BackendState":"Running","CurrentTailnet":{"Name":"me.github"}}"#
+        ));
+        for off in [
+            r#"{"BackendState":"Stopped"}"#,
+            r#"{"BackendState":"NeedsLogin"}"#,
+            r#"{"BackendState":"Starting"}"#,
+            "",
+            "not json",
+        ] {
+            assert!(!is_running(off), "{off:?}");
+        }
     }
 
     #[test]

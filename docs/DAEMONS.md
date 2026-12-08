@@ -8,6 +8,11 @@ with the graphical session, and `restart.sh` (`Super+B`) restarts them.
 librepods is a user unit too, installed by `build-librepods.sh` when you build
 it. dotwatch is started by `restart.sh` itself.
 
+`dots-net serve` ([`apps/network`](../apps/network/README.md)) is the bar's network client
+and NetworkManager's secret agent. Quickshell runs it (`NetworkService.qml`) and starts it
+again 2 s after it exits; `restart.sh` neither starts nor checks it, and stops a leftover
+nm-applet. `doctor.sh` checks that `~/.local/bin/dots-net` runs.
+
 The settings app's Services panel (`settings -p services`, also in the
 launcher) shows the user units and dotwatch, starts or restarts them, and
 switches the on-demand services; the scheduled syncs are on its Sync panel.

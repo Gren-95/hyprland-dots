@@ -1200,14 +1200,21 @@ pub const PANELS: &[Panel] = &[
                 settings: &[Setting {
                     file: "event-toasts.json",
                     label: "Show a toast for",
-                    help: "Events that pop up a toast",
+                    help: "Events that pop up a toast; Network is Wi-Fi connected or lost",
                     control: Control::Flags(&[
                         ("charger", "Charger"),
                         ("vpn", "VPN"),
+                        ("network", "Network"),
                         ("audio", "Audio output"),
                         ("layout", "Keyboard layout"),
                     ]),
-                    default: Default::Flags(&[("charger", true), ("vpn", true), ("audio", false), ("layout", false)]),
+                    default: Default::Flags(&[
+                        ("charger", true),
+                        ("vpn", true),
+                        ("network", true),
+                        ("audio", false),
+                        ("layout", false),
+                    ]),
                 }],
             },
         ],
@@ -2220,6 +2227,42 @@ mod tests {
                 "{file}: type differs from Settings.qml"
             );
         }
+    }
+
+    /// The event toast switches start where the shell starts them
+    /// (`eventToastDefaults` in Settings.qml), so a key missing from the
+    /// file reads the same in the app and in the shell.
+    #[test]
+    fn event_toast_defaults_match_the_shell() {
+        let qml_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../config/quickshell/Settings.qml");
+        let qml = std::fs::read_to_string(qml_path).expect("Settings.qml");
+        let line = qml
+            .lines()
+            .find(|l| l.contains("eventToastDefaults: ({"))
+            .expect("eventToastDefaults in Settings.qml");
+        let body = line.split("({").nth(1).and_then(|b| b.split("})").next()).unwrap();
+        let mut shell: Vec<(String, bool)> = body
+            .split(',')
+            .map(|pair| {
+                let (key, on) = pair.split_once(':').unwrap();
+                (key.trim().to_string(), on.trim() == "true")
+            })
+            .collect();
+        let toasts = all_settings().find(|s| s.file == "event-toasts.json").unwrap();
+        let mut app: Vec<(String, bool)> = match toasts.default {
+            Default::Flags(flags) => flags.iter().map(|(k, on)| (k.to_string(), *on)).collect(),
+            _ => panic!("event-toasts.json is not a list of flags"),
+        };
+        shell.sort();
+        app.sort();
+        assert_eq!(app, shell);
+        // Every default has its switch.
+        let Control::Flags(switches) = toasts.control else {
+            panic!("event-toasts.json is not a list of flags")
+        };
+        let mut keys: Vec<&str> = switches.iter().map(|(k, _)| *k).collect();
+        keys.sort();
+        assert_eq!(keys, app.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>());
     }
 
     #[test]

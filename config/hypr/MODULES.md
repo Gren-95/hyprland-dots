@@ -13,7 +13,7 @@ the modules. Split for readability — every module is small and self-contained.
 | `gestures.lua` | Touchpad gestures | 3-finger workspace swipe, 3-finger up/down fullscreen-state lambdas, 4-finger left/right move the window to the next/previous workspace, 4-finger up hyprexpo overview (down = cancel), ALT+pinch cursorZoom. |
 | `keys.lua` | Keybindings (lid switch binds are in `monitors.lua`) | See `KEYBINDS.md` at the repo root for a flat reference. |
 | `rules.lua` | Window rules | `hl.window_rule()` entries — float/tile overrides, opacity for specific apps. |
-| `autostart.lua` | exec-once + env vars | Cursor theme/size, Qt platform theme, QML import path. Starts `restart.sh` (which fans out to everything else, including the nm-applet tray app). |
+| `autostart.lua` | exec-once + env vars | Cursor theme/size, Qt platform theme, QML import path. Starts `restart.sh` (which fans out to everything else). |
 
 `hyprland-gui.lua` (not a module) is written by HyprMod and loaded after the
 modules, so its values win: gaps, border size, rounding, blur, shadow and

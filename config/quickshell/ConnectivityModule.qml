@@ -4,8 +4,8 @@ import QtQuick.Controls
 import QtQml.Models   // Instantiator (not provided by QtQuick in Qt 6)
 import Quickshell.Bluetooth
 
-// Bluetooth flyout. Wi-Fi, wired and Tailscale are handled by the nm-applet
-// tray app, not by the shell.
+// Bluetooth flyout. Wi-Fi, wired, VPN and Tailscale are NetworkModule.qml's
+// (the Network flyout), backed by dots-net through NetworkService.qml.
 Item {
     id: bt
     property var parentBar

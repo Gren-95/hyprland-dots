@@ -28,8 +28,13 @@ Scope {
     // Touch the singletons only component files use, so they are created
     // with the shell instead of on first read (see the singleton warning in
     // DESIGN.md; Theme is kept alive by the Bindings below).
-    readonly property var _singletons: [Paths, Backlight, Cmd, TailscaleService]
+    readonly property var _singletons: [Paths, Backlight, Cmd]
     PopupManager { id: popupManager }
+    // dots-net: network state and commands for the bar, the prompt and the toasts.
+    NetworkService {
+        id: netService
+        paused: gameMode.active && settingsStore.gamemodeTailscale
+    }
 
     // Push the appearance settings into the Theme singleton (it can't
     // resolve settingsStore itself — singletons sit outside this scope).
@@ -57,7 +62,6 @@ Scope {
     }
     Notifications { id: notifService }
     GameModeService { id: gameMode; notifs: notifService }
-    Binding { target: TailscaleService; property: "paused"; value: gameMode.active && settingsStore.gamemodeTailscale }
     IcsCalendar { id: calService }
     DayPanel { id: dayPanel; cal: calService; notifs: notifService }
     Spotlight { id: spotlight }
@@ -70,6 +74,7 @@ Scope {
     WorkspaceOverview { id: workspaceOverview }
     ScreenRecorder { id: recorder }
     PolkitPrompt { id: polkit }
+    NetworkPrompt {}
     SystemMonitor { id: sysmon }
     WallpaperDeck { id: wallpaperDeck }
     // Active whenever a hold-to-browse overlay is up; it emits released() once
@@ -151,6 +156,7 @@ Scope {
                     keywords: t.action, isToggle: false,
                     run: () => quickMod.performAction(t.action),
                 }))).concat([
+                    { name: "Network",        glyph: "󰤨", accent: Theme.accent.blue,   keywords: "wifi wi-fi wireless vpn tailscale wired", isToggle: false, run: () => netMod.toggleOpen() },
                     { name: "Bluetooth",      glyph: "󰂯", accent: Theme.accent.blue,   keywords: "bt devices",                      isToggle: false, run: () => btMod.toggleOpen() },
                     { name: "Sound",          glyph: "󰕾", accent: Theme.accent.blue,   keywords: "audio volume output input",       isToggle: false, run: () => soundMod.toggleOpen() },
                     { name: "Power",          glyph: "󰐥", accent: Theme.accent.red,    keywords: "battery profile sleep reboot shutdown session", isToggle: false, run: () => powerMod.toggleOpen(batteryIcon.visible ? batteryIcon : null) },
@@ -388,13 +394,26 @@ Scope {
                         flyoutAnchor: null
                         // Bar modules that render as grid tiles when tucked.
                         moduleEntries: [
+                            { id: "wifi",         label: "Network",       glyph: () => netMod.glyph,     color: () => netMod.glyphColor,    open: (a) => netMod.toggleOpen(a) },
                             { id: "network",      label: "Bluetooth",     glyph: () => "󰂯",              color: () => Theme.fgMuted,        open: (a) => btMod.toggleOpen(a) },
                             { id: "audiopower",   label: "Sound",         glyph: () => "󰕾",              color: () => Theme.fgMuted,        open: (a) => soundMod.toggleOpen(a) },
                             { id: "battery",      label: "Battery",       glyph: () => batteryIcon.glyph, color: () => batteryIcon.color,    open: (a) => powerMod.toggleOpen(a) },
                         ]
                     }
 
-                    BarSep { visible: settingsStore.placement("network") === "bar" && rightGroup.leftItems }
+                    BarSep {
+                        visible: (settingsStore.placement("wifi") === "bar" || settingsStore.placement("network") === "bar")
+                                 && rightGroup.leftItems
+                    }
+
+                    NetworkModule {
+                        id: netMod
+                        parentBar: bar
+                        visible: settingsStore.placement("wifi") === "bar"
+                        flyoutAnchor: visible ? null : (quickMod.visible ? quickMod : null)
+                        onNavigateNext: { popupOpen = false; btMod.openAt(0); }
+                        onNavigatePrev: { popupOpen = false; quickMod.openAt(0); }
+                    }
 
                     ConnectivityModule {
                         id: btMod
@@ -402,13 +421,14 @@ Scope {
                         visible: settingsStore.placement("network") === "bar"
                         flyoutAnchor: visible ? null : (quickMod.visible ? quickMod : null)
                         onNavigateNext: { popupOpen = false; soundMod.openAt(); }
-                        onNavigatePrev: { popupOpen = false; quickMod.openAt(0); }
+                        onNavigatePrev: { popupOpen = false; netMod.openAt(0); }
                     }
 
                     BarSep {
                         visible: (settingsStore.placement("audiopower") === "bar" || settingsStore.placement("battery") === "bar"
                                   || (micIcon.unmuted && settingsStore.placement("mic") === "bar"))
-                                 && (rightGroup.leftItems || settingsStore.placement("network") === "bar")
+                                 && (rightGroup.leftItems || settingsStore.placement("wifi") === "bar"
+                                     || settingsStore.placement("network") === "bar")
                     }
 
                     SoundModule {
@@ -487,7 +507,7 @@ Scope {
 
                 Connections {
                     target: quickMod
-                    function onNavigateNext() { quickMod.popupOpen = false; btMod.openAt(0) }
+                    function onNavigateNext() { quickMod.popupOpen = false; netMod.openAt(0) }
                     function onNavigatePrev() { quickMod.popupOpen = false; dayPanel.openAt(0) }
                 }
                 Connections {

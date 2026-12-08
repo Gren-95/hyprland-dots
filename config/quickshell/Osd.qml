@@ -225,6 +225,7 @@ Scope {
                             spacing: Theme.spacing.md
                             Text {
                                 text: root.osdLabel
+                                textFormat: Text.PlainText   // device and network names: never markup
                                 color: Theme.muted
                                 font.family: Theme.font
                                 font.pixelSize: Theme.fontSize.base
@@ -244,6 +245,7 @@ Scope {
                             visible: root.osdTextMode
                             Layout.fillWidth: true
                             text: root.osdText
+                            textFormat: Text.PlainText   // device and network names: never markup
                             color: Theme.fg
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize.xl

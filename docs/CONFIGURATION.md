@@ -114,7 +114,7 @@ The ones most worth knowing:
 | `clock-24h`, `clock-seconds`, `clock-date-format` | `1`, `0`, `ddd, dd MMM` | Bar clock |
 | `font-family`, `font-scale` | `Iosevka Nerd Font`, `1.0` | Shell font and size multiplier |
 | `toast-position`, `toast-timeout`, `toast-max` | `center`, 10000 ms, 5 | Notification toasts |
-| `event-toasts.json` | charger and VPN on | Which system events show a toast (`charger`, `vpn`, `audio`, `layout`) |
+| `event-toasts.json` | charger, VPN and network on | Which system events show a toast (`charger`, `vpn`, `network` for Wi-Fi connected or lost, `audio`, `layout`); a missing key takes its default |
 | `bar-placement.json`, `tray-placement.json`, `qa-placement.json` | empty | Per item `"bar"`, `"overflow"` or `"hidden"` for bar modules, tray apps and Quick Actions items |
 | `flyout-sizes.json` | empty | Per flyout `{ "w": …, "h": … }` size overrides |
 | `hidden-apps.json` | empty | Apps hidden from the launcher (managed with `Ctrl+D` there) |

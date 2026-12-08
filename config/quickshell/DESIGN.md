@@ -7,16 +7,16 @@ add a new modal" or "where do I change X" — not a tutorial.
 
 | Layer | Lives in | Examples |
 |---|---|---|
-| **Singletons** | `Theme.qml`, `Paths.qml`, `Backlight.qml`, `Cmd.qml`, `Hypr.qml`, `TailscaleService.qml`, `AirPodsBattery.qml`, `FirmwareProfile.qml` | Design tokens (with user-tunable knobs), script directory, backlight device discovery, run-a-command-and-report-failure helper, hyprctl dispatch helper, Tailscale CLI wrapper, AirPods battery from librepods, firmware power modes power-profiles-daemon leaves out (cool) |
-| **Root stores** | `Settings.qml` (`settingsStore`), `PopupManager.qml` (`popupManager`) | Persisted user settings + single-open flyout policy. Instantiated FIRST in shell.qml and resolved via the id scope chain — NOT singletons (see warning below) |
+| **Singletons** | `Theme.qml`, `Paths.qml`, `Backlight.qml`, `Cmd.qml`, `Hypr.qml`, `AirPodsBattery.qml`, `FirmwareProfile.qml` | Design tokens (with user-tunable knobs), script directory, backlight device discovery, run-a-command-and-report-failure helper, hyprctl dispatch helper, AirPods battery from librepods, firmware power modes power-profiles-daemon leaves out (cool) |
+| **Root stores** | `Settings.qml` (`settingsStore`), `PopupManager.qml` (`popupManager`), `NetworkService.qml` (`netService`) | Persisted user settings + single-open flyout policy + the network state and commands from `dots-net`. Instantiated FIRST in shell.qml and resolved via the id scope chain — NOT singletons (see warning below) |
 | **Primitives** | `BarFlyout.qml`, `PopupCard.qml`, `SproutBg.qml` | The flyout envelope, the top-drawer envelope, the speech-bubble shape |
 | **Bar items** | `BarIcon.qml`, `BarSep.qml`, `BarHover.qml`, `BarTooltip.qml`, `WorkspaceStrip.qml`, `StatusIndicators.qml`, `QuickActionIcon.qml`, `TrayItem.qml` | Leaf widgets that sit on the top bar (hover highlight, tooltip, activity dots, promoted Quick Actions items, tray icons) |
-| **Bar modules** | `ConnectivityModule.qml`, `SoundModule.qml`, `PowerModule.qml`, `NotifBell.qml`, `QuickActions.qml` | Bar entry points that open their own flyout |
+| **Bar modules** | `NetworkModule.qml`, `ConnectivityModule.qml`, `SoundModule.qml`, `PowerModule.qml`, `NotifBell.qml`, `QuickActions.qml` | Bar entry points that open their own flyout |
 | **Flyout modals** | `Spotlight.qml`, `Clipboard.qml`, `DayPanel.qml`, `SystemMonitor.qml`, `GameLauncher.qml` | Scope-level services whose UI opens as a centred flyout |
-| **Services (headless)** | `IcsCalendar.qml`, `Notifications.qml`, `WeatherService.qml`, `IdleService.qml`, `AccentService.qml`, `SuperWatch.qml`, `GameModeService.qml`, `RemoteSyncStatus.qml`, `EventToasts.qml`, `AutoBrightness.qml`, `AutoKbdBacklight.qml`, `ThunderboltWatch.qml` | State and system plumbing with no surface of their own; panes read them (EventToasts turns charger/VPN/audio/layout changes into toasts; AutoBrightness and AutoKbdBacklight set the screen and keyboard light from the light sensor; ThunderboltWatch runs `thunderbolt.sh watch`) |
+| **Services (headless)** | `IcsCalendar.qml`, `Notifications.qml`, `WeatherService.qml`, `IdleService.qml`, `AccentService.qml`, `SuperWatch.qml`, `GameModeService.qml`, `RemoteSyncStatus.qml`, `EventToasts.qml`, `AutoBrightness.qml`, `AutoKbdBacklight.qml`, `ThunderboltWatch.qml` | State and system plumbing with no surface of their own; panes read them (EventToasts turns charger/audio/layout changes and dots-net's Wi-Fi and VPN toasts into toasts; AutoBrightness and AutoKbdBacklight set the screen and keyboard light from the light sensor; ThunderboltWatch runs `thunderbolt.sh watch`) |
 | **JavaScript helpers** | `IcsParse.js`, `LauncherRank.js` | Pure logic with no QML types (ICS parsing and recurrence; how the launcher ranks apps and settings for a search); unit-tested under node in `tests/` |
 | **Panes** | `CalendarPane.qml`, `EventsPane.qml`, `NotifPane.qml`, `MediaCard.qml`, `WeatherCard.qml`, `BatteryCard.qml`, `DayCard.qml`, `DayCell.qml`, `DayScroll.qml` | Views over a service, composed into a flyout |
-| **Drawers & overlays** | `WorkspaceOverview.qml` (top drawer strip), `WallpaperDeck.qml` (card fan), `PolkitPrompt.qml` (top-center drawer), `ScreenshotActions.qml` (top-right sheet), `ScreenRecorder.qml`, `Osd.qml`, `RegionSelector.qml` | Everything not anchored to a specific bar icon |
+| **Drawers & overlays** | `WorkspaceOverview.qml` (top drawer strip), `WallpaperDeck.qml` (card fan), `PolkitPrompt.qml` and `NetworkPrompt.qml` (top-center drawers), `ScreenshotActions.qml` (top-right sheet), `ScreenRecorder.qml`, `Osd.qml`, `RegionSelector.qml` | Everything not anchored to a specific bar icon |
 | **Reusable widgets** | `AirPodsControls` (AirPods noise control under a Bluetooth row), `VolumeLine` (icon, label and slider line of the Sound popup), `PinButton`, `VolumeSlider`, `BrightnessRow`, `ProfileSelector`, `QaTile`, `SysGauge`, `SysGraph`, `Spinner`, `ThinScrollBar`, `LazyView`, `Launcher*` (Spotlight parts), `*Row` files | Pieces composed into modules; `LazyView` builds a modal's window only while it is open |
 
 **WARNING — config singletons don't reliably instantiate on cold start.**
@@ -67,11 +67,6 @@ Hyprland dispatch wrapper. Takes a Lua dispatcher expression, as Hyprland's
 Lua config requires: `Hypr.dispatch("hl.dsp.focus({ workspace = 3 })")`, or
 `Hypr.focusWorkspace(3)`, instead of spawning `hyprctl dispatch …` by hand.
 
-### `TailscaleService.qml`
-Read-only `tailscale status` poll (every 15s) behind the "VPN up/down" event
-toasts. Properties: `state`, `tailnet`, `running`. Method: `refresh()`.
-Control (on/off) is nm-applet's job in the tray, through the NetworkManager
-Tailscale VPN plugin.
 
 ### `Settings.qml` (instantiated as `settingsStore`)
 Typed schema-driven settings engine. One tiny file per setting under
@@ -96,6 +91,20 @@ Single-open policy for flyouts. `BarFlyout` registers itself in
 (close-then-open so focus grabs never overlap). `popupManager.closeAll()`
 force-closes the current one.
 
+### `NetworkService.qml` (instantiated as `netService`)
+Runs `~/.local/bin/dots-net serve` (`apps/network`) and speaks JSON lines with
+it (`apps/network/src/protocol.rs`); restarted 2 s after it exits. `state` is
+the last full snapshot (Wi-Fi, networks, wired, VPNs, Tailscale, connecting,
+error), null while there is none; `send(obj)` writes one command;
+`paused` (game mode) stops its Tailscale reads; `toast(text, key)` feeds
+EventToasts. dots-net is also NetworkManager's secret agent: a password
+request for the network being joined in an open flyout (`joining`) becomes
+`inlineRequest` and is answered in that row, every other one queues in
+`prompts` for `NetworkPrompt`. `answer(request, password)` answers or (null)
+gives up. A request that ends unanswered arrives as `secret-gone` and is
+dropped the same way (a toast says so when something had been typed). A password goes from its text field straight into `send()`; it is
+never kept in a property.
+
 ### Overflow model (no chevron)
 Quick Actions is the single overflow surface: tucked bar modules render as
 grid tiles (`quickMod.moduleEntries`, wired in shell.qml) and tucked tray
@@ -110,7 +119,7 @@ selected rows, active pills, focused cards; keep semantic accents
 (red=danger, green=ok…) fixed.
 
 ### Opener highlight
-`ConnectivityModule`, `SoundModule` and `PowerModule` expose
+`NetworkModule`, `ConnectivityModule`, `SoundModule` and `PowerModule` expose
 `toggleOpen(from)`. `from` (a promoted icon, a Quick Actions tile) is kept in
 `_openAnchor` so the bar highlights whatever opened the flyout; it does not
 move the flyout, which is always centred.
@@ -183,6 +192,20 @@ Sharing); Spotlight's SETTINGS results (`settings index`) open each, and `quicks
 opens the Services panel (no key bound by default). A bar widget for them
 duplicated the app and polled the same scripts.
 
+`NetworkModule` is the Network icon (Wi-Fi strength, wired, or off; a
+purple dot while a VPN or Tailscale is up) and its flyout: the Wi-Fi switch
+and networks in dots-net's order (connected, saved, then signal), the VPNs
+and Tailscale with switches, the wired state and a Network settings button.
+It sends `scan` when it opens and every 10 s while open. The footer has a
+speed test (`SpeedTestRow`: `speedtest-cli --simple`, the last result kept
+until the next run, a run survives closing the flyout) and a "speedtest.net"
+button that opens the site. A secured network
+with no saved password opens a password field in its row (`WifiRow`), and a
+password NetworkManager asks for again while that network is being joined
+shows there too ("Wrong password"). Its placement id is `wifi`: `network`
+was taken by the Bluetooth module (`ConnectivityModule`) when that flyout
+still held Wi-Fi.
+
 `MediaCard` is the MPRIS now-playing card at the top of the day panel's
 notification column: art, title/artist, scrub bar, prev/play-pause/next. It
 has no visibility setting — it shows whenever something is playing and
@@ -235,7 +258,7 @@ opacity `0 → 1`, `transformOrigin: Item.Center` for flyouts (`Item.Top` for dr
 
 What opens what from the bar: launcher icon → Spotlight · clock and bell →
 DayPanel (same surface) · Quick Actions chevron → QuickActions, whose tiles
-open Clipboard (the Keybinds tile opens the settings app) · own icons → ConnectivityModule, SoundModule ·
+open Clipboard (the Keybinds tile opens the settings app) · own icons → NetworkModule, ConnectivityModule, SoundModule ·
 battery icon → PowerModule. SystemMonitor has no bar opener (`Super+M` or
 Spotlight).
 
@@ -243,7 +266,7 @@ Each modal exposes:
 - `property bool open: false`
 - `function toggle()` and `function close()`
 - Members of the Ctrl+Left/Right ring (Spotlight, DayPanel, QuickActions,
-  Sound, Power, Connectivity) also expose `openAt(idx)`, which opens with a
+  Network, Connectivity, Sound, Power) also expose `openAt(idx)`, which opens with a
   specific entry focused
 
 Cross-modal Ctrl+Left/Right navigation is wired in `shell.qml` via
@@ -380,7 +403,8 @@ BarIcon {
 ```
 
 Use a full module file if it needs its own popup. Pattern is in
-`SoundModule.qml` / `PowerModule.qml` / `ConnectivityModule.qml`.
+`SoundModule.qml` / `PowerModule.qml` / `ConnectivityModule.qml` /
+`NetworkModule.qml`.
 
 ## Logging
 

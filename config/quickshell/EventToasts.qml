@@ -1,5 +1,6 @@
 // System-event confirmations through the OSD pill (charger plugged,
-// default audio output changed, VPN up/down, keyboard layout switched).
+// default audio output changed, Wi-Fi joined or lost, VPN up/down, keyboard
+// layout switched).
 // Each is opt-in via settingsStore.eventToasts. Suppressed during the
 // first seconds after boot so initial property settles don't fire
 // spurious toasts.
@@ -14,7 +15,10 @@ Scope {
     id: svc
     property bool _ready: false
     Timer { interval: 5000; running: true; onTriggered: svc._ready = true }
-    function want(k) { return (settingsStore.eventToasts || {})[k] === true; }
+    function want(k) {
+        const map = settingsStore.eventToasts || {};
+        return (k in map ? map[k] : settingsStore.eventToastDefaults[k]) === true;
+    }
 
     Connections {
         target: UPower
@@ -40,14 +44,24 @@ Scope {
         }
     }
 
+    // dots-net's toasts: Wi-Fi joined or lost ("network"), VPNs and
+    // Tailscale up or down ("vpn"); a key-less one (a login the bar cannot
+    // ask for, a password held while locked) always shows.
     Connections {
-        target: TailscaleService
-        function onRunningChanged() {
-            if (!svc._ready || !svc.want("vpn")) return;
-            osd.showToast("󰒃",
-                TailscaleService.running ? "VPN up" : "VPN down",
-                TailscaleService.running ? (TailscaleService.tailnet || "connected") : "disconnected",
-                TailscaleService.running ? Theme.accent.purple : Theme.muted);
+        target: netService
+        function onToast(text, key) {
+            if (key !== "" && (!svc._ready || !svc.want(key))) return;
+            if (key === "vpn") {
+                // "VPN up: <name>" / "VPN down: <name>"
+                const cut = text.indexOf(": ");
+                const up = text.startsWith("VPN up");
+                osd.showToast("󰒃", text.slice(0, cut), text.slice(cut + 2), up ? Theme.accent.purple : Theme.muted);
+            } else if (key === "network") {
+                const joined = text.startsWith("Connected");
+                osd.showToast(joined ? "󰤨" : "󰤮", "Wi-Fi", text, joined ? Theme.accent.blue : Theme.muted);
+            } else {
+                osd.showToast("󰤫", "Network", text, Theme.accent.orange);
+            }
         }
     }
 

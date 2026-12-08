@@ -56,6 +56,8 @@ killall awww-daemon 2>/dev/null
 killall hypridle 2>/dev/null
 pkill -f dotwatch.sh 2>/dev/null
 pkill -f "wl-paste.*cliphist" 2>/dev/null
+# Networking is Quickshell's (dots-net serve, NetworkService.qml). An nm-applet
+# left over from an older session would answer Wi-Fi password requests too.
 pkill -x nm-applet 2>/dev/null
 # Polkit is provided by Quickshell (quickshell/PolkitPrompt.qml); clear any
 # agent left over from a previous session.
@@ -123,10 +125,6 @@ hypridle >/dev/null 2>&1 &
 bash "$SCRIPTS_DIR/night.sh" resume >/dev/null 2>&1
 bash "$SCRIPTS_DIR/dotwatch.sh" >/dev/null 2>&1 &
 bash "$SCRIPTS_DIR/clipboard-watch.sh" restart
-# nm-applet owns Wi-Fi, wired, the Wi-Fi password prompt and Tailscale (via
-# the NetworkManager Tailscale VPN plugin). Started after Quickshell, which
-# hosts the tray.
-nm-applet --indicator >/dev/null 2>&1 &
 # The session daemons are systemd user units (systemd/user/*.service), so a
 # restart replaces the old instance cleanly, with the unit's own stop grace
 # period. The user manager must see the Wayland/Hyprland environment first.
@@ -167,7 +165,6 @@ enabled bt-audio-recover && report "bt-audio-recover" "bt-audio-recover.sh"
 [[ -x "$HOME/.local/bin/librepods" ]] && enabled librepods && report "librepods" "librepods" -x
 report "cliphist" "wl-paste.*cliphist"
 report "dotwatch" "dotwatch.sh"
-report "nm-applet" "nm-applet" -x
 
 # WayVNC is not auto-started; stop a stale one (restart with Super+Ctrl+R).
 printf 'Running: %-22s ... ' "wayvnc"
