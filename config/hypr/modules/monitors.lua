@@ -36,7 +36,7 @@ hl.monitor({
 
 -- coincided with a resume, helping wedge the page-flip. Resume recovery (the
 
--- VT-switch modeset) lives in after_sleep_cmd, not here.
+-- VT-switch modeset) lives in dots-sessiond's after-sleep step, not here.
 
 -- scripts/lid.sh does the work: closing the lid also locks the session unless
 -- an external monitor is connected (clamshell mode keeps working there).
