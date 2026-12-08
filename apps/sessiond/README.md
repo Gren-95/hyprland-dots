@@ -14,6 +14,7 @@ notification texts, urgency, icons and replace keys.
 dots-sessiond --version     # prints "dots-sessiond <version>"
 dots-sessiond               # same as `dots-sessiond run`: starts the watchers and runs until the session ends
 dots-sessiond power-once    # applies the power profile policy once and exits (the settings app runs it after a change)
+dots-sessiond fix-audio bluez_card.CC_22_FE_32_52_E4   # switches a sound card off and back on (the Sound flyout runs it)
 ```
 
 `run` ends, with a message on stderr and exit status 1, only when the session cannot be set up (a bus that cannot be
@@ -77,6 +78,19 @@ that is `connected` (`api.bluez5.connection`) and on the `off` profile gets `pac
 and a low-urgency notification (title `Bluetooth audio`, icon `bluetooth`, replace key `bt-audio-recover`) says
 "<device description> had no audio profile, switched to A2DP" (the card name when it has no description). A burst of
 events causes one check after the last. Setting the profile is itself a card event, so the next check finds nothing.
+
+### Fix audio
+
+`dots-sessiond fix-audio <card>` is what the Sound flyout runs for its round Fix audio button (and `F` on a Bluetooth
+output row), the same Fix audio as in the settings app. It finds the card in `pactl --format=json list cards`, reads its
+active profile, sets `off` with `pactl set-card-profile`, waits 1 s and sets the profile back. That brings back a
+headset that is connected but silent. A card that already is on `off` gets `a2dp-sink`, the profile the recovery above
+would pick. It works on its own, whether or not the daemon runs, and says nothing on success.
+
+Exit status 0 means the profile is back. Status 1 comes with one line on stderr: the card is not in the list, has no
+active profile, `pactl` cannot be run or answers with no card list, or setting a profile failed (for example
+`dots-sessiond: card bluez_card.00_11_22_33_44_55 not found`); no argument prints the usage. The card's output is gone
+while it is off, so the flyout keeps a stand-in row for the device until the command ends.
 
 ### Config watch
 

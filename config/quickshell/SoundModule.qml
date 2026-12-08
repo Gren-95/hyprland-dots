@@ -92,6 +92,58 @@ Item {
         if (i < 0 || i >= inputDevices.length) return;
         Pipewire.preferredDefaultAudioSource = inputDevices[i];
     }
+
+    // ===== Fix audio (Bluetooth outputs) =====
+    // The sound card of a Bluetooth output node (bluez_output.<MAC>.<n> is on
+    // bluez_card.<MAC>), "" for any other device.
+    function cardOf(n) {
+        const m = /^bluez_output\.([0-9A-Fa-f]{2}(?:_[0-9A-Fa-f]{2}){5})/.exec(n ? String(n.name || "") : "");
+        return m ? "bluez_card." + m[1] : "";
+    }
+    // Card -> { state: "running" | "failed", name }. Kept here, not in the
+    // rows: the output disappears while its card is off, and the rows are
+    // built again then.
+    property var fixes: ({})
+    function fixStateOf(card) { return fixes[card] ? fixes[card].state : ""; }
+    function setFix(card, state, name) {
+        const next = Object.assign({}, fixes);
+        if (state) next[card] = { state: state, name: name };
+        else delete next[card];
+        fixes = next;
+    }
+    // dots-sessiond switches the card off, waits a second and puts its profile
+    // back. A failure shows on the row for a few seconds; the reason is in the
+    // shell log.
+    function fixAudio(card, name) {
+        if (card === "" || fixStateOf(card) === "running") return;
+        setFix(card, "running", name);
+        Cmd.run([Paths.home + "/.local/bin/dots-sessiond", "fix-audio", card], (ok) => {
+            setFix(card, ok ? "" : "failed", name);
+            if (!ok) fixFailedTimer.restart();
+        });
+    }
+    Timer {
+        id: fixFailedTimer
+        interval: 4000
+        onTriggered: {
+            const next = {};
+            for (const card in ap.fixes)
+                if (ap.fixes[card].state !== "failed") next[card] = ap.fixes[card];
+            ap.fixes = next;
+        }
+    }
+    // Cards being fixed whose output is gone for now (a card that is off has
+    // none): drawn as a stand-in row, so the spinner and a failure have a
+    // place to show and the list does not lose the device for a second.
+    readonly property var fixStandIns: {
+        const present = outputDevices.map(n => cardOf(n));
+        return Object.keys(fixes).filter(card => present.indexOf(card) < 0)
+            .map(card => ({ card: card, name: fixes[card].name }));
+    }
+    // The output under the keyboard cursor (null on anything else) and its card.
+    readonly property var selectedOutput: outSelectedIndex >= 0 ? outputDevices[outSelectedIndex] : null
+    readonly property string selectedFixCard: cardOf(selectedOutput)
+
     function activateSndIndex() {
         if (sndIndex === 0) {
             if (sink && sink.audio) sink.audio.muted = !sink.audio.muted;
@@ -281,6 +333,8 @@ Item {
                 ap.activateSndIndex(); e.accepted = true;
             } else if (e.key === Qt.Key_M) {
                 ap.toggleSndMute(); e.accepted = true;
+            } else if (e.key === Qt.Key_F && !ctrl) {
+                ap.fixAudio(ap.selectedFixCard, ap.nodeName(ap.selectedOutput)); e.accepted = true;
             }
         }
 
@@ -355,8 +409,24 @@ Item {
                                 accent: Theme.accentPrimary
                                 isActive: ap.sink === modelData
                                 highlighted: ap.sndIndex === index + 1
+                                fixable: ap.cardOf(modelData) !== ""
+                                fixState: ap.fixStateOf(ap.cardOf(modelData))
                                 onPicked: ap.activateOutput(index)
+                                onFixRequested: ap.fixAudio(ap.cardOf(modelData), ap.nodeName(modelData))
                                 onHovered: ap.sndIndex = index + 1
+                            }
+                        }
+                        Repeater {
+                            model: ap.fixStandIns
+                            delegate: AudioDeviceRow {
+                                required property var modelData
+                                node: ({ description: modelData.name })
+                                glyph: "󰋋"
+                                kind: "Bluetooth"
+                                accent: Theme.accentPrimary
+                                fixable: true
+                                fixState: ap.fixStateOf(modelData.card)
+                                onFixRequested: ap.fixAudio(modelData.card, modelData.name)
                             }
                         }
                     }
@@ -419,6 +489,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: "↑↓ move · ←→ adjust · M mute · ↵ select device"
+                    + (ap.selectedFixCard !== "" ? " · F fix audio" : "")
                 color: Theme.mutedDeep
                 font.family: Theme.font
                 font.pixelSize: Theme.fontSize.xs

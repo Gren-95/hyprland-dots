@@ -115,9 +115,15 @@ fn main() -> ExitCode {
         }
         None | Some("run") => block_on(run()),
         Some("power-once") => block_on(power_once()),
-        _ => {
-            eprintln!("usage: dots-sessiond [--version | run | power-once]");
-            ExitCode::FAILURE
-        }
+        Some("fix-audio") => match args.get(1) {
+            Some(card) => block_on(bluetooth::fix_audio(card)),
+            None => usage(),
+        },
+        _ => usage(),
     }
+}
+
+fn usage() -> ExitCode {
+    eprintln!("usage: dots-sessiond [--version | run | power-once | fix-audio <card>]");
+    ExitCode::FAILURE
 }
