@@ -12,7 +12,7 @@ printf 'winvm=%s ' "$(bash "$SCRIPTS_DIR/winvm-toggle.sh" status 2>/dev/null || 
 printf 'games-browser=%s ' "$(bash "$SCRIPTS_DIR/games-browser-toggle.sh" status 2>/dev/null || echo 0)"
 
 # immich=0|1 jellyfin=0|1
-printf '%s ' "$(bash "$SCRIPTS_DIR/sync-toggle.sh" status all 2>/dev/null)"
+printf '%s ' "$("$HOME/.local/bin/dots-sessiond" sync status all 2>/dev/null)"
 
 # Next jellyfin run as a unix timestamp, 0 when the timer is inactive. The
 # panel formats it; systemd's own string carries a timezone name and spaces.

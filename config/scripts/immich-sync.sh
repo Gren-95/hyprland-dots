@@ -85,7 +85,7 @@ run_upload() {
 }
 
 # --daemon: loop every hour (legacy mode).
-# (no args): run once and exit (used by cron entries managed via sync-toggle.sh).
+# (no args): run once and exit (used by cron entries managed via dots-sessiond sync).
 if [[ "${1:-}" == "--daemon" ]]; then
     while true; do
         run_upload

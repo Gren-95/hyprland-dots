@@ -5,6 +5,7 @@
 
 mod battery;
 mod bluetooth;
+mod gamemode;
 mod idle;
 mod idle_notify;
 mod logind;
@@ -14,6 +15,7 @@ mod retry;
 mod screensaver;
 mod settings;
 mod stream;
+mod sync;
 mod upower;
 mod watch;
 
@@ -31,6 +33,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The buses, the notification service and the folders the watchers work with.
 struct Session {
+    home: PathBuf,
     session: Connection,
     system: Connection,
     notifier: Notifier,
@@ -49,6 +52,7 @@ impl Session {
             .await
             .map_err(|error| format!("cannot reach the notification service: {error}"))?;
         Ok(Self {
+            home: home.clone(),
             session,
             system,
             notifier,
@@ -56,6 +60,16 @@ impl Session {
             settings_dir: settings::store_of(&home),
             runtime_dir: runtime_dir.into(),
         })
+    }
+
+    fn game(&self) -> gamemode::Game<'_> {
+        gamemode::Game {
+            system: &self.system,
+            notifier: &self.notifier,
+            settings_dir: &self.settings_dir,
+            runtime_dir: &self.runtime_dir,
+            home: &self.home,
+        }
     }
 
     fn power(&self) -> Power<'_> {
@@ -119,12 +133,15 @@ async fn power_once() -> Result<(), String> {
     Session::connect().await?.power().once().await
 }
 
-fn block_on(task: impl Future<Output = Result<(), String>>) -> ExitCode {
-    let runtime = tokio::runtime::Builder::new_current_thread()
+fn runtime() -> tokio::runtime::Runtime {
+    tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .expect("a tokio runtime starts");
-    match runtime.block_on(task) {
+        .expect("a tokio runtime starts")
+}
+
+fn block_on(task: impl Future<Output = Result<(), String>>) -> ExitCode {
+    match runtime().block_on(task) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
             eprintln!("dots-sessiond: {error}");
@@ -142,6 +159,8 @@ fn main() -> ExitCode {
         }
         None | Some("run") => block_on(run()),
         Some("power-once") => block_on(power_once()),
+        Some("gamemode") => gamemode_main(&args[1..]),
+        Some("sync") => sync_main(&args[1..]),
         Some("fix-audio") => match args.get(1) {
             Some(card) => block_on(bluetooth::fix_audio(card)),
             None => usage(),
@@ -151,6 +170,61 @@ fn main() -> ExitCode {
 }
 
 fn usage() -> ExitCode {
-    eprintln!("usage: dots-sessiond [--version | run | power-once | fix-audio <card>]");
+    eprintln!(
+        "usage: dots-sessiond [--version | run | power-once | fix-audio <card> | gamemode <command> | sync <command>]"
+    );
     ExitCode::FAILURE
+}
+
+/// A command given wrong arguments: its usage, exit status 2 as the scripts had.
+fn wrong_use(usage: &str) -> ExitCode {
+    eprintln!("{usage}");
+    ExitCode::from(2)
+}
+
+/// `dots-sessiond gamemode {toggle|on|off|status|feral}`.
+fn gamemode_main(args: &[String]) -> ExitCode {
+    let [command] = args else {
+        return wrong_use(gamemode::USAGE);
+    };
+    let command = command.as_str();
+    if command == "status" {
+        // Only the state file: no bus needed, so the bar and the settings app can ask at any time.
+        let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_default();
+        let state = std::fs::read_to_string(runtime_dir.join("gamemode")).unwrap_or_default();
+        let on = gamemode::State::parse(&state) != gamemode::State::Off;
+        println!("{}", if on { "on" } else { "off" });
+        return ExitCode::SUCCESS;
+    }
+    if !matches!(command, "toggle" | "on" | "off" | "feral") {
+        return wrong_use(gamemode::USAGE);
+    }
+    block_on(async move {
+        let session = Session::connect().await?;
+        let game = session.game();
+        match command {
+            "on" => game.on().await,
+            "off" => game.off().await,
+            "feral" => game.feral().await,
+            _ => game.toggle().await,
+        }
+    })
+}
+
+/// `dots-sessiond sync <command> <kind> [schedule]`, as sync-toggle.sh, which it replaced, took them.
+fn sync_main(args: &[String]) -> ExitCode {
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        eprintln!("dots-sessiond: HOME is not set");
+        return ExitCode::FAILURE;
+    };
+    match runtime().block_on(sync::command(args, &sync::Paths::of(&home))) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(sync::Failure::Usage) => wrong_use(sync::USAGE),
+        Err(sync::Failure::Error(error)) => {
+            eprintln!("dots-sessiond sync: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }

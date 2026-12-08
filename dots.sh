@@ -46,7 +46,7 @@ USER_UNITS=(
 )
 # Installed (and kept in sync with the repo) by `dots.sh units`, but not
 # enabled there: whether they run is the user's choice, made through
-# sync-toggle.sh (the settings app's Sync panel) or setup.
+# dots-sessiond sync (the settings app's Sync panel) or setup.
 INSTALL_ONLY_UNITS=(
     "systemd/user/jellyfin-sync.service"
     "systemd/user/jellyfin-sync.timer"
@@ -1013,7 +1013,7 @@ setup_immich_cli() {
         log_success "Logged in to Immich" ||
         log_error "Login failed — check your URL and API key"
 
-    # Prompt for sync interval and write it to the crontab via sync-toggle.sh.
+    # Prompt for sync interval and write it to the crontab via dots-sessiond sync.
     echo ""
     log_info "How often should Immich sync run?"
     echo "  1) Every 30 minutes"
@@ -1031,13 +1031,13 @@ setup_immich_cli() {
         4) cron_expr="0 */6 * * *" ;;
     esac
 
-    bash "$DOTS_DIR/config/scripts/sync-toggle.sh" schedule immich "$cron_expr"
+    "$HOME/.local/bin/dots-sessiond" sync schedule immich "$cron_expr"
     log_success "Immich cron schedule: $cron_expr"
 
     read -p "Enable Immich background sync now? (Y/n) " -n 1 -r
     echo
     if [[ ! $REPLY =~ ^[Nn]$ ]]; then
-        bash "$DOTS_DIR/config/scripts/sync-toggle.sh" enable immich
+        "$HOME/.local/bin/dots-sessiond" sync enable immich
         log_success "Immich background sync enabled"
     fi
 }
@@ -1081,7 +1081,7 @@ setup_jellyfin_sync() {
     read -p "Enable Jellyfin background sync now? (Y/n) " -n 1 -r
     echo
     if [[ ! $REPLY =~ ^[Nn]$ ]]; then
-        bash "$DOTS_DIR/config/scripts/sync-toggle.sh" enable jellyfin
+        "$HOME/.local/bin/dots-sessiond" sync enable jellyfin
         log_success "Jellyfin background sync enabled"
     fi
 }

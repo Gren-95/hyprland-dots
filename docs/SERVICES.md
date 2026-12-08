@@ -11,7 +11,7 @@ Sync jobs, timers and opt-in services.
 | OneDrive sync | Hourly when switched on (off by default: by hand only) | `onedrive-sync.timer` (user timer, `Persistent=true`) |
 
 Both sync jobs are toggled from the settings app's Sync panel (`settings -p
-sync`, also in the launcher), which calls `sync-toggle.sh`. It comments or uncomments the cron line for Immich and
+sync`, also in the launcher), which calls `dots-sessiond sync`. It comments or uncomments the cron line for Immich and
 enables or disables the user timer for Jellyfin, so a disabled job leaves its
 schedule in place rather than losing it.
 
@@ -36,7 +36,7 @@ in** in the same place, which opens a terminal for the Microsoft login
 (`--resync`), as the client requires. Game mode stops a running sync.
 
 Turning on **OneDrive sync** in the Syncs list enables `onedrive-sync.timer`
-(`sync-toggle.sh toggle onedrive`), which runs `onedrive-sync.sh auto` every
+(`dots-sessiond sync toggle onedrive`), which runs `onedrive-sync.sh auto` every
 hour: the same sync, notifying only when files changed or it failed.
 
 ### Immich (photo sync)
@@ -56,8 +56,8 @@ immich-rs on the newest release. By hand, install it as its
 
 ```bash
 immich-rs login https://your-immich-server/api YOUR_API_KEY
-bash ~/.config/scripts/sync-toggle.sh schedule immich "0 * * * *"
-bash ~/.config/scripts/sync-toggle.sh enable immich
+~/.local/bin/dots-sessiond sync schedule immich "0 * * * *"
+~/.local/bin/dots-sessiond sync enable immich
 ```
 
 Needs `crontab` (cronie); without it the Sync panel shows Immich sync as
@@ -92,7 +92,7 @@ bash ~/.config/scripts/jellyfin-music-sync.sh   # in a terminal, first asks for 
 ```
 
 Then switch "Jellyfin sync" on in the settings app's Sync panel, which enables the timer.
-To change the time, `sync-toggle.sh schedule jellyfin "*-*-* 04:00:00"` writes a timer drop-in.
+To change the time, `dots-sessiond sync schedule jellyfin "*-*-* 04:00:00"` writes a timer drop-in.
 `upi` keeps jellyfin-music-rs on the newest release.
 
 The login is stored in `~/.config/jellyfin/sync.conf` (gitignored, mode 0600). To change it, run

@@ -1,4 +1,4 @@
-// Game mode state. scripts/gamemode.sh owns the mode and writes
+// Game mode state. dots-sessiond gamemode owns the mode and writes
 // $XDG_RUNTIME_DIR/gamemode ("off" or "on <previous profile>"); this watches
 // that file so the bar hides and Do Not Disturb turns on, whichever way the
 // mode was toggled (keybind, script, or the launcher action below).
@@ -18,7 +18,7 @@ Scope {
     property bool _dndBefore: false
 
     function toggle() {
-        Cmd.run(["bash", Paths.scripts + "/gamemode.sh", "toggle"]);
+        Cmd.run([Paths.home + "/.local/bin/dots-sessiond", "gamemode", "toggle"]);
     }
 
     onActiveChanged: {

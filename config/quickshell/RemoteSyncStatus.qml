@@ -1,5 +1,5 @@
 // State of the things only our own toggles change: WayVNC remote access and
-// the Immich / Jellyfin sync schedules. wayvnc-toggle.sh and sync-toggle.sh
+// the Immich / Jellyfin sync schedules. wayvnc-toggle.sh and dots-sessiond sync
 // call `qs ipc call status refresh` when they finish, so the bar dots follow
 // at once; the slow poll only recovers from changes made outside them.
 // Instantiated once in shell.qml as remoteSyncStatus.
@@ -28,7 +28,7 @@ Scope {
         id: probe
         command: ["sh", "-c",
             "v=0; pgrep -x wayvnc >/dev/null && v=1; " +
-            "s=$(bash $HOME/.config/scripts/sync-toggle.sh status all 2>/dev/null); " +
+            "s=$($HOME/.local/bin/dots-sessiond sync status all 2>/dev/null); " +
             "i=0; echo \"$s\" | grep -q 'immich=1' && i=1; " +
             "j=0; echo \"$s\" | grep -q 'jellyfin=1' && j=1; " +
             "echo \"v$v i$i j$j\""]
