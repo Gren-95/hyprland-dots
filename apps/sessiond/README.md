@@ -149,6 +149,15 @@ from Persistent user timers (`jellyfin-sync.timer`, `onedrive-sync.timer`), enab
 `schedule` is a drop-in `<timer>.d/schedule.conf`. Switching tells Quickshell (`qs ipc call status refresh`). Without
 `crontab`, changing the Immich sync shows a notification instead.
 
+### Thunderbolt
+
+What `thunderbolt.sh watch` did, over bolt's D-Bus API instead of `boltctl monitor`: when a device is added
+(`DeviceAdded`) or a remembered one changes to `connected`, it waits 2 s (bolt allows what it allows on its own by then)
+and reads the device's status. A device still `connected` or `auth-error` gets a notification "Thunderbolt device not
+allowed" / "<vendor> <name> works once you allow it" (key `thunderbolt-<uid>`) whose Open settings button runs
+`~/.local/bin/settings -p thunderbolt`. Without a Thunderbolt controller (`/sys/bus/thunderbolt/devices/domain*`) or
+without bolt it says so once and watches nothing.
+
 ### Config watch
 
 inotify on `~/.config/hypr` and `~/.config/gtk-3.0` (the dots' symlinks into the repo) and the folders below them. A

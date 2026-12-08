@@ -47,7 +47,7 @@ pub fn action_for(rel_path: &str) -> Option<Action> {
 pub fn gtk_notification() -> Notification {
     Notification {
         urgency: Urgency::Low,
-        key: "dotwatch-gtk",
+        key: "dotwatch-gtk".into(),
         icon: "preferences-desktop-theme".to_owned(),
         title: "GTK CSS updated",
         body: "Restart GTK apps to apply changes".to_owned(),
@@ -286,7 +286,7 @@ mod tests {
             gtk_notification(),
             Notification {
                 urgency: Urgency::Low,
-                key: "dotwatch-gtk",
+                key: "dotwatch-gtk".into(),
                 icon: "preferences-desktop-theme".to_owned(),
                 title: "GTK CSS updated",
                 body: "Restart GTK apps to apply changes".to_owned(),

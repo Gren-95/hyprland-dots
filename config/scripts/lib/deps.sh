@@ -41,7 +41,7 @@ DEPS_OPTIONAL=(
     zenity               # apps/settings folder chooser (Browse buttons)
     fprintd-list         # fprintd: fingerprints (settings Users panel, dots-lock unlock)
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light
-    boltctl              # bolt: Thunderbolt devices (settings Privacy, thunderbolt.sh)
+    boltctl              # bolt: Thunderbolt devices (settings Privacy)
     onedrive             # scripts/onedrive-sync.sh (manual OneDrive sync, Services Sync tab)
     speedtest-cli        # Network flyout speed test
 )

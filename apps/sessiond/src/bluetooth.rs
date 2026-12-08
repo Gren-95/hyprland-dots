@@ -67,7 +67,7 @@ fn notification(card: &str, description: &str) -> Notification {
     let name = if description.is_empty() { card } else { description };
     Notification {
         urgency: Urgency::Low,
-        key: "bt-audio-recover",
+        key: "bt-audio-recover".into(),
         icon: "bluetooth".to_owned(),
         title: "Bluetooth audio",
         body: format!("{name} had no audio profile, switched to A2DP"),
@@ -339,7 +339,7 @@ mod tests {
             notification("bluez_card.A", "Example Headset"),
             Notification {
                 urgency: Urgency::Low,
-                key: "bt-audio-recover",
+                key: "bt-audio-recover".into(),
                 icon: "bluetooth".to_owned(),
                 title: "Bluetooth audio",
                 body: "Example Headset had no audio profile, switched to A2DP".to_owned(),
