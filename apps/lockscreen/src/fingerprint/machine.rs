@@ -37,11 +37,18 @@ pub enum FpError {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Input {
     Start,
-    Screen { off: bool },
-    Sleep { start: bool },
+    Screen {
+        off: bool,
+    },
+    Sleep {
+        start: bool,
+    },
     Claimed(Result<(), FpError>),
     VerifyStarted(Result<(), FpError>),
-    Status { result: String, done: bool },
+    Status {
+        result: String,
+        done: bool,
+    },
     FingerPresent,
     RetryDue,
     /// fprintd went away or changed owner: our claim is gone.
@@ -232,7 +239,11 @@ impl Machine {
         if self.misses >= MAX_MISSES {
             self.phase = Phase::GaveUp;
             self.pending = None;
-            return vec![Effect::StopVerify, Effect::Fail(TOO_MANY.into()), Effect::Prompt(String::new())];
+            return vec![
+                Effect::StopVerify,
+                Effect::Fail(TOO_MANY.into()),
+                Effect::Prompt(String::new()),
+            ];
         }
         self.phase = Phase::Waiting;
         let mut effects = vec![Effect::StopVerify, Effect::Fail(NO_MATCH.into())];
@@ -317,7 +328,10 @@ mod tests {
     #[test]
     fn match_unlocks() {
         let mut m = verifying();
-        assert_eq!(m.handle(status("verify-match")), vec![Effect::StopVerify, Effect::Matched]);
+        assert_eq!(
+            m.handle(status("verify-match")),
+            vec![Effect::StopVerify, Effect::Matched]
+        );
     }
 
     #[test]
@@ -326,10 +340,17 @@ mod tests {
         for _ in 0..2 {
             assert_eq!(
                 miss(&mut m),
-                vec![Effect::StopVerify, Effect::Fail(s(NO_MATCH)), Effect::Retry(NO_MATCH_DELAY)]
+                vec![
+                    Effect::StopVerify,
+                    Effect::Fail(s(NO_MATCH)),
+                    Effect::Retry(NO_MATCH_DELAY)
+                ]
             );
             assert_eq!(m.handle(Input::RetryDue), vec![Effect::StartVerify]);
-            assert_eq!(m.handle(Input::VerifyStarted(Ok(()))), vec![Effect::Prompt(s(TRY_AGAIN))]);
+            assert_eq!(
+                m.handle(Input::VerifyStarted(Ok(()))),
+                vec![Effect::Prompt(s(TRY_AGAIN))]
+            );
         }
         assert_eq!(
             miss(&mut m),
@@ -352,7 +373,11 @@ mod tests {
         m.handle(Input::VerifyStarted(Ok(())));
         assert_eq!(
             miss(&mut m),
-            vec![Effect::StopVerify, Effect::Fail(s(NO_MATCH)), Effect::Retry(NO_MATCH_DELAY)]
+            vec![
+                Effect::StopVerify,
+                Effect::Fail(s(NO_MATCH)),
+                Effect::Retry(NO_MATCH_DELAY)
+            ]
         );
     }
 
@@ -375,7 +400,11 @@ mod tests {
             let mut m = verifying();
             assert_eq!(
                 m.handle(status(result)),
-                vec![Effect::StopVerify, Effect::Prompt(s(PAUSED)), Effect::Retry(RETRY_DELAY)]
+                vec![
+                    Effect::StopVerify,
+                    Effect::Prompt(s(PAUSED)),
+                    Effect::Retry(RETRY_DELAY)
+                ]
             );
             assert_eq!(m.handle(Input::RetryDue), vec![Effect::ReleaseAndClaim]);
         }
@@ -404,7 +433,10 @@ mod tests {
             m.handle(Input::Claimed(Err(FpError::NoDevice))),
             vec![Effect::Prompt(s("")), Effect::Retry(RETRY_DELAY)]
         );
-        assert_eq!(m.handle(Input::Claimed(Err(FpError::NoDevice))), vec![Effect::Prompt(s(""))]);
+        assert_eq!(
+            m.handle(Input::Claimed(Err(FpError::NoDevice))),
+            vec![Effect::Prompt(s(""))]
+        );
     }
 
     #[test]
@@ -454,7 +486,12 @@ mod tests {
     fn status_while_paused_is_ignored() {
         let mut m = verifying();
         m.handle(Input::Screen { off: true });
-        for result in ["verify-match", "verify-no-match", "verify-disconnected", "verify-retry-scan"] {
+        for result in [
+            "verify-match",
+            "verify-no-match",
+            "verify-disconnected",
+            "verify-retry-scan",
+        ] {
             assert_eq!(m.handle(status(result)), vec![]);
         }
         assert_eq!(m.handle(Input::RetryDue), vec![]);

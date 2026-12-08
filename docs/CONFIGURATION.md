@@ -7,7 +7,7 @@ Per-feature settings and tweaks.
 Put your wallpapers in `~/Pictures/wallpapers/`. `Super+W` (hold Super, tap W)
 deals them as cards; releasing Super applies the one in hand. At login the last
 wallpaper is restored (`awww restore`). The lock screen uses a random wallpaper
-from the same folder each time it locks (`config/scripts/hyprlock-art.sh`).
+from the same folder each time it locks (`config/scripts/lock-background.sh`).
 The wallpaper deck reads its folder from the `wallpaper-dir` setting (below);
 `Super+Shift+N` (random wallpaper) always uses `~/Pictures/wallpapers/`.
 

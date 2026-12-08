@@ -65,7 +65,10 @@ trait Manager {
     fn get_default_device(&self) -> zbus::Result<OwnedObjectPath>;
 }
 
-#[zbus::proxy(interface = "net.reactivated.Fprint.Device", default_service = "net.reactivated.Fprint")]
+#[zbus::proxy(
+    interface = "net.reactivated.Fprint.Device",
+    default_service = "net.reactivated.Fprint"
+)]
 trait Device {
     fn claim(&self, username: &str) -> zbus::Result<()>;
     fn release(&self) -> zbus::Result<()>;
@@ -229,9 +232,7 @@ impl Reader {
     }
 
     async fn claim_fresh(&mut self) -> Result<(), FpError> {
-        let manager = ManagerProxy::new(&self.connection)
-            .await
-            .map_err(|e| classify(&e))?;
+        let manager = ManagerProxy::new(&self.connection).await.map_err(|e| classify(&e))?;
         let path = manager.get_default_device().await.map_err(|e| classify(&e))?;
         let dbus = zbus::fdo::DBusProxy::new(&self.connection)
             .await
@@ -257,7 +258,10 @@ impl Reader {
         let Some(device) = &self.device else {
             return Err(FpError::Other("no claimed device".into()));
         };
-        bounded(CALL_TIMEOUT, async { device.verify_start("any").await.map_err(|e| classify(&e)) }).await
+        bounded(CALL_TIMEOUT, async {
+            device.verify_start("any").await.map_err(|e| classify(&e))
+        })
+        .await
     }
 
     async fn verify_stop(&self) {
@@ -335,7 +339,10 @@ mod tests {
     #[test]
     fn no_enrolled_maps() {
         assert_eq!(
-            error_kind("net.reactivated.Fprint.Error.NoEnrolledPrints", "No fingerprints enrolled"),
+            error_kind(
+                "net.reactivated.Fprint.Error.NoEnrolledPrints",
+                "No fingerprints enrolled"
+            ),
             FpError::NoEnrolled
         );
     }
@@ -343,7 +350,10 @@ mod tests {
     #[test]
     fn service_unknown_is_no_device() {
         assert_eq!(
-            error_kind("org.freedesktop.DBus.Error.ServiceUnknown", "The name is not activatable"),
+            error_kind(
+                "org.freedesktop.DBus.Error.ServiceUnknown",
+                "The name is not activatable"
+            ),
             FpError::NoDevice
         );
     }
@@ -351,7 +361,10 @@ mod tests {
     #[test]
     fn other_keeps_name() {
         assert_eq!(
-            error_kind("net.reactivated.Fprint.Error.Internal", "Device disabled to prevent overheating"),
+            error_kind(
+                "net.reactivated.Fprint.Error.Internal",
+                "Device disabled to prevent overheating"
+            ),
             FpError::Other("net.reactivated.Fprint.Error.Internal: Device disabled to prevent overheating".into())
         );
     }
