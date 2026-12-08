@@ -5,6 +5,8 @@
 use std::collections::HashMap;
 
 use zbus::Connection;
+
+use crate::stream::next_item;
 use zbus::zvariant::Value;
 
 /// The app name every notification of the dots carries.
@@ -36,7 +38,7 @@ impl Urgency {
 pub struct Notification {
     pub urgency: Urgency,
     /// Notifications sharing a key replace each other.
-    pub key: &'static str,
+    pub key: String,
     /// A freedesktop icon name.
     pub icon: String,
     pub title: &'static str,
@@ -50,7 +52,7 @@ impl Notification {
     fn hints(&self) -> HashMap<&'static str, Value<'static>> {
         let mut hints = HashMap::from([
             ("urgency", Value::U8(self.urgency.hint())),
-            (REPLACE_KEY_HINT, Value::from(self.key)),
+            (REPLACE_KEY_HINT, Value::from(self.key.clone())),
         ]);
         if !self.icon.is_empty() {
             hints.insert(IMAGE_PATH_HINT, Value::from(self.icon.clone()));
@@ -78,9 +80,16 @@ trait Notifications {
         hints: HashMap<&str, Value<'_>>,
         expire_timeout: i32,
     ) -> zbus::Result<u32>;
+
+    #[zbus(signal)]
+    fn action_invoked(&self, id: u32, action_key: String) -> zbus::Result<()>;
+
+    #[zbus(signal)]
+    fn notification_closed(&self, id: u32, reason: u32) -> zbus::Result<()>;
 }
 
 /// Sends notifications to whatever notification daemon owns the name on the session bus.
+#[derive(Clone)]
 pub struct Notifier {
     proxy: NotificationsProxy<'static>,
 }
@@ -95,6 +104,43 @@ impl Notifier {
     /// Shows the notification; the daemon's own timeout applies.
     pub async fn send(&self, notification: &Notification) -> zbus::Result<()> {
         self.send_for(notification, -1).await
+    }
+
+    /// Shows the notification with one button and waits until it is closed; whether the button was pressed.
+    pub async fn ask(&self, notification: &Notification, action: &str, label: &str) -> zbus::Result<bool> {
+        // Listening starts before the notification is shown, so a quick press is not missed.
+        let mut pressed = self.proxy.receive_action_invoked().await?;
+        let mut closed = self.proxy.receive_notification_closed().await?;
+        let id = self
+            .proxy
+            .notify(
+                APP_NAME,
+                0,
+                "",
+                notification.title,
+                &notification.body,
+                &[action, label],
+                notification.hints(),
+                -1,
+            )
+            .await?;
+        loop {
+            tokio::select! {
+                signal = next_item(&mut pressed) => {
+                    let Some(signal) = signal else { return Ok(false) };
+                    let args = signal.args()?;
+                    if args.id == id && args.action_key == action {
+                        return Ok(true);
+                    }
+                }
+                signal = next_item(&mut closed) => {
+                    let Some(signal) = signal else { return Ok(false) };
+                    if signal.args()?.id == id {
+                        return Ok(false);
+                    }
+                }
+            }
+        }
     }
 
     /// Shows the notification for `timeout_ms` milliseconds (-1: the daemon's own timeout).
@@ -122,7 +168,7 @@ mod tests {
     fn notification(urgency: Urgency, key: &'static str) -> Notification {
         Notification {
             urgency,
-            key,
+            key: key.into(),
             icon: "battery-low".to_owned(),
             title: "Battery Low",
             body: "19% remaining".to_owned(),

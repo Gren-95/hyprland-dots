@@ -199,7 +199,7 @@ async fn cron_missing(kind: Kind) {
     );
     let notification = Notification {
         urgency: Urgency::Normal,
-        key: "sync-toggle",
+        key: "sync-toggle".into(),
         icon: "dialog-warning".to_owned(),
         title: "Sync unavailable",
         body: format!("Install cronie to schedule {} sync.", kind.name()),

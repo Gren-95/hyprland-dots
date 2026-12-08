@@ -16,6 +16,7 @@ mod screensaver;
 mod settings;
 mod stream;
 mod sync;
+mod thunderbolt;
 mod upower;
 mod watch;
 
@@ -118,6 +119,7 @@ async fn run() -> Result<(), String> {
         )),
         retry::forever("session lock", retry::DELAY, || logind::watch_lock(system, config_dir)),
         retry::forever("sleep", retry::DELAY, || logind::watch_sleep(system)),
+        thunderbolt::watch(system, &session.notifier, &session.home),
         retry::forever("idle", retry::DELAY, || idle_notify::watch(
             config_dir,
             &idle_conf_saved,

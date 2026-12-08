@@ -194,7 +194,7 @@ impl Game<'_> {
     async fn notify(&self, body: &str) {
         let notification = Notification {
             urgency: Urgency::Low,
-            key: "gamemode",
+            key: "gamemode".into(),
             icon: "input-gaming".to_owned(),
             title: "Game mode",
             body: body.to_owned(),
@@ -363,7 +363,7 @@ impl Game<'_> {
             if existing.is_some() && !ours {
                 let notification = Notification {
                     urgency: Urgency::Normal,
-                    key: "gamemode",
+                    key: "gamemode".into(),
                     icon: "input-gaming".to_owned(),
                     title: "Game mode",
                     body: format!("{} already exists; add start/end under [custom] by hand", ini.display()),

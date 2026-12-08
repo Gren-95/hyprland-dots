@@ -50,7 +50,6 @@ Scope {
     IdleService { id: idleService }
     AutoBrightness { id: autoBrightness }
     AutoKbdBacklight { id: autoKbdBacklight }
-    ThunderboltWatch {}
     RemoteSyncStatus { id: remoteSyncStatus }
     EventToasts {}
     WeatherService { id: weatherService }
