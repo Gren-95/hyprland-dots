@@ -1,8 +1,9 @@
 #!/bin/bash
 # idle-inhibit-hold.sh - Hold an org.freedesktop.ScreenSaver idle inhibitor
-# until terminated. Started and stopped by Quickshell's IdleService while media
-# plays or a window is fullscreen; hypridle stays running, so its lock-before-
-# sleep still works.
+# until terminated. Started and stopped by Quickshell's IdleService while Stay
+# Awake is on, media plays, a window is fullscreen or Claude Code works;
+# dots-sessiond keeps its idle steps off meanwhile, and still locks before
+# sleep.
 #
 # Usage: idle-inhibit-hold.sh <app-name> <reason>
 #

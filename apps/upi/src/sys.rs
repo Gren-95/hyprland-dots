@@ -183,7 +183,7 @@ pub fn online() -> bool {
 }
 
 /// Keeps the machine awake and out of suspend while it lives, through a
-/// logind inhibitor (hypridle honours idle inhibitors; a sleep inhibitor
+/// logind inhibitor (dots-sessiond honours idle inhibitors; a sleep inhibitor
 /// stops a suspend in the middle of a package transaction).
 pub struct Awake(Child);
 

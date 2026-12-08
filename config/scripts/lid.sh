@@ -9,7 +9,7 @@
 #
 # logind ignores the lid (HandleLidSwitch=ignore), so closing it never
 # suspends or locks by itself. Without the lock here the session would stay
-# open until hypridle's lock timeout.
+# open until the idle lock (idle.conf).
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/lib/settings.sh"
@@ -39,7 +39,7 @@ case "${1:-}" in
         # the external display, so it must not lock or sleep.
         if ! external_monitor_connected; then
             # lid-close-action from the settings app: lock, suspend or nothing.
-            # Suspend locks first through hypridle's before_sleep_cmd.
+            # Suspend locks first: dots-sessiond holds a logind delay for it.
             case $(valid "$(setting lid-close-action lock)" 'lock|suspend|nothing' lock) in
                 lock) loginctl lock-session ;;
                 suspend) systemctl suspend ;;

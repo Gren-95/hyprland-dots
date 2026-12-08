@@ -33,7 +33,7 @@ RowLayout {
     readonly property bool micOn: Pipewire.nodes.values.some(n => n.type === PwNodeType.AudioInStream)
     readonly property bool recording: recorder.recording
     readonly property bool remoteOn: remoteSyncStatus.remoteOn
-    readonly property bool idleHyprOff: !idleService.daemonRunning   // Stay Awake
+    readonly property bool stayAwake: idleService.stayAwake
     readonly property bool fullscreenApp: idleService.fullscreenActive
     readonly property bool immichOn: remoteSyncStatus.immichOn
     readonly property bool jellyfinOn: remoteSyncStatus.jellyfinOn
@@ -44,7 +44,7 @@ RowLayout {
             if (ps[i] && ps[i].playbackState === MprisPlaybackState.Playing) return true;
         return false;
     }
-    readonly property bool sleepInhibit: idleHyprOff || fullscreenApp || mediaPlaying
+    readonly property bool sleepInhibit: stayAwake || fullscreenApp || mediaPlaying
     // Master switch from Quick Actions ("Activity icons"); hides the whole
     // cluster when off, regardless of what's active.
     readonly property bool enabled: settingsStore.activityIconsVisible
@@ -60,7 +60,7 @@ RowLayout {
                                   || showAwake || showImmich || showJellyfin)
     readonly property string sleepReason: {
         const r = [];
-        if (si.idleHyprOff)   r.push("Stay Awake");
+        if (si.stayAwake)     r.push("Stay Awake");
         if (si.fullscreenApp) r.push("fullscreen app");
         if (si.mediaPlaying)  r.push("media playing");
         return "Sleep prevented · " + r.join(" · ");

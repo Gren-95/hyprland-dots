@@ -42,14 +42,14 @@ at most once in two seconds for each of the first three:
 | File changed | Action |
 |---|---|
 | `config/hypr/hyprland*.lua`, `config/hypr/modules/*` | `hyprctl reload` |
-| `config/hypr/hypridle.conf` | Restart hypridle |
+| `config/hypr/idle.conf` | New idle times for dots-sessiond |
 | `config/gtk-3.0/gtk.css` | Notification (restart GTK apps to apply) |
 | `config/quickshell/*` | Quickshell auto-reloads on file changes |
 
 ## Claude Code activity (keeps the screen from idle-locking mid-task)
 
 `IdleService` holds an idle inhibitor while any Claude Code session is working
-(hypridle keeps running, so lock-before-sleep still works). Claude Code reports
+(lock-before-sleep still works). Claude Code reports
 its sessions through hooks in `~/.claude/settings.json` (or `$CLAUDE_CONFIG_DIR`),
 which are not part of this repo. Add them alongside any existing hooks:
 

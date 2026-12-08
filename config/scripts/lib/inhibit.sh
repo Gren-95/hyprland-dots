@@ -6,8 +6,9 @@
 # Inhibit` inhibits for microseconds and is useless. Instead a small Python
 # helper calls Inhibit and then blocks in a main loop: the inhibitor lives
 # exactly as long as that process. Killing it drops the connection and releases
-# the lock. While nobody provides ScreenSaver (hypridle stopped by Stay
-# Awake) it waits quietly and registers once hypridle is back.
+# the lock. dots-sessiond provides ScreenSaver; while it is not there (being
+# restarted) the helper waits quietly, and each time it comes back the hold
+# is registered again, since a restarted provider starts with no holds.
 #
 # Source from another script:
 #   source "$(dirname "${BASH_SOURCE[0]}")/lib/inhibit.sh"
@@ -47,12 +48,22 @@ def inhibit():
         return True
 
 
+def keep_trying():
+    if inhibit():
+        GLib.timeout_add_seconds(5, inhibit)
+
+
+def provider_changed(_conn, _sender, _path, _interface, _signal, params):
+    """A new ScreenSaver provider (dots-sessiond restarted) knows no holds."""
+    if params[2]:
+        keep_trying()
+
+
 signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-# hypridle provides ScreenSaver, and Stay Awake stops it: then nothing can
-# put the machine to sleep, so there is nothing to hold yet. Keep trying,
-# so the hold is in place as soon as hypridle is back.
-if inhibit():
-    GLib.timeout_add_seconds(5, inhibit)
+bus.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus', 'NameOwnerChanged',
+                     '/org/freedesktop/DBus', 'org.freedesktop.ScreenSaver',
+                     Gio.DBusSignalFlags.NONE, provider_changed)
+keep_trying()
 GLib.MainLoop().run()
 PY
     INHIBIT_HOLDER_PID=$!

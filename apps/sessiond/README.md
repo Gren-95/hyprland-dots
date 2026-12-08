@@ -2,8 +2,8 @@
 
 The session daemon of the dots. It replaced four bash scripts that ran as separate processes and polled or wrapped CLI
 monitors (`battery-notify.sh`, `power-auto.sh`, `bt-audio-recover.sh`, `dotwatch.sh`) with one event-driven Rust process
-(`zbus` 5, `tokio`, `inotify`). No GUI: it listens to D-Bus, the sound server and the config folder, and shows desktop
-notifications.
+(`zbus` 5, `tokio`, `inotify`, `wayland-client`), and it replaced hypridle. No GUI: it listens to D-Bus, the sound
+server, the config folder and the compositor's idle timers, and shows desktop notifications.
 
 Design: `docs/superpowers/specs/2026-12-08-sessiond-design.md`. The scripts were the behavioural reference: same
 notification texts, urgency, icons and replace keys.
@@ -92,6 +92,28 @@ active profile, `pactl` cannot be run or answers with no card list, or setting a
 `dots-sessiond: card bluez_card.00_11_22_33_44_55 not found`); no argument prints the usage. The card's output is gone
 while it is off, so the flyout keeps a stand-in row for the device until the command ends.
 
+### Idle
+
+What hypridle did (`idle.rs`, `idle_notify.rs`, `screensaver.rs`, `logind.rs`):
+
+| When | What runs | When the user is back |
+|---|---|---|
+| `$dim_after` s idle | `brightnessctl -s set 10`; `brightnessctl -s -d '*::kbd_backlight' set 0` | `brightnessctl -r` (both devices) |
+| `$lock_after` s idle | `loginctl lock-session` | |
+| `$screen_off_after` s idle | `hyprctl dispatch 'hl.dsp.dpms("off")'` | DPMS on, `brightnessctl -r` |
+| `$suspend_after` s idle | `systemctl suspend` | |
+| `loginctl lock-session` (Super+L, the lid, the lock step) | `bash ~/.config/scripts/lock-screen.sh` | |
+| before sleep (logind delay inhibitor) | `loginctl lock-session` | |
+| after sleep | DPMS on, `brightnessctl -r`, `systemctl --user restart wireplumber` | |
+
+The times are the `$name = seconds` lines of `config/hypr/idle.conf` (0 turns a step off); the settings app edits them
+and the config watch hands a saved file to the idle timers at once. The timers are Wayland `ext-idle-notify` ones, so
+Wayland idle inhibitors (a browser video) hold them off too. They are also held off while a program holds
+`org.freedesktop.ScreenSaver` `Inhibit` (provided here: Quickshell's IdleService for Stay Awake, media, fullscreen and
+Claude Code; game mode; `Super+Shift+I`) or a logind idle inhibitor (`systemd-inhibit --what=idle`, upi). A hold ends
+with `UnInhibit` from the same connection or when that connection closes; steps that had run get their resume commands
+when a hold starts. Locking before sleep goes on while idle is held.
+
 ### Config watch
 
 inotify on `~/.config/hypr` and `~/.config/gtk-3.0` (the dots' symlinks into the repo) and the folders below them. A
@@ -100,11 +122,11 @@ file saved, moved in (how most editors save) or created there is looked at as a 
 | Path | Action |
 |---|---|
 | `hypr/hyprland*.lua`, `hypr/modules/*` (the `*` also matches slashes) | `hyprctl reload` |
-| `hypr/hypridle.conf` | `pkill -x hypridle`, then hypridle again in its own systemd scope (so restarting dots-sessiond does not stop it) |
+| `hypr/idle.conf` | the idle steps take the new times (see Idle) |
 | `gtk-3.0/gtk.css` | notification `GTK CSS updated` / "Restart GTK apps to apply changes" (low urgency, icon `preferences-desktop-theme`, key `dotwatch-gtk`) |
 
 Each of the three runs at most once in two seconds; a request refused by that does not start a new wait. `hyprctl` and
-hypridle need the Wayland and Hyprland environment, which `restart.sh` imports into the systemd user manager before it
+the idle timers need the Wayland and Hyprland environment, which `restart.sh` imports into the systemd user manager before it
 restarts the unit. A folder that does not exist, or that cannot be watched or read, is reported and skipped, and the rest
 is watched all the same. Unlike `dotwatch.sh` it does not watch the rest of the
 config folder, where nothing acted on a change.

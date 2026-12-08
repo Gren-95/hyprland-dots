@@ -1,7 +1,7 @@
 // On-screen display for volume, mic, screen brightness, and keyboard backlight.
 // Volume/mic react to Pipewire property changes. Brightness/keyboard-backlight
 // are detected by watching the sysfs brightness files with inotify:
-// any process that changes brightness — key, brightnessctl, hypridle — triggers
+// any process that changes brightness — key, brightnessctl, the idle dim — triggers
 // the OSD.
 import QtQuick
 import QtQuick.Layouts

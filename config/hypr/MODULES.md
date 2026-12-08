@@ -24,5 +24,6 @@ for now) and loaded last with `pcall`, so it wins over both and may be missing.
 It and its source `settings.json` are gitignored: they hold this machine's
 choices (keyboard layouts, repeat, Caps Lock, mouse and touchpad options, key binds moved to other keys: `hl.unbind` of the old keys, `hl.bind` of the new), applied live with `hyprctl eval`. `KEYBINDS.md` is generated from `keys.lua` and does not show those moves.
 
-The other `hypr/*.conf` files (hypridle, hyprqt6engine)
-are separate tools that still use hyprlang — do not convert them to Lua.
+The other `hypr/*.conf` files are not Hyprland's: `idle.conf` is read by
+dots-sessiond and the settings app, `hyprqt6engine.conf` by hyprqt6engine
+(hyprlang) — do not convert them to Lua.
