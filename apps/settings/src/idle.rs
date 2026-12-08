@@ -1,7 +1,7 @@
-//! Idle timings: the four "$name = seconds" variables at the top of
-//! config/hypr/hypridle.conf. The Power & lock panel edits those lines in
-//! place (the file is part of the dots, so the choice travels with them) and
-//! restarts hypridle, which reads its config only at start.
+//! Idle timings: the four "$name = seconds" variables of
+//! config/hypr/idle.conf. The Power & lock panel edits those lines in place
+//! (the file is part of the dots, so the choice travels with them);
+//! dots-sessiond takes the new times as soon as the file is saved.
 
 use std::fs;
 use std::path::PathBuf;
@@ -10,7 +10,7 @@ use iced::widget::{Column, column, container, row, slider, text};
 use iced::{Alignment, Element, Length, Task};
 
 use crate::style;
-use crate::system::{self, args};
+use crate::system;
 use crate::ui;
 
 /// (variable, label, help, min minutes, max minutes, step minutes)
@@ -36,7 +36,7 @@ const TIMES: &[(&str, &str, &str, f64, f64, f64)] = &[
 ];
 
 fn path() -> PathBuf {
-    crate::store::home().join(".config/hypr/hypridle.conf")
+    crate::store::home().join(".config/hypr/idle.conf")
 }
 
 /// The seconds of a "$name = N" line.
@@ -89,18 +89,15 @@ pub enum Msg {
     Done(Result<(), String>),
 }
 
-/// Write one variable, then restart hypridle so it takes the new time.
+/// Write one variable; dots-sessiond sees the saved file and takes the new time.
 fn save(name: &'static str, seconds: u64) -> Result<(), String> {
     let target = path();
-    let text = fs::read_to_string(&target).map_err(|e| format!("Could not read hypridle.conf: {e}"))?;
-    let new = write_var(&text, name, seconds).ok_or_else(|| format!("hypridle.conf has no ${name} line"))?;
+    let text = fs::read_to_string(&target).map_err(|e| format!("Could not read idle.conf: {e}"))?;
+    let new = write_var(&text, name, seconds).ok_or_else(|| format!("idle.conf has no ${name} line"))?;
     let tmp = target.with_extension("conf.tmp");
     fs::write(&tmp, new)
         .and_then(|()| fs::rename(&tmp, &target))
-        .map_err(|e| format!("Could not save hypridle.conf: {e}"))?;
-    // Not running is fine: start it either way.
-    let _ = system::run_blocking("pkill", &args(&["-x", "hypridle"]), None);
-    system::run_blocking("hyprctl", &args(&["dispatch", "hl.dsp.exec_cmd(\"hypridle\")"]), None).map(|_| ())
+        .map_err(|e| format!("Could not save idle.conf: {e}"))
 }
 
 impl State {
@@ -110,14 +107,14 @@ impl State {
                 let text = match fs::read_to_string(path()) {
                     Ok(t) => t,
                     Err(e) => {
-                        self.error = Some(format!("Could not read hypridle.conf: {e}"));
+                        self.error = Some(format!("Could not read idle.conf: {e}"));
                         return Task::none();
                     }
                 };
                 let values: Option<Vec<u64>> = TIMES.iter().map(|(name, ..)| read_var(&text, name)).collect();
                 match values {
                     Some(v) => self.values = Some(v),
-                    None => self.error = Some("hypridle.conf has no idle time variables".into()),
+                    None => self.error = Some("idle.conf has no idle time variables".into()),
                 }
             }
             Msg::Preview(i, minutes) => {
@@ -200,7 +197,7 @@ mod tests {
     #[test]
     fn the_shipped_config_has_every_variable() {
         let conf =
-            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../config/hypr/hypridle.conf")).unwrap();
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../config/hypr/idle.conf")).unwrap();
         for (name, ..) in TIMES {
             assert!(read_var(&conf, name).is_some(), "{name}");
         }

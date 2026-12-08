@@ -85,7 +85,7 @@ pub enum Page {
     /// (backup.rs) and every setting not at its default (changed.rs).
     About,
     /// In tabs (powertab.rs): the battery (power.rs) above the power
-    /// settings; stay awake, the idle timings from hypridle.conf (idle.rs)
+    /// settings; stay awake, the idle timings from idle.conf (idle.rs)
     /// and the lid; the lock screen settings and the Locking rows
     /// (locktab.rs); the firmware settings the machine has (firmware.rs).
     Power,
@@ -1660,7 +1660,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::BATTERY_CHARGING,
         group: Group::System,
         page: Page::Power,
-        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid dots-lock hypridle stay awake timeout firmware bios uefi fn lock keyboard light backlight timeout usb powershare wake dock express charging",
+        keywords: "battery critical suspend health charge cycles capacity temperature profile performance balanced power saver ac charger limit idle dim lock screen off sleep lid dots-lock stay awake timeout firmware bios uefi fn lock keyboard light backlight timeout usb powershare wake dock express charging",
         sections: &[
             Section {
                 title: "Power mode",

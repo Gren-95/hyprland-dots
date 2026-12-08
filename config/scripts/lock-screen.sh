@@ -1,7 +1,7 @@
 #!/bin/bash
 # Locks the session with dots-lock (apps/lockscreen). The one entry point for
-# Super+L (general.lua), hypridle's lock_cmd and lid.sh (via loginctl
-# lock-session).
+# Super+L (general.lua), dots-sessiond (idle lock, before sleep) and lid.sh,
+# all via loginctl lock-session, which dots-sessiond turns into this script.
 #
 #   - One lock at a time: the whole run holds an flock, so a second request
 #     while locked (or while restarting after a crash) exits at once.

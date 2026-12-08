@@ -34,7 +34,7 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
 3. `autostart.lua` fires `config/scripts/restart.sh`, which orchestrates every
    userspace service.
 4. `restart.sh` starts in sequence: gnome-keyring, xdg-desktop-portal,
-   Quickshell, awww-daemon, hypridle and cliphist. It restarts the
+   Quickshell, awww-daemon and cliphist. It restarts the
    session daemons that run as systemd user units (`dots-sessiond`, and
    librepods when installed). Logs OK/FAILED per step.
 5. Quickshell loads `~/.config/quickshell/shell.qml` (a symlink into the dots
@@ -70,7 +70,7 @@ entry point, `dots.sh`:
 `dots-sessiond` ([`apps/sessiond`](apps/sessiond/README.md)) watches `~/.config/hypr` and `~/.config/gtk-3.0` with inotify and, on file change:
 
 - `config/hypr/hyprland*.lua` or `config/hypr/modules/*` → `hyprctl reload`
-- `config/hypr/hypridle.conf` → restart hypridle
+- `config/hypr/idle.conf` → new idle times for dots-sessiond
 - `config/gtk-3.0/gtk.css` → notify (changes apply next GTK app launch)
 
 Quickshell auto-watches its own QML files — edits to `config/quickshell/*.qml` are

@@ -8,8 +8,8 @@
 // of the light; beyond them it rises `slope` points per tenfold light.
 // Switching it off forgets the points.
 //
-// It writes nothing while the user is idle (hypridle dims then) and for a
-// moment after (hypridle restores the brightness then), nor right after a
+// It writes nothing while the user is idle (the idle dim dims then) and for a
+// moment after (the idle dim restores the brightness then), nor right after a
 // suspend; changes in those moments are not learned either.
 // Instantiated once in shell.qml as autoBrightness; Osd asks `writing` so
 // these steps show no OSD. AutoKbdBacklight reads `lux` from here, so the

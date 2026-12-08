@@ -32,7 +32,7 @@ hl.monitor({
 
 -- DPMS-offs the panel. The open handler therefore only needs a single DPMS on; the
 
--- old off->on->off->on dance raced hypridle's after_sleep_cmd when a lid open
+-- old off->on->off->on dance raced the after-sleep screen-on (then hypridle's, now dots-sessiond's) when a lid open
 
 -- coincided with a resume, helping wedge the page-flip. Resume recovery (the
 

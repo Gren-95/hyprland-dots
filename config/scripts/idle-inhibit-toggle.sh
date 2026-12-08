@@ -38,7 +38,7 @@ mv -f "$PIDFILE.tmp" "$PIDFILE"
 sleep "$START_CHECK_SECONDS"
 if ! kill -0 "$INHIBIT_HOLDER_PID" 2>/dev/null; then
     rm -f "$PIDFILE"
-    notify critical idle-inhibit dialog-error "Idle inhibit" "Could not register the inhibitor (is hypridle running?)" 4000
+    notify critical idle-inhibit dialog-error "Idle inhibit" "Could not start the inhibitor" 4000
     exit 1
 fi
 notify low idle-inhibit preferences-system-time "Idle inhibit" "On: the screen will stay awake" 2500

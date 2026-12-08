@@ -14,18 +14,18 @@ The wallpaper deck reads its folder from the `wallpaper-dir` setting (below);
 ## Idle timeout
 
 ```bash
-$EDITOR config/hypr/hypridle.conf
+$EDITOR config/hypr/idle.conf
 ```
 
 Two ways to keep the screen on:
 
-- **Stay Awake** (the toggle in the day panel, `Super+N`): stops hypridle, so
-  nothing dims, locks or suspends. It is remembered across shell reloads
+- **Stay Awake** (the toggle in the day panel, `Super+N`): holds an idle
+  inhibitor, so nothing dims, locks or suspends on idle (closing the lid or
+  suspending still locks first). It is remembered across shell reloads
   (`idle-stay-awake` setting). `idle-inhibit-media` and `idle-inhibit-power`
   turn it on automatically while media plays or while on AC.
 - **`Super+Shift+I`** (`config/scripts/idle-inhibit-toggle.sh`): holds a
-  separate idle inhibitor until pressed again; hypridle keeps running, so
-  lock-before-sleep still works.
+  separate idle inhibitor until pressed again.
 
 Media playing, a fullscreen window or a Claude Code session at work also hold
 an inhibitor on their own while they last.
@@ -60,7 +60,7 @@ Press `Super+F1` to open the settings app's key binds (Keyboard, Shortcuts): eve
 Volume, brightness, and keyboard-backlight OSDs are rendered by Quickshell
 (`config/quickshell/Osd.qml`). It watches the brightness files under
 `/sys/class/backlight` and `/sys/class/leds`, so any process changing brightness
-— key, `brightnessctl`, `hypridle` — triggers the OSD automatically. No daemon
+— key, `brightnessctl`, the idle dim — triggers the OSD automatically. No daemon
 to enable.
 
 ## Screen Recording

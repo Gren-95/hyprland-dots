@@ -53,6 +53,8 @@ echo "======================================"
 pkill -f xdg-desktop-portal 2>/dev/null
 pkill -f "qs -p" 2>/dev/null
 killall awww-daemon 2>/dev/null
+# Idle is dots-sessiond's now; a hypridle left over from an older session
+# would hold the ScreenSaver name it provides.
 killall hypridle 2>/dev/null
 pkill -f "wl-paste.*cliphist" 2>/dev/null
 # Networking is Quickshell's (dots-net serve, NetworkService.qml). An nm-applet
@@ -119,14 +121,13 @@ awww-daemon >/dev/null 2>&1 &
         awww restore
     fi
 ) >/dev/null 2>&1 &
-hypridle >/dev/null 2>&1 &
 # A scheduled night light starts with the session (night.sh resume is quiet).
 bash "$SCRIPTS_DIR/night.sh" resume >/dev/null 2>&1
 bash "$SCRIPTS_DIR/clipboard-watch.sh" restart
 # The session daemons are systemd user units (systemd/user/*.service), so a
 # restart replaces the old instance cleanly, with the unit's own stop grace
 # period. The user manager must see the Wayland/Hyprland environment first:
-# dots-sessiond runs hyprctl and hypridle with it.
+# dots-sessiond runs hyprctl and its Wayland idle timers with it.
 dbus-update-activation-environment --systemd --all >/dev/null 2>&1
 # A unit that failed too often stays failed (its start limit) until this clears it.
 systemctl --user reset-failed dots-sessiond.service >/dev/null 2>&1
@@ -156,7 +157,6 @@ hyprctl eval 'hl.monitor({output="FALLBACK", mode="1920x1080@60", position="auto
 report "quickshell" "qs -p"
 report "xdg-desktop-portal" "xdg-desktop-portal"
 report "awww-daemon" "awww-daemon" -x
-report "hypridle" "hypridle" -x
 # Units switched off in the settings app are not expected to run.
 enabled() { systemctl --user -q is-enabled "$1.service" 2>/dev/null; }
 enabled dots-sessiond && report "dots-sessiond" "dots-sessiond" -x

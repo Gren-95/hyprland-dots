@@ -1,13 +1,17 @@
 //! dots-sessiond: the session daemon of the Hyprland dots.
 //!
-//! It replaces the polling and monitor-wrapping shell scripts of the session: it listens to D-Bus, the sound server
-//! and the config folder, and acts on what changes.
+//! It replaces the polling and monitor-wrapping shell scripts of the session and hypridle: it listens to D-Bus, the
+//! sound server, the config folder and the compositor's idle timers, and acts on what changes.
 
 mod battery;
 mod bluetooth;
+mod idle;
+mod idle_notify;
+mod logind;
 mod notify;
 mod power;
 mod retry;
+mod screensaver;
 mod settings;
 mod stream;
 mod upower;
@@ -19,6 +23,7 @@ use std::time::Duration;
 
 use notify::Notifier;
 use power::Power;
+use tokio::sync::{Notify, watch as channel};
 use zbus::{Connection, connection};
 
 /// A call the bus does not answer within this is given up, so a stuck service cannot hold a watcher forever.
@@ -26,6 +31,7 @@ const CALL_TIMEOUT: Duration = Duration::from_secs(5);
 
 /// The buses, the notification service and the folders the watchers work with.
 struct Session {
+    session: Connection,
     system: Connection,
     notifier: Notifier,
     config_dir: PathBuf,
@@ -43,6 +49,7 @@ impl Session {
             .await
             .map_err(|error| format!("cannot reach the notification service: {error}"))?;
         Ok(Self {
+            session,
             system,
             notifier,
             config_dir: home.join(".config"),
@@ -78,11 +85,31 @@ async fn connect_bus(builder: zbus::Result<connection::Builder<'_>>, name: &str)
 async fn run() -> Result<(), String> {
     let session = Session::connect().await?;
     let power = session.power();
+    let (screensaver_held, screensaver_rx) = channel::channel(false);
+    let (logind_held, logind_rx) = channel::channel(false);
+    let idle_conf_saved = Notify::new();
+    let (system, config_dir) = (&session.system, &session.config_dir);
     tokio::try_join!(
-        battery::watch(&session.system, &session.notifier, &session.settings_dir),
+        battery::watch(system, &session.notifier, &session.settings_dir),
         power.watch(),
         bluetooth::watch(&session.notifier),
-        watch::watch(&session.notifier, &session.config_dir),
+        watch::watch(&session.notifier, config_dir, &idle_conf_saved),
+        retry::forever("ScreenSaver", retry::DELAY, || screensaver::serve(
+            &session.session,
+            screensaver_held.clone()
+        )),
+        retry::forever("logind inhibitors", retry::DELAY, || logind::watch_inhibitors(
+            system,
+            &logind_held
+        )),
+        retry::forever("session lock", retry::DELAY, || logind::watch_lock(system, config_dir)),
+        retry::forever("sleep", retry::DELAY, || logind::watch_sleep(system)),
+        retry::forever("idle", retry::DELAY, || idle_notify::watch(
+            config_dir,
+            &idle_conf_saved,
+            screensaver_rx.clone(),
+            logind_rx.clone()
+        )),
     )
     .map(drop)
 }

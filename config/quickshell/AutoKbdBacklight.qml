@@ -9,8 +9,8 @@
 // change holds until the light changes clearly. The level used when on is
 // the last one set by hand. Switching it off forgets both.
 //
-// Nothing is written or learned while the user is idle (hypridle turns the
-// backlight off then) and for a moment after, nor right after a suspend.
+// Nothing is written or learned while the user is idle (the idle dim turns
+// the backlight off then) and for a moment after, nor right after a suspend.
 // Instantiated once in shell.qml as autoKbdBacklight; Osd asks `writing`.
 import QtQuick
 import Quickshell

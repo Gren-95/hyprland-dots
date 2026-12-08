@@ -13,7 +13,7 @@
 # shellcheck disable=SC2034  # arrays are consumed by the sourcing script
 
 DEPS_REQUIRED=(
-    hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker hypridle
+    hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker
     grim slurp swappy wl-copy wl-paste cliphist tesseract convert magick bc
     firefox brightnessctl playerctl powerprofilesctl upower mpv
     gpu-screen-recorder inotifywait gnome-keyring-daemon nmcli
@@ -48,7 +48,7 @@ DEPS_OPTIONAL=(
 
 DEPS_DNF=(
     hyprland hyprland-devel quickshell kitty nautilus cliphist
-    awww hyprpicker hypridle grim slurp
+    awww hyprpicker grim slurp
     swappy tesseract tesseract-langpack-est ImageMagick wl-clipboard firefox
     brightnessctl playerctl powerprofilesctl gpu-screen-recorder
     network-manager-applet libnotify upower mpv bc curl

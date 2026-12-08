@@ -1,5 +1,6 @@
 //! Config watch, as the `dotwatch.sh` this daemon replaced did it: when a Hyprland config file is saved Hyprland
-//! reloads it, when `hypridle.conf` is saved hypridle starts again, and a change of `gtk-3.0/gtk.css` is announced.
+//! reloads it, when `idle.conf` is saved the idle steps take the new times, and a change of `gtk-3.0/gtk.css` is
+//! announced.
 //! Each of the three at most once in two seconds, because an editor's save is several events.
 
 use std::collections::HashMap;
@@ -11,6 +12,7 @@ use std::time::{Duration, Instant};
 use inotify::{EventMask, EventStream, Inotify, WatchDescriptor, WatchMask, Watches};
 
 use tokio::process::Command;
+use tokio::sync::Notify;
 
 use crate::notify::{Notification, Notifier, Urgency};
 use crate::retry;
@@ -20,7 +22,7 @@ use crate::stream::next_item;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Action {
     ReloadHyprland,
-    RestartHypridle,
+    ReloadIdle,
     AnnounceGtkCss,
 }
 
@@ -32,8 +34,8 @@ pub fn action_for(rel_path: &str) -> Option<Action> {
         .is_some_and(|rest| rest.ends_with(".lua"));
     if hyprland_config || rel_path.starts_with("hypr/modules/") {
         Some(Action::ReloadHyprland)
-    } else if rel_path == "hypr/hypridle.conf" {
-        Some(Action::RestartHypridle)
+    } else if rel_path == crate::idle::CONFIG {
+        Some(Action::ReloadIdle)
     } else if rel_path == "gtk-3.0/gtk.css" {
         Some(Action::AnnounceGtkCss)
     } else {
@@ -175,40 +177,13 @@ async fn run(program: &str, args: &[&str]) {
     }
 }
 
-/// Starts hypridle again, as its own scope so that restarting this daemon does not stop it.
-async fn restart_hypridle() {
-    // pkill finds nothing to stop when hypridle is not running, which is no failure here.
-    let _ = Command::new("pkill")
-        .args(["-x", "hypridle"])
-        .stdin(Stdio::null())
-        .status()
-        .await;
-    let started = Command::new("systemd-run")
-        .args(["--user", "--scope", "--quiet", "hypridle"])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
-    match started {
-        Ok(mut child) => {
-            tokio::spawn(async move {
-                let _ = child.wait().await;
-            });
-        }
-        Err(error) => eprintln!("dots-sessiond: cannot start hypridle: {error}"),
-    }
-}
-
-async fn perform(action: Action, notifier: &Notifier) {
+async fn perform(action: Action, notifier: &Notifier, idle_conf_saved: &Notify) {
     match action {
         Action::ReloadHyprland => {
             println!("dots-sessiond: Hyprland config changed, reloading it");
             run("hyprctl", &["reload"]).await;
         }
-        Action::RestartHypridle => {
-            println!("dots-sessiond: hypridle.conf changed, restarting hypridle");
-            restart_hypridle().await;
-        }
+        Action::ReloadIdle => idle_conf_saved.notify_one(),
         Action::AnnounceGtkCss => {
             println!("dots-sessiond: gtk.css changed");
             if let Err(error) = notifier.send(&gtk_notification()).await {
@@ -236,11 +211,11 @@ where
 }
 
 /// Acts on saved config files, for ever: when inotify cannot be set up or stops, this waits and starts it again.
-pub async fn watch(notifier: &Notifier, config_dir: &Path) -> Result<(), String> {
+pub async fn watch(notifier: &Notifier, config_dir: &Path, idle_conf_saved: &Notify) -> Result<(), String> {
     retry::forever("config watch", retry::DELAY, || {
         follow(
             || Watcher::new(config_dir, &WATCHED),
-            |action| perform(action, notifier),
+            |action| perform(action, notifier, idle_conf_saved),
         )
     })
     .await
@@ -273,8 +248,8 @@ mod tests {
     }
 
     #[test]
-    fn hypridle_conf_restarts_hypridle() {
-        assert_eq!(action_for("hypr/hypridle.conf"), Some(Action::RestartHypridle));
+    fn idle_conf_reloads_the_idle_times() {
+        assert_eq!(action_for("hypr/idle.conf"), Some(Action::ReloadIdle));
     }
 
     #[test]
@@ -291,7 +266,7 @@ mod tests {
             "hypr/hyprland.conf",
             "hypr/hyprland.lua~",
             "hypr/modules",
-            "hypr/hypridle.conf.bak",
+            "hypr/idle.conf.bak",
             "hypr/hyprqt6engine.conf",
             "gtk-3.0/settings.ini",
             "gtk-3.0/gtk.css.bak",
@@ -356,9 +331,9 @@ mod tests {
         let mut cooldown = Cooldown::default();
         let start = Instant::now();
         assert!(cooldown.allow(Action::ReloadHyprland, start));
-        assert!(cooldown.allow(Action::RestartHypridle, start));
+        assert!(cooldown.allow(Action::ReloadIdle, start));
         assert!(cooldown.allow(Action::AnnounceGtkCss, start));
-        assert!(!cooldown.allow(Action::RestartHypridle, start));
+        assert!(!cooldown.allow(Action::ReloadIdle, start));
     }
 
     /// A config folder with `hypr/modules` and `gtk-3.0`, the way the dots lay it out.
@@ -405,14 +380,10 @@ mod tests {
     #[tokio::test]
     async fn a_file_moved_into_place_is_reported() {
         let config = config();
-        fs::write(config.0.join("hypr/.hypridle.conf.tmp"), "x").unwrap();
+        fs::write(config.0.join("hypr/.idle.conf.tmp"), "x").unwrap();
         let mut watcher = Watcher::new(&config.0, &WATCHED).unwrap();
-        fs::rename(
-            config.0.join("hypr/.hypridle.conf.tmp"),
-            config.0.join("hypr/hypridle.conf"),
-        )
-        .unwrap();
-        assert_eq!(next(&mut watcher).await, "hypr/hypridle.conf");
+        fs::rename(config.0.join("hypr/.idle.conf.tmp"), config.0.join("hypr/idle.conf")).unwrap();
+        assert_eq!(next(&mut watcher).await, "hypr/idle.conf");
     }
 
     #[tokio::test]
@@ -510,13 +481,13 @@ mod tests {
             sleep(Duration::from_millis(50)).await;
             fs::write(config.0.join("hypr/hyprland.lua"), "x").unwrap();
             fs::write(config.0.join("hypr/modules/keys.lua"), "x").unwrap();
-            fs::write(config.0.join("hypr/hypridle.conf"), "x").unwrap();
+            fs::write(config.0.join("hypr/idle.conf"), "x").unwrap();
             fs::write(config.0.join("hypr/settings.lua"), "x").unwrap();
             sleep(Duration::from_millis(200)).await;
         };
         let (outcome, ()) = tokio::join!(timeout(Duration::from_millis(400), following), writes);
         assert!(outcome.is_err(), "following does not end");
-        assert_eq!(*seen.borrow(), [Action::ReloadHyprland, Action::RestartHypridle]);
+        assert_eq!(*seen.borrow(), [Action::ReloadHyprland, Action::ReloadIdle]);
     }
 
     #[tokio::test]

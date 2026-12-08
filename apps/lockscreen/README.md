@@ -17,7 +17,7 @@ dots-lock --version
 dots-lock --fingerprint-test # only the fingerprint driver, prints updates until a match
 ```
 
-Normally started by `config/scripts/lock-screen.sh` (Super+L, hypridle,
+Normally started by `config/scripts/lock-screen.sh` (Super+L, dots-sessiond's idle lock and before-sleep lock,
 lid close), which restarts it if it crashes while locked and logs to
 `~/.local/state/dots-lock.log`. `~/.local/bin` is not in Hyprland's PATH, so
 scripts call `~/.local/bin/dots-lock` by full path.

@@ -5,7 +5,7 @@
 # Also pauses background work and resumes only what it paused: the Immich and
 # Jellyfin syncs (sync-toggle.sh), night light (hyprsunset) and running Docker
 # containers (`docker pause`; stopping dockerd itself needs root). It also holds
-# an idle inhibitor so hypridle never dims or locks during gamepad-only play.
+# an idle inhibitor so idle never dims or locks during gamepad-only play.
 #
 # Usage: gamemode.sh {toggle|on|off|status|feral}
 #   status prints "on" or "off".

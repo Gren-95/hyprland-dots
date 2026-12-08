@@ -9,7 +9,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `kitty` — terminal
 - `nautilus` — file manager
 - `cliphist` + `wl-clipboard` — clipboard history (Quickshell shows the picker)
-- `awww` `hyprpicker` `hypridle` — wallpaper, color picker, idle daemon
+- `awww` `hyprpicker` — wallpaper, color picker (idle dimming, locking and suspend are dots-sessiond's)
 - `dots-lock` — the lock screen ([`apps/lockscreen`](../apps/lockscreen/README.md)), built by `dots.sh setup` with `cargo` and `pam-devel`; not optional, nothing else locks the session
 - `dots-net` — the bar's Network flyout and NetworkManager's secret agent, which asks for Wi-Fi passwords ([`apps/network`](../apps/network/README.md)), built by `dots.sh setup` with `cargo`; not optional, without it a Wi-Fi network that needs a password cannot be joined
 - `dots-sessiond` — the session daemon: battery warnings, power profile, Bluetooth audio recovery and the Hyprland config reload ([`apps/sessiond`](../apps/sessiond/README.md)), built by `dots.sh setup` with `cargo`; not optional, the settings app calls it too
@@ -67,7 +67,7 @@ sudo dnf copr enable errornointernet/quickshell  # only if lionheartp has no qui
 
 ```bash
 sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww \
-  hyprpicker hypridle grim slurp swappy tesseract \
+  hyprpicker grim slurp swappy tesseract \
   tesseract-langpack-est ImageMagick wl-clipboard firefox \
   brightnessctl playerctl powerprofilesctl gpu-screen-recorder \
   network-manager-applet libnotify upower mpv bc curl gnome-keyring \
