@@ -40,7 +40,7 @@ Modals reachable from keybindings or the bar:
   </tr>
   <tr>
     <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/network.png" width="100%"/><br><strong>Bluetooth</strong><br>paired devices, scan, pairing<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd></td>
-    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/sound.png" width="100%"/><br><strong>Sound</strong><br>output, input, device dropdowns<br><kbd>Super</kbd>+<kbd>S</kbd></td>
+    <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/sound.png" width="100%"/><br><strong>Sound</strong><br>output and input devices, app volumes<br><kbd>Super</kbd>+<kbd>S</kbd></td>
     <td align="center" width="33%" valign="top"><img src="https://gren-95.github.io/hyprland-dots-demo/images/power.png" width="100%"/><br><strong>Power</strong><br>battery, profile, backlight, session<br><kbd>Super</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></td>
   </tr>
   <tr>

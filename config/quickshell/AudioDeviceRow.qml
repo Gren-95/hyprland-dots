@@ -1,3 +1,6 @@
+// One output or input device in the Sound popup, drawn like a Wi-Fi or
+// Bluetooth row: round kind badge, name with the device kind under it, a
+// check on the default device. Click makes it the default.
 import QtQuick
 import QtQuick.Layouts
 
@@ -11,42 +14,53 @@ Rectangle {
     property bool highlighted: false
     signal picked()
     signal hovered()
-    implicitHeight: 44
-    radius: Theme.radius.sm
-    color: arow.highlighted ? Theme.bgActive
-         : arow.isActive ? Theme.bgHover
-         : (rowMa.containsMouse ? Theme.bgAlt : "transparent")
+
+    Layout.fillWidth: true
+    implicitHeight: 52
+    radius: 10 * Theme.radiusScale
+    color: arow.highlighted ? Theme.bgActive : (rowMa.containsMouse ? Theme.bgHover : "transparent")
     scale: rowMa.pressed ? 0.985 : 1.0
     Behavior on color { ColorAnimation  { duration: Theme.duration.fast } }
     Behavior on scale { NumberAnimation { duration: Theme.duration.fast; easing.type: Theme.easing.standard } }
 
-    // Animated selection / active accent rail.
+    // Selection / default-device accent rail.
     Rectangle {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: 3
-        height: parent.height - 10
+        height: parent.height - 18
         radius: 1.5 * Theme.radiusScale
         color: arow.accent
-        opacity: arow.isActive ? 1.0 : (arow.highlighted ? 0.7 : (rowMa.containsMouse ? 0.35 : 0.0))
+        opacity: arow.isActive ? 1.0 : (arow.highlighted ? 0.8 : 0.0)
         Behavior on opacity { NumberAnimation { duration: Theme.duration.fast } }
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10
-        anchors.rightMargin: 8
-        spacing: Theme.spacing.sm
-        Text {
-            text: arow.glyph
-            color: arow.isActive ? arow.accent : Theme.mutedDeep
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.lg
-            Behavior on color { ColorAnimation { duration: Theme.duration.fast } }
+        anchors.leftMargin: Theme.spacing.lg
+        anchors.rightMargin: Theme.spacing.md
+        spacing: Theme.spacing.lg
+
+        Rectangle {
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
+            radius: width / 2
+            color: arow.isActive ? Theme.alpha(arow.accent, 0.2) : Theme.bgInset
+            border.color: arow.isActive ? arow.accent : Theme.borderStrong
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: Theme.duration.normal } }
+            Text {
+                anchors.centerIn: parent
+                text: arow.glyph
+                color: arow.isActive ? Qt.lighter(arow.accent, 1.15) : Theme.mutedDeep
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize.lg
+            }
         }
+
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 0
+            spacing: 1
             Text {
                 Layout.fillWidth: true
                 text: arow.node ? (arow.node.nickname || arow.node.description || arow.node.name || "") : ""
@@ -54,16 +68,17 @@ Rectangle {
                 color: arow.isActive ? Theme.fg : Theme.fgMuted
                 elide: Text.ElideRight
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSize.base
+                font.pixelSize: Theme.fontSize.md
                 font.bold: arow.isActive
             }
             Text {
                 text: arow.kind
-                color: Theme.mutedDeep
+                color: Theme.muted
                 font.family: Theme.font
-                font.pixelSize: Theme.fontSize.xs
+                font.pixelSize: Theme.fontSize.sm
             }
         }
+
         Text {
             text: "󰄬"
             visible: arow.isActive
