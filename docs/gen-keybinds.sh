@@ -105,7 +105,7 @@ EXEC_LABELS = [  # (substring of arg, category, label)
     ("brightnessctl s 5%", HW, "Screen brightness ±5%"),
     ("scratchpad.sh", WIN, "Scratchpad terminal (toggle)"),
     ("screenshot-window.sh", CAP, "Screenshot the active window → file + clipboard"),
-    ("night.sh toggle", HW, "Night light on / off (hyprsunset)"),
+    ("dots-sessiond night toggle", HW, "Night light on / off (hyprsunset)"),
     ("idle-inhibit-toggle.sh", APP, "Keep the screen awake until pressed again (idle inhibitor)"),
     ("dots-sessiond gamemode toggle", APP, "Game mode on / off"),
     ("window-tools.sh tiled-fullscreen", WIN, "Tiled fullscreen (the app goes fullscreen, the window stays tiled)"),

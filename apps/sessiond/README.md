@@ -19,9 +19,10 @@ dots-sessiond gamemode toggle|on|off|status|feral     # game mode (Super+Shift+G
 dots-sessiond sync status all                          # "immich=0|1 jellyfin=0|1 onedrive=0|1"
 dots-sessiond sync status|toggle|enable|disable immich|jellyfin|onedrive
 dots-sessiond sync schedule immich "*/30 * * * *"      # cron for Immich; an OnCalendar expression for the timers
+dots-sessiond night toggle|on|off|status|resume|apply  # night light (Super+Ctrl+N, Displays in the settings app)
 ```
 
-`gamemode` and `sync` replaced `gamemode.sh` and `sync-toggle.sh` with the same arguments, output and exit status (2
+`gamemode`, `sync` and `night` replaced `gamemode.sh`, `sync-toggle.sh` and `night.sh` with the same arguments, output and exit status (2
 for wrong arguments).
 
 `run` ends, with a message on stderr and exit status 1, only when the session cannot be set up (a bus that cannot be
@@ -130,7 +131,7 @@ when a hold starts. Locking before sleep goes on while idle is held.
 | `gamemode-effects` | `hyprctl eval`: animations, blur, shadows, gaps and rounding off | `hyprctl reload` |
 | `gamemode-performance` | the performance power profile (power-profiles-daemon over D-Bus) | the profile from before |
 | `gamemode-syncs` | the syncs that are on switched off, a running OneDrive sync ended | the syncs it switched off |
-| `gamemode-night` | night light off (`night.sh off`) when it was on | `night.sh on` |
+| `gamemode-night` | night light off when it was on | night light on |
 | `gamemode-awake` | an idle inhibitor (the holder of `scripts/lib/inhibit.sh`) | the holder ended |
 | `gamemode-docker` | running Docker containers paused | those containers unpaused |
 | `gamemode-hugepages` | transparent huge pages `always` (needs `system/tmpfiles.d/90-dots-thp.conf`) | the mode from before |
@@ -148,6 +149,14 @@ when `gamemode-feral` is 1, and removes it when it wrote it; the settings app ru
 from Persistent user timers (`jellyfin-sync.timer`, `onedrive-sync.timer`), enabled or disabled with `--now`; their
 `schedule` is a drop-in `<timer>.d/schedule.conf`. Switching tells Quickshell (`qs ipc call status refresh`). Without
 `crontab`, changing the Immich sync shows a notification instead.
+
+### Night light
+
+`dots-sessiond night` runs hyprsunset with the Displays panel's `night-temperature` (default 4000 K). With
+`night-schedule` 1 it writes `~/.config/hypr/hyprsunset.conf` (normal colour from `night-to`, warm from `night-from`,
+default 07:00 and 21:00) and hyprsunset changes the colour by itself at those times. `resume` (restart.sh, at login)
+quietly starts a scheduled night light; `apply` (the settings app, after a `night-*` setting changed) restarts a running
+one with the new settings. Without hyprsunset, `toggle`, `on` and `off` say so in a notification.
 
 ### Thunderbolt
 

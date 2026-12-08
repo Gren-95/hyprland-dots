@@ -9,6 +9,7 @@ mod gamemode;
 mod idle;
 mod idle_notify;
 mod logind;
+mod night;
 mod notify;
 mod power;
 mod retry;
@@ -163,6 +164,7 @@ fn main() -> ExitCode {
         Some("power-once") => block_on(power_once()),
         Some("gamemode") => gamemode_main(&args[1..]),
         Some("sync") => sync_main(&args[1..]),
+        Some("night") => night_main(&args[1..]),
         Some("fix-audio") => match args.get(1) {
             Some(card) => block_on(bluetooth::fix_audio(card)),
             None => usage(),
@@ -173,7 +175,8 @@ fn main() -> ExitCode {
 
 fn usage() -> ExitCode {
     eprintln!(
-        "usage: dots-sessiond [--version | run | power-once | fix-audio <card> | gamemode <command> | sync <command>]"
+        "usage: dots-sessiond [--version | run | power-once | fix-audio <card> | gamemode <command> | sync <command> | \
+         night <command>]"
     );
     ExitCode::FAILURE
 }
@@ -212,6 +215,45 @@ fn gamemode_main(args: &[String]) -> ExitCode {
             "feral" => game.feral().await,
             _ => game.toggle().await,
         }
+    })
+}
+
+/// `dots-sessiond night {toggle|on|off|status|resume|apply}`, as night.sh took them.
+fn night_main(args: &[String]) -> ExitCode {
+    let [command] = args else {
+        return wrong_use(night::USAGE);
+    };
+    let command = command.as_str();
+    if command == "status" {
+        println!(
+            "{}",
+            if night::installed() && night::is_on() {
+                "on"
+            } else {
+                "off"
+            }
+        );
+        return ExitCode::SUCCESS;
+    }
+    if !matches!(command, "toggle" | "on" | "off" | "resume" | "apply") {
+        return wrong_use(night::USAGE);
+    }
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        eprintln!("dots-sessiond: HOME is not set");
+        return ExitCode::FAILURE;
+    };
+    block_on(async move {
+        let session = connect_bus(connection::Builder::session(), "session").await?;
+        let notifier = Notifier::connect(&session)
+            .await
+            .map_err(|error| format!("cannot reach the notification service: {error}"))?;
+        let settings_dir = settings::store_of(&home);
+        let night = night::Night {
+            notifier: &notifier,
+            settings_dir: &settings_dir,
+            hypr_dir: home.join(".config/hypr"),
+        };
+        night.command(command).await
     })
 }
 

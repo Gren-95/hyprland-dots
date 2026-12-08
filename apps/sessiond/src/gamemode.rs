@@ -11,6 +11,7 @@ use std::process::Stdio;
 use tokio::process::Command;
 use zbus::Connection;
 
+use crate::night;
 use crate::notify::{Notification, Notifier, Urgency};
 use crate::power::ProfileDaemon;
 use crate::settings;
@@ -170,6 +171,14 @@ impl Game<'_> {
         self.home.join(".config/scripts")
     }
 
+    fn night(&self) -> night::Night<'_> {
+        night::Night {
+            notifier: self.notifier,
+            settings_dir: self.settings_dir,
+            hypr_dir: self.home.join(".config/hypr"),
+        }
+    }
+
     fn sync_paths(&self) -> sync::Paths {
         sync::Paths::of(self.home)
     }
@@ -237,13 +246,9 @@ impl Game<'_> {
             // OneDrive also syncs by hand: a running one ends, nothing to resume.
             self.script("onedrive-sync.sh", &["stop"]).await;
         }
-        if self.does("night")
-            && self
-                .script("night.sh", &["status"])
-                .await
-                .is_some_and(|word| word.trim() == "on")
-        {
-            paused.night = self.script("night.sh", &["off"]).await.is_some();
+        if self.does("night") && night::is_on() {
+            self.night().off().await;
+            paused.night = true;
         }
         if self.does("awake") {
             paused.inhibit = self.hold_awake().await;
@@ -290,8 +295,10 @@ impl Game<'_> {
         if !paused.syncs.is_empty() {
             sync::refresh_shell().await;
         }
-        if paused.night {
-            self.script("night.sh", &["on"]).await;
+        if paused.night
+            && let Err(error) = self.night().on().await
+        {
+            eprintln!("dots-sessiond: cannot put the night light back: {error}");
         }
         if !paused.docker.is_empty() {
             let mut args = vec!["unpause"];

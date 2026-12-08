@@ -118,14 +118,16 @@ pub async fn spawn<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static)
 /// Settings a running program has to be told about: (file prefix, script
 /// and argument under ~/.config/scripts).
 const AFTER_WRITE: &[(&str, &str, &str)] = &[
-    ("night-", "night.sh", "apply"),
     ("idle-hold-claude", "claude-activity.sh", "prune"),
     ("clipboard-max-items", "clipboard-watch.sh", "restart"),
 ];
 
 /// Settings the session daemon, dots-sessiond, has to be told about: (file prefix, subcommand and its arguments).
-const SESSIOND_AFTER_WRITE: &[(&str, &[&str])] =
-    &[("power-", &["power-once"]), ("gamemode-feral", &["gamemode", "feral"])];
+const SESSIOND_AFTER_WRITE: &[(&str, &[&str])] = &[
+    ("power-", &["power-once"]),
+    ("gamemode-feral", &["gamemode", "feral"]),
+    ("night-", &["night", "apply"]),
+];
 
 /// The session daemon, by full path: ~/.local/bin is not in the PATH of a program the shell started.
 pub fn sessiond() -> String {
@@ -358,13 +360,20 @@ mod tests {
     }
 
     #[test]
+    fn night_settings_restart_a_running_night_light_through_the_session_daemon() {
+        for file in ["night-schedule", "night-temperature", "night-from", "night-to"] {
+            assert_eq!(sessiond_subcommand(file), Some(&["night", "apply"][..]), "{file}");
+        }
+    }
+
+    #[test]
     fn the_feral_setting_rewrites_gamemode_ini_through_the_session_daemon() {
         assert_eq!(sessiond_subcommand("gamemode-feral"), Some(&["gamemode", "feral"][..]));
     }
 
     #[test]
     fn other_settings_are_not_the_session_daemons() {
-        for file in ["night-schedule", "battery-low-pct", "clipboard-max-items", "idle-power"] {
+        for file in ["battery-low-pct", "clipboard-max-items", "idle-power"] {
             assert_eq!(sessiond_subcommand(file), None, "{file}");
         }
     }

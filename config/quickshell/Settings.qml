@@ -164,7 +164,7 @@ Scope {
     property bool lockShake: true
     property string lockClock: "24"            // 24 | 12
     property bool lockAccent: true             // false: orange
-    // Read by dots-sessiond (the battery levels) and night.sh.
+    // Read by dots-sessiond (the battery levels, the night light).
     property int batteryLowPct: 20
     property int batteryWarnPct: 10
     property int nightTemperature: 4000
