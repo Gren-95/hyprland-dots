@@ -62,6 +62,7 @@ apps/upi/target/
 apps/lockscreen/target/
 apps/network/target/
 apps/sessiond/target/
+apps/annotate/target/
 
 # Kernel module build output (system/dkms/ipu-bridge-noir; DKMS builds in /var/lib/dkms)
 system/dkms/**/*.ko

@@ -303,7 +303,7 @@ through `scripts/default-app.sh set`, which the Hyprland binds read back with
   intentionally fullscreen surface besides WorkspaceOverview's strip.)
 - **`ScreenshotActions`** — post-capture top-right action sheet
   (`PopupCard edge: "right"`) that opens once `screenshot.sh` echoes the
-  saved path. Buttons: Edit (swappy), OCR (screenshot-ocr.sh), Reveal
+  saved path. Buttons: Edit (dots-annotate, apps/annotate), OCR (screenshot-ocr.sh), Reveal
   (nautilus), Done. Keys `E/O/R`, `Enter`=Edit.
 - **`WorkspaceOverview`** (`Super+Tab`) — full-width top drawer strip of
   workspace cards with live grim thumbnails. Click-away closes via focus

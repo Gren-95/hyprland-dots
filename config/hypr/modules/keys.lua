@@ -18,9 +18,9 @@ hl.bind(var_mainMod .. " + SHIFT + N", hl.dsp.global("quickshell:network"))
 hl.bind(var_mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:screenshot-region"))
 hl.bind(var_mainMod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd(var_screenshotocr))
 
--- Super+Shift+A (edit-on-the-fly via slurp|swappy) removed — click the
+-- Super+Shift+A (edit-on-the-fly via slurp|swappy) removed — Edit on the
 
--- Screenshot notification's thumbnail to open the saved image in swappy.
+-- screenshot card (ScreenshotActions) opens the saved image in dots-annotate.
 hl.bind(var_mainMod .. " + CTRL + R", hl.dsp.exec_cmd("bash ~/.config/scripts/wayvnc-toggle.sh"))
 hl.bind(var_mainMod .. " + B", hl.dsp.exec_cmd(var_externalscript1))
 hl.bind(var_mainMod .. " + SHIFT + E", hl.dsp.global("quickshell:powermenu"))

@@ -14,7 +14,7 @@
 
 DEPS_REQUIRED=(
     hyprland hyprctl qs kitty nautilus awww awww-daemon hyprpicker
-    grim slurp swappy wl-copy wl-paste cliphist tesseract convert magick bc
+    grim slurp wl-copy wl-paste cliphist tesseract convert magick bc
     firefox brightnessctl playerctl powerprofilesctl upower mpv
     gpu-screen-recorder inotifywait gnome-keyring-daemon nmcli
     notify-send busctl gsettings jq curl pactl wpctl bluetoothctl python3 fish ranger
@@ -49,7 +49,7 @@ DEPS_OPTIONAL=(
 DEPS_DNF=(
     hyprland hyprland-devel quickshell kitty nautilus cliphist
     awww hyprpicker grim slurp
-    swappy tesseract tesseract-langpack-est ImageMagick wl-clipboard firefox
+    tesseract tesseract-langpack-est ImageMagick wl-clipboard firefox
     brightnessctl playerctl powerprofilesctl gpu-screen-recorder
     network-manager-applet libnotify upower mpv bc curl
     gnome-keyring jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity

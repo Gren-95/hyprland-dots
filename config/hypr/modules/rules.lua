@@ -124,6 +124,14 @@ hl.window_rule({
     },
     float = true,
 })
+-- The screenshot editor opens at the picture's size (apps/annotate).
+hl.window_rule({
+    match = {
+        class = "^(dots-annotate)$",
+    },
+    float = true,
+    center = 1,
+})
 
 -- Dialogs that should never tile: audio mixer, polkit prompts, file pickers.
 hl.window_rule({

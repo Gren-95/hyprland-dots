@@ -1,0 +1,20 @@
+[package]
+name = "dots-annotate"
+version = "0.1.0"
+edition = "2024"
+description = "Screenshot editor for the Hyprland dots: arrows, boxes, pen, text, blur and crop"
+license = "MIT"
+publish = false
+
+[dependencies]
+iced = { version = "0.14.0", features = ["tokio", "canvas", "image"] }
+# Already in the tree through iced; named to draw the saved picture.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+tiny-skia = "0.11"
+cosmic-text = "0.15"
+# The settings app's icon set, so the buttons carry the same symbols.
+lucide-iced = "0.4.0"
+
+[profile.release]
+lto = "thin"
+strip = true
