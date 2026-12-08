@@ -24,7 +24,7 @@ DEPS_REQUIRED=(
 DEPS_OPTIONAL=(
     wayvnc               # scripts/wayvnc-toggle.sh
     tailscale            # wayvnc binding address
-    hyprsunset           # scripts/night.sh
+    hyprsunset           # dots-sessiond night
     unzip                # scripts/extract.sh, thumbnailers/3mf.thumbnailer
     gnome-thumbnail-font # font thumbnails, also thumbnailers/woff2.thumbnailer
     expect               # scripts/ledvance.sh

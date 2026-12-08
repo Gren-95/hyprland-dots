@@ -26,16 +26,9 @@ pub const REVERT_AFTER: u32 = 15;
 const SCALES: &[f64] = &[1.0, 1.25, 1.5, 1.75, 2.0];
 const ROTATIONS: &[(i64, &str)] = &[(0, "Normal"), (1, "90°"), (2, "180°"), (3, "270°")];
 
-fn night_script() -> String {
-    crate::store::home()
-        .join(".config/scripts/night.sh")
-        .to_string_lossy()
-        .into_owned()
-}
-
-/// `night.sh status`: on or off; None when it cannot say.
+/// `dots-sessiond night status`: on or off; None when it cannot say.
 fn read_night() -> Option<bool> {
-    let out = system::run_blocking("bash", &[night_script(), "status".into()], None).ok()?;
+    let out = system::run_blocking(&system::sessiond(), &["night".into(), "status".into()], None).ok()?;
     match out.trim() {
         "on" => Some(true),
         "off" => Some(false),
@@ -197,8 +190,14 @@ impl State {
             }
             Msg::NightRead(on) => self.night = on,
             Msg::Night(on) => {
-                let list = vec![night_script(), if on { "on" } else { "off" }.into()];
-                return Task::perform(system::run("bash", list, None), |r| Msg::NightDone(r.map(|_| ())));
+                let list = vec!["night".to_owned(), if on { "on" } else { "off" }.to_owned()];
+                let run = move || system::run_blocking(&system::sessiond(), &list, None);
+                return Task::perform(system::spawn(run), |r| {
+                    Msg::NightDone(
+                        r.unwrap_or_else(|| Err("night light stopped unexpectedly".into()))
+                            .map(|_| ()),
+                    )
+                });
             }
             Msg::NightDone(r) => {
                 self.error = r.err().map(|e| format!("Night light not changed: {e}"));

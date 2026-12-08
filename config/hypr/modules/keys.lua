@@ -50,7 +50,7 @@ hl.bind(var_mainMod .. " + SHIFT + K", hl.dsp.exec_cmd("bash ~/.config/scripts/m
 hl.bind(var_mainMod .. " + SHIFT + B", hl.dsp.global("quickshell:bluetooth"))
 hl.bind(var_mainMod .. " + X", hl.dsp.exec_cmd("bash ~/.config/scripts/scratchpad.sh"))
 hl.bind(var_mainMod .. " + ALT + S", hl.dsp.exec_cmd("bash ~/.config/scripts/screenshot-window.sh"))
-hl.bind(var_mainMod .. " + CTRL + N", hl.dsp.exec_cmd("bash ~/.config/scripts/night.sh toggle"))
+hl.bind(var_mainMod .. " + CTRL + N", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond night toggle"))
 hl.bind(var_mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("bash ~/.config/scripts/idle-inhibit-toggle.sh"))
 hl.bind(var_mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond gamemode toggle"))
 
