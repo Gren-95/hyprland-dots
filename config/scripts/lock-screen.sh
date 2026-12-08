@@ -5,8 +5,7 @@
 #
 #   - One lock at a time: the whole run holds an flock, so a second request
 #     while locked (or while restarting after a crash) exits at once.
-#   - hyprlock-art.sh runs first: it picks and blurs the background and
-#     fetches the album art.
+#   - lock-background.sh runs first: it picks and blurs the background.
 #   - dots-lock missing, broken, or dying before it ever locked: nothing else
 #     can lock (no hyprlock fallback, by decision), so it says so loudly and
 #     exits 1. dots-lock writes $XDG_RUNTIME_DIR/dots-lock.locked once its
@@ -37,7 +36,7 @@ fi
 log() { printf '%s %s\n' "$(date -Is)" "$*" >>"$LOG"; }
 
 # Always exits 0, so a missing player never stops the lock.
-bash "$SCRIPTS_DIR/hyprlock-art.sh"
+bash "$SCRIPTS_DIR/lock-background.sh"
 
 not_locked() {
     log "$1: the session is NOT locked"

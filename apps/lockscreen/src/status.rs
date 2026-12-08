@@ -1,6 +1,6 @@
-//! Text and pictures around the lock screen: clock, date, weather, battery,
-//! now playing. The hyprlock-*.sh scripts stay the source; they honour the
-//! settings app's lock-show-* switches and always exit 0.
+//! Clock, date, background and avatar paths, and reading the weather line.
+//! Battery, media and weather themselves live in battery.rs, media.rs and
+//! weather.rs.
 
 use std::path::PathBuf;
 use std::process::Stdio;
@@ -9,14 +9,11 @@ use iced::Color;
 
 use crate::look::MUTED;
 
-/// Album art, written by `hyprlock-art.sh`; absent when nothing plays.
-pub const ART_PATH: &str = "/tmp/hyprlock-art.jpg";
-
 fn home() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
 }
 
-/// The blurred lock background `hyprlock-art.sh` makes before each lock.
+/// The blurred lock background `lock-background.sh` makes before each lock.
 pub fn background() -> PathBuf {
     home().join(".cache/dots-lock/background.jpg")
 }
@@ -32,7 +29,7 @@ pub struct Weather {
     pub text: String,
 }
 
-/// Reads `hyprlock-weather.sh`'s line: an optional
+/// Reads the weather line (weather.rs, and its cache): an optional
 /// `<span foreground='#rrggbb'>GLYPH</span>` (either quote) and plain text.
 pub fn parse_weather(line: &str) -> Option<Weather> {
     let line = line.trim_end();
@@ -71,15 +68,6 @@ fn parse_hex(text: &str) -> Option<Color> {
     Some(Color::from_rgb8((value >> 16) as u8, (value >> 8) as u8, value as u8))
 }
 
-/// Output of `bash ~/.config/scripts/<script> [arg]` without the trailing
-/// newline; "" when it fails.
-pub async fn run(script: &'static str, arg: Option<&'static str>) -> String {
-    let path = home().join(".config/scripts").join(script);
-    let mut command = tokio::process::Command::new("bash");
-    command.arg(path).args(arg).stdin(Stdio::null()).stderr(Stdio::null());
-    output(command).await
-}
-
 async fn output(mut command: tokio::process::Command) -> String {
     match command.output().await {
         Ok(out) if out.status.success() => String::from_utf8_lossy(&out.stdout).trim_end_matches('\n').to_string(),
@@ -105,13 +93,6 @@ pub async fn clock(twelve_hour: bool) -> String {
 
 pub async fn day() -> String {
     date("+%A  ·  %d %B").await
-}
-
-/// The album art's bytes, or `None` when nothing plays. Runs the script
-/// first so the file is current.
-pub async fn art() -> Option<Vec<u8>> {
-    run("hyprlock-art.sh", Some("--print")).await;
-    tokio::fs::read(ART_PATH).await.ok().filter(|bytes| !bytes.is_empty())
 }
 
 #[cfg(test)]

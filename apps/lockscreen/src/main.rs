@@ -1,14 +1,17 @@
 //! dots-lock: the session lock screen of the Hyprland dots.
 
 mod app;
+mod battery;
 mod fingerprint;
 mod look;
 mod marker;
+mod media;
 mod options;
 mod password;
 mod probe;
 mod status;
 mod view;
+mod weather;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -36,10 +39,10 @@ fn exit_on_error<E: std::fmt::Display>(result: Result<(), E>) {
 /// session locked.
 fn lock() -> iced_sessionlock::Result {
     iced_sessionlock::application(app::App::new_lock, app::App::update, view::view_for)
-    .subscription(app::App::subscription)
-    .style(app::App::style)
-    .default_font(look::FONT)
-    .run()
+        .subscription(app::App::subscription)
+        .style(app::App::style)
+        .default_font(look::FONT)
+        .run()
 }
 
 /// The lock screen in a normal window, nothing locked.

@@ -48,8 +48,8 @@ Scope {
     property bool indicatorSync: true
     property int clipboardMaxItems: 750        // cliphist -max-items (clipboard-watch.sh)
     property bool wallpaperRandomLogin: false  // restart.sh: random wallpaper instead of the last one
-    property string lockBackground: "random"   // hyprlock-art.sh: random | desktop | picture
-    property string lockPicture: ""            // hyprlock-art.sh, for lockBackground "picture"
+    property string lockBackground: "random"   // lock-background.sh: random | desktop | picture
+    property string lockPicture: ""            // lock-background.sh, for lockBackground "picture"
     property int toastTimeout: 10000           // hard ceiling: every toast, critical included, dies here
     property int notifHistoryCap: 50
     property real fontScale: 1.0               // multiplies every Theme.fontSize token

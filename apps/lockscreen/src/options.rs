@@ -20,6 +20,10 @@ pub struct Options {
     pub twelve_hour: bool,
     /// lock-accent on: the shell's accent; off: orange.
     pub accent: Color,
+    /// lock-show-media, lock-show-weather, lock-show-battery.
+    pub show_media: bool,
+    pub show_weather: bool,
+    pub show_battery: bool,
 }
 
 impl Default for Options {
@@ -29,6 +33,9 @@ impl Default for Options {
             shake: true,
             twelve_hour: false,
             accent: look::ACCENT,
+            show_media: true,
+            show_weather: true,
+            show_battery: true,
         }
     }
 }
@@ -39,7 +46,7 @@ pub fn store_dir() -> PathBuf {
 }
 
 /// First line of a setting, trimmed; `None` when missing.
-fn read(dir: &Path, file: &str) -> Option<String> {
+pub fn read(dir: &Path, file: &str) -> Option<String> {
     let text = std::fs::read_to_string(dir.join(file)).ok()?;
     Some(text.lines().next().unwrap_or("").trim().to_string())
 }
@@ -95,6 +102,9 @@ pub fn load(dir: &Path) -> Options {
         shake: switch(dir, "lock-shake", defaults.shake),
         twelve_hour: read(dir, "lock-clock").as_deref() == Some("12"),
         accent,
+        show_media: switch(dir, "lock-show-media", defaults.show_media),
+        show_weather: switch(dir, "lock-show-weather", defaults.show_weather),
+        show_battery: switch(dir, "lock-show-battery", defaults.show_battery),
     }
 }
 
@@ -166,6 +176,18 @@ mod tests {
         assert_eq!(load(&dir.0).accent, Color::from_rgb8(0x12, 0x34, 0x56));
         dir.set("accent-auto-hex", "nonsense");
         assert_eq!(load(&dir.0).accent, look::ACCENT);
+    }
+
+    #[test]
+    fn the_show_switches_default_on_and_read_zero_as_off() {
+        let dir = Scratch::new("show");
+        let options = load(&dir.0);
+        assert!(options.show_media && options.show_weather && options.show_battery);
+        dir.set("lock-show-media", "0");
+        dir.set("lock-show-weather", "0\n");
+        dir.set("lock-show-battery", "0");
+        let options = load(&dir.0);
+        assert!(!options.show_media && !options.show_weather && !options.show_battery);
     }
 
     #[test]

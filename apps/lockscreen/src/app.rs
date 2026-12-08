@@ -7,11 +7,13 @@ use iced::widget::image;
 use iced::{Color, Event, Subscription, Task, event, keyboard, mouse, window};
 
 use crate::fingerprint::driver::{self, FpUpdate};
-use crate::status::{self, Weather};
 use crate::options::{self, Options};
+use crate::status::{self, Weather};
 use crate::{look, marker, password, probe};
 
 pub const PASSWORD_ID: &str = "password";
+/// Seconds between battery reads (hyprlock's battery label interval).
+const BATTERY_EVERY: u64 = 30;
 /// How long a failed attempt stays red (hyprlock's fail_timeout).
 const FAIL_SHOWN: Duration = Duration::from_secs(2);
 pub const FADE: Duration = Duration::from_millis(400);
@@ -38,10 +40,7 @@ pub enum Mode {
 
 #[derive(Debug, Clone, Copy)]
 pub enum Field {
-    Title,
-    Artist,
     Weather,
-    Battery,
     Clock,
     Day,
 }
@@ -78,7 +77,8 @@ pub enum Message {
     ClearFail(u64),
     Tick,
     Fetched(Field, String),
-    Art(Option<Vec<u8>>),
+    /// Now playing from MPRIS (media.rs); `None` when nothing plays.
+    Media(Option<crate::media::NowPlaying>),
     Power(PowerAction),
     Frame(Instant),
     /// The fade-out finished.
@@ -130,10 +130,6 @@ pub fn outline(app: &App) -> Color {
     }
 }
 
-fn fetch(field: Field, script: &'static str, arg: Option<&'static str>) -> Task<Message> {
-    Task::perform(status::run(script, arg), move |text| Message::Fetched(field, text))
-}
-
 fn after(delay: Duration, message: Message) -> Task<Message> {
     Task::perform(async move { tokio::time::sleep(delay).await }, move |_| message.clone())
 }
@@ -146,7 +142,7 @@ impl App {
     pub fn with_options(mode: Mode, options: Options) -> (Self, Task<Message>) {
         let background = status::background();
         let now = Instant::now();
-        let app = App {
+        let mut app = App {
             mode,
             options,
             user: std::env::var("USER").unwrap_or_default(),
@@ -180,8 +176,9 @@ impl App {
         };
         let tasks = Task::batch([
             iced::widget::operation::focus(PASSWORD_ID),
-            Self::refresh(0, options.twelve_hour),
+            Self::refresh(0, options.twelve_hour, options.show_weather),
         ]);
+        app.read_battery();
         (app, tasks)
     }
 
@@ -208,7 +205,9 @@ impl App {
     }
 
     pub fn fail_text(&self) -> Option<String> {
-        self.fail.as_ref().map(|reason| format!("{reason}  ({})", self.attempts))
+        self.fail
+            .as_ref()
+            .map(|reason| format!("{reason}  ({})", self.attempts))
     }
 
     /// 0 → 1 while fading in, 1 → 0 while fading out.
@@ -224,7 +223,8 @@ impl App {
     }
 
     fn shaking(&self) -> bool {
-        self.shake_from.is_some_and(|from| self.now.saturating_duration_since(from) < SHAKE)
+        self.shake_from
+            .is_some_and(|from| self.now.saturating_duration_since(from) < SHAKE)
     }
 
     /// Current sideways offset of the password field.
@@ -234,25 +234,28 @@ impl App {
     }
 
     /// Script refreshes due at second `tick`, on the intervals hyprlock used.
-    fn refresh(tick: u64, twelve_hour: bool) -> Task<Message> {
-        let mut tasks = vec![Task::perform(status::clock(twelve_hour), |t| Message::Fetched(Field::Clock, t))];
-        if tick % 60 == 0 {
+    fn refresh(tick: u64, twelve_hour: bool, show_weather: bool) -> Task<Message> {
+        let mut tasks = vec![Task::perform(status::clock(twelve_hour), |t| {
+            Message::Fetched(Field::Clock, t)
+        })];
+        if tick.is_multiple_of(60) {
             tasks.push(Task::perform(status::day(), |t| Message::Fetched(Field::Day, t)));
         }
-        if tick % 2 == 0 {
-            tasks.push(fetch(Field::Title, "hyprlock-status.sh", Some("title")));
-            tasks.push(fetch(Field::Artist, "hyprlock-status.sh", Some("artist")));
-        }
-        if tick % 3 == 0 {
-            tasks.push(Task::perform(status::art(), Message::Art));
-        }
-        if tick % 30 == 0 {
-            tasks.push(fetch(Field::Battery, "hyprlock-status.sh", Some("battery")));
-        }
-        if tick % 600 == 0 {
-            tasks.push(fetch(Field::Weather, "hyprlock-weather.sh", None));
+        if tick.is_multiple_of(crate::weather::EVERY.as_secs()) {
+            tasks.push(Task::perform(crate::weather::fetch(show_weather), |t| {
+                Message::Fetched(Field::Weather, t)
+            }));
         }
         Task::batch(tasks)
+    }
+
+    /// The battery corner from /sys; empty when hidden or without a battery.
+    fn read_battery(&mut self) {
+        self.battery = if self.options.show_battery {
+            crate::battery::read(Path::new(crate::battery::POWER_SUPPLY_ROOT)).unwrap_or_default()
+        } else {
+            String::new()
+        };
     }
 
     fn fail(&mut self, reason: String) -> Task<Message> {
@@ -328,7 +331,11 @@ impl App {
             Message::Checked(Ok(())) => self.unlock(),
             Message::Checked(Err(reason)) => {
                 self.checking = false;
-                let reason = if reason.is_empty() { "Authentication failed".into() } else { reason };
+                let reason = if reason.is_empty() {
+                    "Authentication failed".into()
+                } else {
+                    reason
+                };
                 Task::batch([self.fail(reason), iced::widget::operation::focus(PASSWORD_ID)])
             }
             Message::Fp(FpUpdate::Prompt(text)) => {
@@ -346,13 +353,13 @@ impl App {
             Message::Tick => {
                 self.ticks += 1;
                 self.caps = probe::caps_lock_on(Path::new(probe::LEDS_ROOT));
-                Self::refresh(self.ticks, self.options.twelve_hour)
+                if self.ticks.is_multiple_of(BATTERY_EVERY) {
+                    self.read_battery();
+                }
+                Self::refresh(self.ticks, self.options.twelve_hour, self.options.show_weather)
             }
             Message::Fetched(field, text) => {
                 match field {
-                    Field::Title => self.title = text,
-                    Field::Artist => self.artist = text,
-                    Field::Battery => self.battery = text,
                     Field::Clock => {
                         if !text.is_empty() {
                             self.clock = text;
@@ -363,8 +370,11 @@ impl App {
                 }
                 Task::none()
             }
-            Message::Art(bytes) => {
-                match bytes {
+            Message::Media(playing) => {
+                let playing = playing.unwrap_or_default();
+                self.title = playing.title;
+                self.artist = playing.artist;
+                match playing.art {
                     None => self.art = None,
                     Some(bytes) if self.art.as_ref().is_some_and(|(old, _)| *old == bytes) => {}
                     Some(bytes) => {
@@ -403,6 +413,9 @@ impl App {
         ];
         if self.uses_fingerprint() {
             subscriptions.push(Subscription::run(driver::updates).map(Message::Fp));
+        }
+        if self.options.show_media {
+            subscriptions.push(Subscription::run(crate::media::updates).map(Message::Media));
         }
         if self.fading() || self.unlocking || self.shaking() {
             subscriptions.push(window::frames().map(Message::Frame));
@@ -628,6 +641,46 @@ mod tests {
         app.checking = true;
         assert_eq!(outline(&app), blue);
         assert_eq!(app.accent(), blue);
+    }
+
+    #[test]
+    fn now_playing_sets_title_artist_and_art() {
+        let mut app = app();
+        let playing = crate::media::NowPlaying {
+            title: "Song".into(),
+            artist: "Band".into(),
+            art: Some(vec![1, 2, 3]),
+        };
+        let _ = app.update(Message::Media(Some(playing)));
+        assert_eq!(app.title, "Song");
+        assert_eq!(app.artist, "Band");
+        assert!(app.art().is_some());
+    }
+
+    #[test]
+    fn nothing_playing_clears_the_block() {
+        let mut app = app();
+        let playing = crate::media::NowPlaying {
+            title: "Song".into(),
+            artist: "Band".into(),
+            art: Some(vec![1]),
+        };
+        let _ = app.update(Message::Media(Some(playing)));
+        let _ = app.update(Message::Media(None));
+        assert_eq!(app.title, "");
+        assert_eq!(app.artist, "");
+        assert!(app.art().is_none());
+    }
+
+    #[test]
+    fn hidden_battery_stays_empty() {
+        let options = Options {
+            show_battery: false,
+            ..Options::default()
+        };
+        let mut app = App::with_options(Mode::Preview, options).0;
+        let _ = app.update(Message::Tick);
+        assert_eq!(app.battery, "");
     }
 
     #[test]
