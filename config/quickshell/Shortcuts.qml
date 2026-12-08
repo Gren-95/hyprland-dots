@@ -26,6 +26,7 @@ Scope {
     property var powerModRef
     property var quickModRef
     property var btModRef
+    property var netModRef
     property Item clockAnchorRef
 
     readonly property var table: [
@@ -68,6 +69,8 @@ Scope {
           run: () => Cmd.run([Paths.home + "/.local/bin/settings", "-p", "services"]) },
         { name: "bluetooth", description: "Toggle bluetooth menu",
           run: () => sc.btModRef.toggleOpen() },
+        { name: "network", description: "Toggle network menu",
+          run: () => sc.netModRef.toggleOpen() },
         { name: "notifications", description: "Toggle notification center",
           run: () => sc.dayPanelRef.toggleFrom(null) },
         // Classic Super+Tab: open + cycle on Tab presses, release Super commits.

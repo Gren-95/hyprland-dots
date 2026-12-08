@@ -103,6 +103,7 @@ Scope {
         powerModRef: shellRoot.activeBar ? shellRoot.activeBar.powerModule : null
         quickModRef: shellRoot.activeBar ? shellRoot.activeBar.quickModule : null
         btModRef: shellRoot.activeBar ? shellRoot.activeBar.btModule : null
+        netModRef: shellRoot.activeBar ? shellRoot.activeBar.netModule : null
         clockAnchorRef: shellRoot.activeBar ? shellRoot.activeBar.clockItem : null
     }
 
@@ -127,6 +128,7 @@ Scope {
             readonly property var powerModule: powerMod
             readonly property var quickModule: quickMod
             readonly property var btModule: btMod
+            readonly property var netModule: netMod
             readonly property var clockItem: clockAnchor
 
             anchors { top: true; left: true; right: true }
