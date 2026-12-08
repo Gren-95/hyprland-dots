@@ -1,10 +1,9 @@
 //! Services panel: what runs in the background, from one probe
 //! (scripts/services-status.sh).
-//! Dotwatch shows whether it runs and can be started or restarted (the
-//! systemd user units are units.rs, the autostart apps startup.rs);
-//! the on-demand services have a switch, through the same toggle scripts
-//! Quick Actions uses. The scheduled syncs are drawn on the Sync panel. Remote access is on the
-//! Sharing panel (sharing.rs).
+//! The systemd user units (dots-sessiond among them) are units.rs, the
+//! autostart apps startup.rs; the on-demand services have a switch, through
+//! the same toggle scripts Quick Actions uses. The scheduled syncs are drawn on
+//! the Sync panel. Remote access is on the Sharing panel (sharing.rs).
 
 use iced::{Element, Task};
 use lucide_iced::bytes as ico;
@@ -12,23 +11,6 @@ use lucide_iced::bytes as ico;
 use crate::style::Action;
 use crate::system;
 use crate::ui;
-
-struct Daemon {
-    key: &'static str,
-    label: &'static str,
-    detail: &'static str,
-    /// The script that starts it, run detached (it outlives this app).
-    script: &'static str,
-}
-
-/// Started at login by restart.sh rather than as a systemd unit (those are
-/// in units.rs).
-const DAEMONS: &[Daemon] = &[Daemon {
-    key: "dotwatch",
-    label: "Dotwatch",
-    detail: "Reloads dotfiles when they are edited",
-    script: "dotwatch.sh",
-}];
 
 /// A service with an on/off switch: (key, label, detail, toggle script and
 /// its arguments).
@@ -200,7 +182,6 @@ pub struct State {
 pub enum Msg {
     Refresh,
     Refreshed(Status),
-    Start(usize),
     Toggle(&'static str),
     /// Run a scheduled sync once now, detached.
     RunNow(&'static [&'static str]),
@@ -217,14 +198,6 @@ impl State {
             Msg::Refreshed(s) => {
                 self.status = Some(s);
                 self.busy = None;
-            }
-            Msg::Start(i) => {
-                let daemon = &DAEMONS[i];
-                self.busy = Some(daemon.key);
-                let list = std::slice::from_ref(&daemon.script);
-                return Task::perform(system::spawn(move || start(list)), |r| {
-                    Msg::Done(r.unwrap_or_else(|| Err("starting stopped unexpectedly".into())))
-                });
             }
             Msg::Toggle(key) => {
                 let Some(s) = SCHEDULED.iter().chain(ON_DEMAND).find(|s| s.key == key) else {
@@ -257,41 +230,6 @@ impl State {
             }
         }
         Task::none()
-    }
-
-    pub fn daemon_rows(&self) -> Vec<Element<'_, Msg>> {
-        let Some(st) = &self.status else {
-            return vec![ui::note("Looking…")];
-        };
-        let mut rows: Vec<Element<'_, Msg>> = Vec::new();
-        if let Some(e) = &self.error {
-            rows.push(ui::error(e));
-        }
-        for (i, d) in DAEMONS.iter().enumerate() {
-            let up = st.up(d.key);
-            let busy = self.busy == Some(d.key);
-            let detail = if busy {
-                "Starting…".to_string()
-            } else if up {
-                format!("Running · {}", d.detail)
-            } else {
-                format!("Stopped · {}", d.detail)
-            };
-            let label = if up { "Restart" } else { "Start" };
-            let kind = if up { Action::Normal } else { Action::Primary };
-            rows.push(ui::item(
-                if up { ico::CIRCLE_CHECK } else { ico::CIRCLE_X },
-                d.label.into(),
-                detail,
-                vec![ui::icon_action(
-                    if up { ico::ROTATE_CW } else { ico::PLAY },
-                    label,
-                    (!busy).then_some(Msg::Start(i)),
-                    kind,
-                )],
-            ));
-        }
-        rows
     }
 
     fn switch_rows(&self, list: &'static [Switchable]) -> Vec<Element<'_, Msg>> {
@@ -396,9 +334,8 @@ mod tests {
 
     #[test]
     fn reads_the_probe() {
-        let st =
-            Status::parse("battery-notify=1 power-auto=0 dotwatch=1 wayvnc=0 immich=1 jellyfin=1 jfnext=1795200000\n");
-        assert!(st.up("battery-notify") && !st.up("power-auto") && st.up("immich"));
+        let st = Status::parse("wayvnc=0 winvm=1 games-browser=0 immich=1 jellyfin=1 jfnext=1795200000\n");
+        assert!(st.up("winvm") && !st.up("wayvnc") && st.up("immich"));
         assert!(!st.up("missing"));
         assert_eq!(st.jellyfin_next(), Some(1_795_200_000));
         assert_eq!(Status::parse("jfnext=0").jellyfin_next(), None);

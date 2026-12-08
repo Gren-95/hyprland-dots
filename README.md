@@ -114,7 +114,7 @@ What the dots use when the machine has it, each shown only with the hardware:
 - [`KEYBINDS.md`](KEYBINDS.md) — flat keybind reference (live viewer: `Super+F1`)
 - [`docs/INSTALL.md`](docs/INSTALL.md) — dependencies and manual setup
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) — wallpapers, idle timeout, default apps, OSD, screen recording, wayvnc
-- [`docs/DAEMONS.md`](docs/DAEMONS.md) — background daemons and dotwatch hot-reload
+- [`docs/DAEMONS.md`](docs/DAEMONS.md) — background daemons and the config hot-reload
 - [`docs/SERVICES.md`](docs/SERVICES.md) — scheduled jobs, Immich, Jellyfin, WinApps
 - [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) — lint checks and the pre-commit hook
 - [`config/quickshell/DESIGN.md`](config/quickshell/DESIGN.md) — QML widget conventions and recipes

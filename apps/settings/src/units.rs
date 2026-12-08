@@ -243,16 +243,16 @@ mod tests {
 
     #[test]
     fn sorts_own_and_system_units() {
-        let out = "Id=battery-notify.service\nDescription=Low-battery notifications\nFragmentPath=/h/u/.config/systemd/user/battery-notify.service\nActiveState=active\nUnitFileState=enabled\nTriggeredBy=\n\n\
+        let out = "Id=dots-sessiond.service\nDescription=Session daemon\nFragmentPath=/h/u/.config/systemd/user/dots-sessiond.service\nActiveState=active\nUnitFileState=enabled\nTriggeredBy=\n\n\
 Id=jellyfin-sync.service\nDescription=Jellyfin sync\nFragmentPath=/h/u/.config/systemd/user/jellyfin-sync.service\nActiveState=inactive\nUnitFileState=static\nTriggeredBy=jellyfin-sync.timer\n\n\
 Id=wireplumber.service\nDescription=Multimedia Service Session Manager\nFragmentPath=/usr/lib/systemd/user/wireplumber.service\nActiveState=active\nUnitFileState=enabled\nTriggeredBy=\n\n\
 Id=foo.service\nDescription=Foo\nFragmentPath=/usr/lib/systemd/user/foo.service\nActiveState=inactive\nUnitFileState=disabled\nTriggeredBy=\n\n\
 Id=swaync.service\nDescription=\nFragmentPath=/dev/null\nActiveState=inactive\nUnitFileState=masked\nTriggeredBy=\n";
         let units = parse_show(out, "/h/u");
         let ids: Vec<(&str, bool)> = units.iter().map(|u| (u.id.as_str(), u.own)).collect();
-        assert_eq!(ids, [("battery-notify.service", true), ("wireplumber.service", false)]);
+        assert_eq!(ids, [("dots-sessiond.service", true), ("wireplumber.service", false)]);
         assert!(units[0].enabled && units[0].running);
         assert!(has_timer("jellyfin-sync.service", &["jellyfin-sync.timer"]));
-        assert!(!has_timer("battery-notify.service", &["jellyfin-sync.timer"]));
+        assert!(!has_timer("dots-sessiond.service", &["jellyfin-sync.timer"]));
     }
 }

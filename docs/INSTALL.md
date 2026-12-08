@@ -12,6 +12,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `awww` `hyprpicker` `hypridle` — wallpaper, color picker, idle daemon
 - `dots-lock` — the lock screen ([`apps/lockscreen`](../apps/lockscreen/README.md)), built by `dots.sh setup` with `cargo` and `pam-devel`; not optional, nothing else locks the session
 - `dots-net` — the bar's Network flyout and NetworkManager's secret agent, which asks for Wi-Fi passwords ([`apps/network`](../apps/network/README.md)), built by `dots.sh setup` with `cargo`; not optional, without it a Wi-Fi network that needs a password cannot be joined
+- `dots-sessiond` — the session daemon: battery warnings, power profile, Bluetooth audio recovery and the Hyprland config reload ([`apps/sessiond`](../apps/sessiond/README.md)), built by `dots.sh setup` with `cargo`; not optional, the settings app calls it too
 - `hyprshutdown` — Logout in the power menu (closes apps before Hyprland exits)
 - Iosevka Nerd Font — font and icon glyphs everywhere; not packaged, `dots.sh setup` fetches it (see below)
 - `grim` `slurp` `swappy` — screenshots
@@ -26,7 +27,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `powerprofilesctl` — power profiles
 - `python3` + `python3-pillow` — avatar generation
 - `jq` — JSON parsing
-- `inotify-tools` — dotfile hot-reload daemon
+- `inotify-tools` — `inotifywait`, which the shell uses to pick up settings changed from outside
 - `fish` `fzf` — shell, fuzzy finder (the `kb` keybind search)
 - `ranger` — TUI file manager
 - `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
@@ -139,9 +140,10 @@ The setup script will:
 - Link the Nautilus thumbnailers (3MF, PSD, STL, GLB, OBJ, WOFF2, AppImage), and install the programs the 3D and AppImage ones run to `/usr/local/bin` (sudo)
 - Build the lock screen to `~/.local/bin/dots-lock` (always; nothing else locks the session) and remove an old patched `/usr/local/bin/hyprlock`
 - Build the network client to `~/.local/bin/dots-net` (always; it is NetworkManager's secret agent) and write `~/.config/autostart/nm-applet.desktop` with `Hidden=true`, so nm-applet from `network-manager-applet` never starts beside it (an existing `nm-applet.desktop` is never overwritten: one with `Hidden=true` is left alone, any other gets a warning)
+- Build the session daemon to `~/.local/bin/dots-sessiond` (always; the unit below and the settings app run it)
 - Build the settings app to `~/.local/bin/settings` and add its launcher entry
 - Build `upi`, the updater, to `~/.local/bin/upi`
-- Install and enable the systemd user units (`dots.sh units`)
+- Install and enable the systemd user unit `dots-sessiond.service` (`dots.sh units`), and remove the `battery-notify`, `power-auto` and `bt-audio-recover` units an older setup installed (dots-sessiond is started in their place)
 - Configure the GTK theme (and the Tailscale operator when Tailscale is installed)
 - Install `system/sysctl.d/90-dots-inotify.conf` to `/etc/sysctl.d` (sudo): 1024 inotify instances per user instead of 128, so the session D-Bus can always reload its config
 - Stop `teamviewerd` from starting at boot when TeamViewer is installed (sudo)

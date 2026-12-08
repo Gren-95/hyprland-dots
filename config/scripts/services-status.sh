@@ -7,15 +7,6 @@
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/paths.sh"
 
-# Session daemons, started by restart.sh at login.
-for d in battery-notify power-auto dotwatch; do
-    if pgrep -f "$d\.sh" >/dev/null 2>&1; then
-        printf '%s=1 ' "$d"
-    else
-        printf '%s=0 ' "$d"
-    fi
-done
-
 if pgrep -x wayvnc >/dev/null 2>&1; then printf 'wayvnc=1 '; else printf 'wayvnc=0 '; fi
 printf 'winvm=%s ' "$(bash "$SCRIPTS_DIR/winvm-toggle.sh" status 2>/dev/null || echo 0)"
 printf 'games-browser=%s ' "$(bash "$SCRIPTS_DIR/games-browser-toggle.sh" status 2>/dev/null || echo 0)"

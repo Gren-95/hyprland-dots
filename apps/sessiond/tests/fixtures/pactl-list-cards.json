@@ -1,0 +1,601 @@
+[
+  {
+    "index": 586,
+    "name": "alsa_card.pci-0000_00_1f.3",
+    "driver": "alsa",
+    "owner_module": null,
+    "properties": {
+      "device.enum.api": "udev",
+      "device.api": "alsa",
+      "media.class": "Audio/Device",
+      "api.alsa.path": "hw:0",
+      "api.alsa.card": "0",
+      "api.alsa.card.name": "HDA Intel PCH",
+      "api.alsa.card.longname": "HDA Intel PCH at 0x60541a0000 irq 193",
+      "device.plugged.usec": "17398720",
+      "device.bus": "pci",
+      "device.subsystem": "sound",
+      "device.vendor.id": "0x8086",
+      "device.vendor.name": "Intel Corporation",
+      "device.product.id": "0x51ca",
+      "device.product.name": "Raptor Lake-P/U/H cAVS",
+      "device.form_factor": "internal",
+      "device.name": "alsa_card.pci-0000_00_1f.3",
+      "device.description": "Built-in Audio",
+      "device.nick": "HDA Intel PCH",
+      "device.icon_name": "audio-card-analog-pci",
+      "api.alsa.use-acp": "true",
+      "api.acp.auto-profile": "false",
+      "api.acp.auto-port": "false",
+      "api.dbus.ReserveDevice1.Priority": "-20",
+      "api.alsa.split-enable": "true",
+      "api.dbus.ReserveDevice1": "Audio0",
+      "spa.object.id": "2",
+      "factory.id": "15",
+      "client.id": "85",
+      "object.id": "36",
+      "object.serial": "586",
+      "object.path": "alsa:acp:PCH",
+      "device.string": "0"
+    },
+    "profiles": {
+      "off": {
+        "description": "Off",
+        "sinks": 0,
+        "sources": 0,
+        "priority": 0,
+        "available": true
+      },
+      "output:analog-stereo+input:analog-stereo": {
+        "description": "Analog Stereo Duplex",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 6565,
+        "available": true
+      },
+      "output:analog-stereo": {
+        "description": "Analog Stereo Output",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 6500,
+        "available": true
+      }
+    },
+    "active_profile": "output:analog-stereo+input:analog-stereo",
+    "ports": {}
+  },
+  {
+    "index": 701,
+    "name": "bluez_card.00_11_22_33_44_55",
+    "driver": "module-bluez5-device.c",
+    "owner_module": null,
+    "properties": {
+      "device.api": "bluez5",
+      "device.bus": "bluetooth",
+      "media.class": "Audio/Device",
+      "device.name": "bluez_card.00_11_22_33_44_55",
+      "device.description": "Example Headset",
+      "device.alias": "Example Headset",
+      "device.vendor.id": "bluetooth:004c",
+      "device.product.id": "0x2027",
+      "device.form_factor": "headphone",
+      "device.icon_name": "audio-headphones-bluetooth",
+      "device.string": "00:11:22:33:44:55",
+      "api.bluez5.icon": "audio-headphones",
+      "api.bluez5.path": "/org/bluez/hci0/dev_00_11_22_33_44_55",
+      "api.bluez5.address": "00:11:22:33:44:55",
+      "api.bluez5.device": "2",
+      "api.bluez5.class": "0x240418",
+      "api.bluez5.connection": "connected",
+      "bluez5.profile": "off",
+      "spa.object.id": "2",
+      "factory.id": "15",
+      "client.id": "85",
+      "object.id": "46",
+      "object.serial": "638"
+    },
+    "profiles": {
+      "off": {
+        "description": "Off",
+        "sinks": 0,
+        "sources": 0,
+        "priority": 0,
+        "available": true
+      },
+      "a2dp-sink-sbc": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 133,
+        "available": true
+      },
+      "a2dp-sink-sbc_xq": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC-XQ)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 132,
+        "available": true
+      },
+      "a2dp-sink": {
+        "description": "High Fidelity Playback (A2DP Sink, codec AAC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 134,
+        "available": true
+      },
+      "headset-head-unit-cvsd": {
+        "description": "Headset Head Unit (HSP/HFP, codec CVSD)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 5,
+        "available": true
+      },
+      "headset-head-unit-msbc": {
+        "description": "Headset Head Unit (HSP/HFP, codec MSBC)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 6,
+        "available": true
+      },
+      "headset-head-unit": {
+        "description": "Headset Head Unit (HSP/HFP, codec LC3-24kHz)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 7,
+        "available": true
+      }
+    },
+    "active_profile": "off",
+    "ports": {
+      "headphone-input": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      },
+      "headphone-output": {
+        "description": "Headphones",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "a2dp-sink-sbc",
+          "a2dp-sink-sbc_xq",
+          "a2dp-sink"
+        ]
+      },
+      "headphone-hf-output": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones",
+          "device.icon_name": "audio-headset-bluetooth"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      }
+    }
+  },
+  {
+    "index": 702,
+    "name": "bluez_card.00_11_22_33_44_66",
+    "driver": "module-bluez5-device.c",
+    "owner_module": null,
+    "properties": {
+      "device.api": "bluez5",
+      "device.bus": "bluetooth",
+      "media.class": "Audio/Device",
+      "device.name": "bluez_card.00_11_22_33_44_66",
+      "device.description": "Example Earbuds",
+      "device.alias": "Example Earbuds",
+      "device.vendor.id": "bluetooth:004c",
+      "device.product.id": "0x2027",
+      "device.form_factor": "headphone",
+      "device.icon_name": "audio-headphones-bluetooth",
+      "device.string": "00:11:22:33:44:66",
+      "api.bluez5.icon": "audio-headphones",
+      "api.bluez5.path": "/org/bluez/hci0/dev_00_11_22_33_44_66",
+      "api.bluez5.address": "00:11:22:33:44:66",
+      "api.bluez5.device": "2",
+      "api.bluez5.class": "0x240418",
+      "api.bluez5.connection": "connected",
+      "bluez5.profile": "off",
+      "spa.object.id": "2",
+      "factory.id": "15",
+      "client.id": "85",
+      "object.id": "46",
+      "object.serial": "638"
+    },
+    "profiles": {
+      "off": {
+        "description": "Off",
+        "sinks": 0,
+        "sources": 0,
+        "priority": 0,
+        "available": true
+      },
+      "a2dp-sink-sbc": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 133,
+        "available": true
+      },
+      "a2dp-sink-sbc_xq": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC-XQ)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 132,
+        "available": true
+      },
+      "a2dp-sink": {
+        "description": "High Fidelity Playback (A2DP Sink, codec AAC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 134,
+        "available": true
+      },
+      "headset-head-unit-cvsd": {
+        "description": "Headset Head Unit (HSP/HFP, codec CVSD)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 5,
+        "available": true
+      },
+      "headset-head-unit-msbc": {
+        "description": "Headset Head Unit (HSP/HFP, codec MSBC)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 6,
+        "available": true
+      },
+      "headset-head-unit": {
+        "description": "Headset Head Unit (HSP/HFP, codec LC3-24kHz)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 7,
+        "available": true
+      }
+    },
+    "active_profile": "a2dp-sink",
+    "ports": {
+      "headphone-input": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      },
+      "headphone-output": {
+        "description": "Headphones",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "a2dp-sink-sbc",
+          "a2dp-sink-sbc_xq",
+          "a2dp-sink"
+        ]
+      },
+      "headphone-hf-output": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones",
+          "device.icon_name": "audio-headset-bluetooth"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      }
+    }
+  },
+  {
+    "index": 703,
+    "name": "bluez_card.00_11_22_33_44_77",
+    "driver": "module-bluez5-device.c",
+    "owner_module": null,
+    "properties": {
+      "device.api": "bluez5",
+      "device.bus": "bluetooth",
+      "media.class": "Audio/Device",
+      "device.name": "bluez_card.00_11_22_33_44_77",
+      "device.description": "Example Speaker",
+      "device.alias": "Example Speaker",
+      "device.vendor.id": "bluetooth:004c",
+      "device.product.id": "0x2027",
+      "device.form_factor": "headphone",
+      "device.icon_name": "audio-headphones-bluetooth",
+      "device.string": "00:11:22:33:44:77",
+      "api.bluez5.icon": "audio-headphones",
+      "api.bluez5.path": "/org/bluez/hci0/dev_00_11_22_33_44_77",
+      "api.bluez5.address": "00:11:22:33:44:77",
+      "api.bluez5.device": "2",
+      "api.bluez5.class": "0x240418",
+      "api.bluez5.connection": "disconnected",
+      "bluez5.profile": "off",
+      "spa.object.id": "2",
+      "factory.id": "15",
+      "client.id": "85",
+      "object.id": "46",
+      "object.serial": "638"
+    },
+    "profiles": {
+      "off": {
+        "description": "Off",
+        "sinks": 0,
+        "sources": 0,
+        "priority": 0,
+        "available": true
+      },
+      "a2dp-sink-sbc": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 133,
+        "available": true
+      },
+      "a2dp-sink-sbc_xq": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC-XQ)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 132,
+        "available": true
+      },
+      "a2dp-sink": {
+        "description": "High Fidelity Playback (A2DP Sink, codec AAC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 134,
+        "available": true
+      },
+      "headset-head-unit-cvsd": {
+        "description": "Headset Head Unit (HSP/HFP, codec CVSD)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 5,
+        "available": true
+      },
+      "headset-head-unit-msbc": {
+        "description": "Headset Head Unit (HSP/HFP, codec MSBC)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 6,
+        "available": true
+      },
+      "headset-head-unit": {
+        "description": "Headset Head Unit (HSP/HFP, codec LC3-24kHz)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 7,
+        "available": true
+      }
+    },
+    "active_profile": "off",
+    "ports": {
+      "headphone-input": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      },
+      "headphone-output": {
+        "description": "Headphones",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "a2dp-sink-sbc",
+          "a2dp-sink-sbc_xq",
+          "a2dp-sink"
+        ]
+      },
+      "headphone-hf-output": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones",
+          "device.icon_name": "audio-headset-bluetooth"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      }
+    }
+  },
+  {
+    "index": 704,
+    "name": "bluez_card.00_11_22_33_44_88",
+    "driver": "module-bluez5-device.c",
+    "owner_module": null,
+    "properties": {
+      "device.api": "bluez5",
+      "device.bus": "bluetooth",
+      "media.class": "Audio/Device",
+      "device.name": "bluez_card.00_11_22_33_44_88",
+      "device.vendor.id": "bluetooth:004c",
+      "device.product.id": "0x2027",
+      "device.form_factor": "headphone",
+      "device.icon_name": "audio-headphones-bluetooth",
+      "device.string": "00:11:22:33:44:88",
+      "api.bluez5.icon": "audio-headphones",
+      "api.bluez5.path": "/org/bluez/hci0/dev_00_11_22_33_44_88",
+      "api.bluez5.address": "00:11:22:33:44:88",
+      "api.bluez5.device": "2",
+      "api.bluez5.class": "0x240418",
+      "api.bluez5.connection": "connected",
+      "bluez5.profile": "off",
+      "spa.object.id": "2",
+      "factory.id": "15",
+      "client.id": "85",
+      "object.id": "46",
+      "object.serial": "638"
+    },
+    "profiles": {
+      "off": {
+        "description": "Off",
+        "sinks": 0,
+        "sources": 0,
+        "priority": 0,
+        "available": true
+      },
+      "a2dp-sink-sbc": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 133,
+        "available": true
+      },
+      "a2dp-sink-sbc_xq": {
+        "description": "High Fidelity Playback (A2DP Sink, codec SBC-XQ)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 132,
+        "available": true
+      },
+      "a2dp-sink": {
+        "description": "High Fidelity Playback (A2DP Sink, codec AAC)",
+        "sinks": 1,
+        "sources": 0,
+        "priority": 134,
+        "available": true
+      },
+      "headset-head-unit-cvsd": {
+        "description": "Headset Head Unit (HSP/HFP, codec CVSD)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 5,
+        "available": true
+      },
+      "headset-head-unit-msbc": {
+        "description": "Headset Head Unit (HSP/HFP, codec MSBC)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 6,
+        "available": true
+      },
+      "headset-head-unit": {
+        "description": "Headset Head Unit (HSP/HFP, codec LC3-24kHz)",
+        "sinks": 1,
+        "sources": 1,
+        "priority": 7,
+        "available": true
+      }
+    },
+    "active_profile": "off",
+    "ports": {
+      "headphone-input": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      },
+      "headphone-output": {
+        "description": "Headphones",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones"
+        },
+        "profiles": [
+          "a2dp-sink-sbc",
+          "a2dp-sink-sbc_xq",
+          "a2dp-sink"
+        ]
+      },
+      "headphone-hf-output": {
+        "description": "Handsfree",
+        "type": "Headphones",
+        "priority": 0,
+        "latency_offset": "0 usec",
+        "availability_group": "",
+        "availability": "available",
+        "properties": {
+          "port.type": "headphones",
+          "device.icon_name": "audio-headset-bluetooth"
+        },
+        "profiles": [
+          "headset-head-unit-cvsd",
+          "headset-head-unit-msbc",
+          "headset-head-unit"
+        ]
+      }
+    }
+  }
+]

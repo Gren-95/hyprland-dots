@@ -1,7 +1,7 @@
 // The critical-battery action, once for the whole shell (it lived on each
 // bar's battery icon, so two monitors sent two warnings and ran two timers).
-// The low-battery warnings come from the battery-notify daemon
-// (scripts/battery-notify.sh). At the critical level a cancelable 15 s
+// The low-battery warnings come from dots-sessiond
+// (apps/sessiond, battery.rs). At the critical level a cancelable 15 s
 // countdown suspends; plugging in cancels it, even when a charge threshold
 // keeps the battery from charging.
 import QtQuick

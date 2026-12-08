@@ -1,0 +1,123 @@
+//! dots-sessiond: the session daemon of the Hyprland dots.
+//!
+//! It replaces the polling and monitor-wrapping shell scripts of the session: it listens to D-Bus, the sound server
+//! and the config folder, and acts on what changes.
+
+mod battery;
+mod bluetooth;
+mod notify;
+mod power;
+mod retry;
+mod settings;
+mod stream;
+mod upower;
+mod watch;
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+use std::time::Duration;
+
+use notify::Notifier;
+use power::Power;
+use zbus::{Connection, connection};
+
+/// A call the bus does not answer within this is given up, so a stuck service cannot hold a watcher forever.
+const CALL_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The buses, the notification service and the folders the watchers work with.
+struct Session {
+    system: Connection,
+    notifier: Notifier,
+    config_dir: PathBuf,
+    settings_dir: PathBuf,
+    runtime_dir: PathBuf,
+}
+
+impl Session {
+    async fn connect() -> Result<Self, String> {
+        let home = PathBuf::from(std::env::var_os("HOME").ok_or("HOME is not set")?);
+        let runtime_dir = std::env::var_os("XDG_RUNTIME_DIR").ok_or("XDG_RUNTIME_DIR is not set")?;
+        let session = connect_bus(connection::Builder::session(), "session").await?;
+        let system = connect_bus(connection::Builder::system(), "system").await?;
+        let notifier = Notifier::connect(&session)
+            .await
+            .map_err(|error| format!("cannot reach the notification service: {error}"))?;
+        Ok(Self {
+            system,
+            notifier,
+            config_dir: home.join(".config"),
+            settings_dir: settings::store_of(&home),
+            runtime_dir: runtime_dir.into(),
+        })
+    }
+
+    fn power(&self) -> Power<'_> {
+        Power {
+            system: &self.system,
+            notifier: &self.notifier,
+            settings_dir: &self.settings_dir,
+            runtime_dir: &self.runtime_dir,
+        }
+    }
+}
+
+async fn connect_bus(builder: zbus::Result<connection::Builder<'_>>, name: &str) -> Result<Connection, String> {
+    let unreachable = |error: zbus::Error| format!("cannot reach the {name} bus: {error}");
+    builder
+        .map_err(unreachable)?
+        .method_timeout(CALL_TIMEOUT)
+        .build()
+        .await
+        .map_err(unreachable)
+}
+
+/// `dots-sessiond run`: starts the watchers. It ends only when the session cannot be set up (a bus that cannot be
+/// reached, no `HOME`); systemd starts it again. A watcher that fails later (UPower restarting or timing out around a
+/// resume, the sound server gone, inotify out of instances) says why on stderr and starts again after a few seconds by
+/// itself, so that a failure that stays does not restart the others with it and leave the unit failed.
+async fn run() -> Result<(), String> {
+    let session = Session::connect().await?;
+    let power = session.power();
+    tokio::try_join!(
+        battery::watch(&session.system, &session.notifier, &session.settings_dir),
+        power.watch(),
+        bluetooth::watch(&session.notifier),
+        watch::watch(&session.notifier, &session.config_dir),
+    )
+    .map(drop)
+}
+
+/// `dots-sessiond power-once`: applies the power profile policy now and exits.
+async fn power_once() -> Result<(), String> {
+    Session::connect().await?.power().once().await
+}
+
+fn block_on(task: impl Future<Output = Result<(), String>>) -> ExitCode {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("a tokio runtime starts");
+    match runtime.block_on(task) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("dots-sessiond: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("--version") => {
+            println!("dots-sessiond {}", env!("CARGO_PKG_VERSION"));
+            ExitCode::SUCCESS
+        }
+        None | Some("run") => block_on(run()),
+        Some("power-once") => block_on(power_once()),
+        _ => {
+            eprintln!("usage: dots-sessiond [--version | run | power-once]");
+            ExitCode::FAILURE
+        }
+    }
+}

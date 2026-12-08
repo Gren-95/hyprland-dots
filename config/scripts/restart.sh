@@ -54,7 +54,6 @@ pkill -f xdg-desktop-portal 2>/dev/null
 pkill -f "qs -p" 2>/dev/null
 killall awww-daemon 2>/dev/null
 killall hypridle 2>/dev/null
-pkill -f dotwatch.sh 2>/dev/null
 pkill -f "wl-paste.*cliphist" 2>/dev/null
 # Networking is Quickshell's (dots-net serve, NetworkService.qml). An nm-applet
 # left over from an older session would answer Wi-Fi password requests too.
@@ -123,14 +122,16 @@ awww-daemon >/dev/null 2>&1 &
 hypridle >/dev/null 2>&1 &
 # A scheduled night light starts with the session (night.sh resume is quiet).
 bash "$SCRIPTS_DIR/night.sh" resume >/dev/null 2>&1
-bash "$SCRIPTS_DIR/dotwatch.sh" >/dev/null 2>&1 &
 bash "$SCRIPTS_DIR/clipboard-watch.sh" restart
 # The session daemons are systemd user units (systemd/user/*.service), so a
 # restart replaces the old instance cleanly, with the unit's own stop grace
-# period. The user manager must see the Wayland/Hyprland environment first.
+# period. The user manager must see the Wayland/Hyprland environment first:
+# dots-sessiond runs hyprctl and hypridle with it.
 dbus-update-activation-environment --systemd --all >/dev/null 2>&1
+# A unit that failed too often stays failed (its start limit) until this clears it.
+systemctl --user reset-failed dots-sessiond.service >/dev/null 2>&1
 # Only the ones still enabled: the settings app (Services) can switch them off.
-for unit in battery-notify.service power-auto.service bt-audio-recover.service librepods.service; do
+for unit in dots-sessiond.service librepods.service; do
     systemctl --user -q is-enabled "$unit" 2>/dev/null && systemctl --user restart "$unit" >/dev/null 2>&1
 done
 # Apps in ~/.config/autostart, once per login (autostart-apps.sh).
@@ -158,13 +159,10 @@ report "awww-daemon" "awww-daemon" -x
 report "hypridle" "hypridle" -x
 # Units switched off in the settings app are not expected to run.
 enabled() { systemctl --user -q is-enabled "$1.service" 2>/dev/null; }
-enabled power-auto && report "power-auto" "power-auto.sh"
-enabled battery-notify && report "battery-notify" "battery-notify.sh"
-enabled bt-audio-recover && report "bt-audio-recover" "bt-audio-recover.sh"
+enabled dots-sessiond && report "dots-sessiond" "dots-sessiond" -x
 # Only once build-librepods.sh has installed it; it is optional.
 [[ -x "$HOME/.local/bin/librepods" ]] && enabled librepods && report "librepods" "librepods" -x
 report "cliphist" "wl-paste.*cliphist"
-report "dotwatch" "dotwatch.sh"
 
 # WayVNC is not auto-started; stop a stale one (restart with Super+Ctrl+R).
 printf 'Running: %-22s ... ' "wayvnc"

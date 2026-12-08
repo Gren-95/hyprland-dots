@@ -1124,16 +1124,12 @@ impl App {
                                 .into_iter()
                                 .map(|r| r.map(Message::Startup))
                                 .collect(),
-                            ServicesTab::Background => {
-                                let mut rows: Vec<Element<'_, Message>> = self
-                                    .units
-                                    .own_rows()
-                                    .into_iter()
-                                    .map(|r| r.map(Message::Units))
-                                    .collect();
-                                rows.extend(services_rows(self.services.daemon_rows()));
-                                rows
-                            }
+                            ServicesTab::Background => self
+                                .units
+                                .own_rows()
+                                .into_iter()
+                                .map(|r| r.map(Message::Units))
+                                .collect(),
                             ServicesTab::OnDemand => services_rows(self.services.on_demand_rows()),
                             ServicesTab::Optional => optional
                                 .unwrap_or_default()

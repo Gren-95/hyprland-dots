@@ -3,9 +3,9 @@
 #
 # Checks: required commands, PyGObject, systemd user units (daemons active, none
 # failed), scripts executable, symlinks managed by dots.sh, the PAM
-# service the lock screen checks passwords with, and the network client. Prints
-# PASS/FAIL/WARN lines and a summary; exits 1 when anything FAILed. Changes
-# nothing.
+# service the lock screen checks passwords with, the network client and the
+# session daemon. Prints PASS/FAIL/WARN lines and a summary; exits 1 when
+# anything FAILed. Changes nothing.
 #
 # Usage: doctor.sh
 set -euo pipefail
@@ -16,7 +16,7 @@ DOTS_DIR="$(dirname "$(dirname "$SCRIPTS_SRC")")"
 source "$SCRIPTS_SRC/lib/deps.sh"
 
 # User services that must be running in a graphical session.
-DAEMON_UNITS=(battery-notify power-auto bt-audio-recover)
+DAEMON_UNITS=(dots-sessiond)
 
 if [[ -t 1 ]]; then
     C_PASS=$'\033[0;32m'
@@ -163,6 +163,18 @@ check_network() {
     fi
 }
 
+# dots-sessiond (apps/sessiond) gives the battery warnings, switches the power
+# profile, recovers Bluetooth audio and reloads Hyprland when its config is saved;
+# the settings app calls it too. Its unit being active is checked with the other
+# daemons.
+check_sessiond() {
+    if "$HOME/.local/bin/dots-sessiond" --version >/dev/null 2>&1; then
+        pass "session daemon runs: ~/.local/bin/dots-sessiond"
+    else
+        fail "dots-sessiond missing or broken: no battery warnings, power profile or config reload; run dots.sh setup"
+    fi
+}
+
 # system/systemd/dots-fprintd-sleep-stop.service restarts fprintd across sleep;
 # without it the fingerprint sensor can count as overheated for minutes after
 # wake (libfprint's cool-down clock stops during sleep).
@@ -203,6 +215,7 @@ check_symlinks
 check_lock_pam
 check_lockscreen
 check_network
+check_sessiond
 check_fprintd_sleep_stop
 check_old_one_vpn_dispatcher
 check_webcam_ir_fix
