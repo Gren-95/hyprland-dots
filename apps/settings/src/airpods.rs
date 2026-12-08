@@ -1,7 +1,7 @@
 //! AirPods section of the Bluetooth panel. The patched librepods daemon
 //! writes battery and control state to $XDG_RUNTIME_DIR and takes commands
-//! on a socket; scripts/airpods.sh wraps that and the audio codec, the same
-//! script the shell's Bluetooth flyout uses.
+//! on a socket; scripts/airpods.sh wraps that. The audio mode (codec) and
+//! Fix audio are the Bluetooth panel's, as for every audio device.
 
 use lucide_iced::bytes as ico;
 use std::path::PathBuf;
@@ -9,8 +9,7 @@ use std::path::PathBuf;
 use iced::Element;
 use iced::Length;
 
-use crate::style;
-use crate::system::{self, args};
+use crate::system::args;
 use crate::ui;
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -29,8 +28,6 @@ pub struct AirPods {
     pub conversation: Option<bool>,
     /// Media pauses when a bud leaves the ear and resumes when it is back.
     pub ear_pause: Option<bool>,
-    /// Active card profile, e.g. "a2dp-sink".
-    pub profile: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,8 +42,6 @@ pub enum Action {
     Mode(&'static str),
     Conversation(bool),
     EarPause(bool),
-    Codec(&'static str),
-    ResetAudio,
 }
 
 const MODES: &[(u8, &str, &str)] = &[
@@ -54,11 +49,6 @@ const MODES: &[(u8, &str, &str)] = &[
     (2, "anc", "Noise cancellation"),
     (3, "transparency", "Transparency"),
     (4, "adaptive", "Adaptive"),
-];
-const CODECS: &[(&str, &str, &str)] = &[
-    ("aac", "a2dp-sink", "AAC"),
-    ("sbc-xq", "a2dp-sink-sbc_xq", "SBC-XQ"),
-    ("sbc", "a2dp-sink-sbc", "SBC"),
 ];
 
 pub fn is_airpods(name: &str) -> bool {
@@ -118,9 +108,6 @@ pub fn read(mac: &str, name: &str) -> AirPods {
     let controls = std::fs::read_to_string(dir.join("librepods-controls.json")).unwrap_or_default();
     let (left, right, case) = parse_battery(&battery, mac);
     let (listening_mode, allow_off, conversation, ear_pause) = parse_controls(&controls);
-    let profile = system::run_blocking("bash", &args(&[&script(), "codec-status", mac]), None)
-        .map(|s| s.trim().to_string())
-        .unwrap_or_default();
     AirPods {
         mac: mac.to_string(),
         name: name.to_string(),
@@ -132,19 +119,16 @@ pub fn read(mac: &str, name: &str) -> AirPods {
         allow_off,
         conversation,
         ear_pause,
-        profile,
     }
 }
 
 /// The airpods.sh arguments for an action.
-pub fn command(mac: &str, action: &Action) -> Vec<String> {
+pub fn command(action: &Action) -> Vec<String> {
     let mut list = vec![script()];
     list.extend(match action {
         Action::Mode(mode) => args(&["mode", mode]),
         Action::Conversation(on) => args(&["conversation", if *on { "on" } else { "off" }]),
         Action::EarPause(on) => args(&["ear-pause", if *on { "on" } else { "off" }]),
-        Action::Codec(codec) => args(&["codec", mac, codec]),
-        Action::ResetAudio => args(&["reset-audio", mac]),
     });
     list
 }
@@ -217,32 +201,6 @@ pub fn rows<'a, M: Clone + 'a>(a: &'a AirPods, idle: bool, on_action: impl Fn(Ac
             vec![toggle],
         ));
     }
-    let codecs = CODECS
-        .iter()
-        .map(|(key, profile, label)| {
-            (
-                *label,
-                a.profile == *profile,
-                idle.then(|| on_action(Action::Codec(key))),
-            )
-        })
-        .collect();
-    rows.push(ui::item(
-        ico::AUDIO_WAVEFORM,
-        "Codec".into(),
-        String::new(),
-        vec![ui::choice(codecs, Length::Fixed(220.0))],
-    ));
-    rows.push(ui::item(
-        ico::ROTATE_CCW,
-        "One bud silent?".into(),
-        "Resets the audio connection".into(),
-        vec![ui::action(
-            "Fix audio",
-            idle.then(|| on_action(Action::ResetAudio)),
-            style::Action::Normal,
-        )],
-    ));
     rows
 }
 
@@ -298,14 +256,10 @@ mod tests {
 
     #[test]
     fn builds_script_commands() {
-        let cmd = command("CC:22", &Action::Codec("aac"));
+        let cmd = command(&Action::Mode("anc"));
         assert!(cmd[0].ends_with(".config/scripts/airpods.sh"));
-        assert_eq!(&cmd[1..], ["codec", "CC:22", "aac"]);
-        assert_eq!(&command("CC:22", &Action::Mode("anc"))[1..], ["mode", "anc"]);
-        assert_eq!(
-            &command("CC:22", &Action::Conversation(true))[1..],
-            ["conversation", "on"]
-        );
-        assert_eq!(&command("CC:22", &Action::EarPause(false))[1..], ["ear-pause", "off"]);
+        assert_eq!(&cmd[1..], ["mode", "anc"]);
+        assert_eq!(&command(&Action::Conversation(true))[1..], ["conversation", "on"]);
+        assert_eq!(&command(&Action::EarPause(false))[1..], ["ear-pause", "off"]);
     }
 }

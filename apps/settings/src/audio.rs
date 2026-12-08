@@ -27,8 +27,12 @@ pub struct Snapshot {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Card {
     pub id: u32,
+    /// device.name, e.g. "bluez_card.CC_22_FE_32_52_E4".
+    pub name: String,
     pub profile: u32,
     pub profiles: Vec<(u32, String)>,
+    /// The Off profile, which Fix audio passes through.
+    pub off: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -136,6 +140,8 @@ pub enum Msg {
     SetMute(u32, bool),
     /// Switch a card to a profile: (card id, profile index).
     SetProfile(u32, u32),
+    /// Fix audio: switch a card off and back to its profile.
+    ResetCard(u32),
     Done(Result<(), String>),
     /// Test an output: each speaker says its channel.
     Speak(u32),
@@ -214,7 +220,15 @@ pub fn parse_dump(json: &str) -> Result<Dump, String> {
             }
             Some("PipeWire:Interface:Device") => {
                 if let (Some(id), Some(card)) = (o["id"].as_u64(), parse_card(&o["info"]["params"])) {
-                    dump.cards.push(Card { id: id as u32, ..card });
+                    let name = o["info"]["props"]["device.name"]
+                        .as_str()
+                        .unwrap_or_default()
+                        .to_string();
+                    dump.cards.push(Card {
+                        id: id as u32,
+                        name,
+                        ..card
+                    });
                 }
             }
             Some("PipeWire:Interface:Metadata") if o["props"]["metadata.name"] == "default" => {
@@ -238,18 +252,88 @@ pub fn parse_dump(json: &str) -> Result<Dump, String> {
 /// None for devices without profiles (cameras).
 pub fn parse_card(params: &serde_json::Value) -> Option<Card> {
     let profile = params["Profile"].as_array()?.first()?["index"].as_u64()? as u32;
-    let profiles = params["EnumProfile"]
-        .as_array()?
+    let all = params["EnumProfile"].as_array()?;
+    let off = all
+        .iter()
+        .find(|p| p["name"] == "off")
+        .and_then(|p| p["index"].as_u64())
+        .map(|i| i as u32);
+    let profiles = all
         .iter()
         .filter(|p| p["available"] != "no")
         .filter(|p| !matches!(p["name"].as_str(), Some("off" | "pro-audio")))
         .filter_map(|p| Some((p["index"].as_u64()? as u32, profile_label(p["description"].as_str()?))))
         .collect();
     Some(Card {
-        id: 0,
         profile,
         profiles,
+        off,
+        ..Card::default()
     })
+}
+
+/// The sound cards PipeWire knows, with their profiles.
+pub fn cards() -> Result<Vec<Card>, String> {
+    Ok(parse_dump(&system::run_blocking("pw-dump", &[], None)?)?.cards)
+}
+
+/// How long a card stays off during Fix audio, so the device lets go.
+const RESET_PAUSE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Fix audio: switch the card off and back to the profile it had. Brings
+/// back a device that is connected but silent (one AirPods bud, a headset
+/// after a profile switch). Blocks; run it on a background thread.
+pub fn reset_card(card: &Card) -> Result<(), String> {
+    let off = card.off.ok_or("This device cannot be switched off and on")?;
+    let set = |index: u32| {
+        system::run_blocking(
+            "wpctl",
+            &args(&["set-profile", &card.id.to_string(), &index.to_string()]),
+            None,
+        )
+    };
+    set(off)?;
+    std::thread::sleep(RESET_PAUSE);
+    set(card.profile).map(|_| ())
+}
+
+/// Run reset_card off the UI thread.
+pub fn reset_task<M: Send + 'static>(card: Card, done: impl Fn(Result<(), String>) -> M + Send + 'static) -> Task<M> {
+    Task::perform(system::spawn(move || reset_card(&card)), move |r| {
+        done(r.unwrap_or_else(|| Err("Fix audio stopped unexpectedly".into())))
+    })
+}
+
+/// Which profile a card uses, as a dropdown ("High quality (AAC)" or
+/// "Headset with microphone" on Bluetooth).
+pub fn profile_row<'a, M: Clone + 'a>(card: &'a Card, pick: Option<impl Fn(u32) -> M>) -> Element<'a, M> {
+    let choices = card
+        .profiles
+        .iter()
+        .map(|(index, label)| (label.as_str(), *index == card.profile, pick.as_ref().map(|f| f(*index))))
+        .collect();
+    let headset = card.profiles.iter().any(|(_, l)| l.starts_with("Headset"));
+    let help = if headset {
+        "Headset mode adds the mic, lower quality"
+    } else {
+        "Which outputs and inputs the sound card offers"
+    };
+    ui::item(
+        ico::SLIDERS_HORIZONTAL,
+        "Mode".into(),
+        help.into(),
+        vec![ui::select(choices, Length::Fixed(320.0))],
+    )
+}
+
+/// The Fix audio row for a card that can be switched off and on.
+pub fn fix_row<'a, M: Clone + 'a>(press: Option<M>) -> Element<'a, M> {
+    ui::item(
+        ico::ROTATE_CCW,
+        "Audio not working?".into(),
+        "Resets the audio connection".into(),
+        vec![ui::action("Fix audio", press, Action::Normal)],
+    )
 }
 
 /// A shorter name for Bluetooth profiles: "High Fidelity Playback (A2DP
@@ -415,6 +499,13 @@ impl State {
                 self.busy = true;
                 return wpctl(vec!["set-profile".into(), card.to_string(), index.to_string()]);
             }
+            Msg::ResetCard(id) => {
+                let Some(card) = self.snapshot.as_ref().and_then(|s| s.cards.iter().find(|c| c.id == id)) else {
+                    return Task::none();
+                };
+                self.busy = true;
+                return reset_task(card.clone(), Msg::Done);
+            }
             Msg::Done(result) => {
                 self.busy = false;
                 self.error = result.err();
@@ -567,8 +658,15 @@ impl State {
             .card
             .filter(|c| !input || Some(*c) != output_card)
             .and_then(|c| snap.cards.iter().find(|k| k.id == c));
-        if let Some(card) = card.filter(|c| c.profiles.len() > 1) {
-            rows.push(self.profile_row(card));
+        if let Some(card) = card {
+            let idle = !self.busy;
+            if card.profiles.len() > 1 {
+                let pick = idle.then_some(move |index| Msg::SetProfile(card.id, index));
+                rows.push(profile_row(card, pick));
+            }
+            if card.off.is_some() {
+                rows.push(fix_row(idle.then_some(Msg::ResetCard(card.id))));
+            }
         }
         rows
     }
@@ -587,34 +685,6 @@ impl State {
             _ if n.speakable => ui::action("Test", Some(Msg::Speak(n.id)), Action::Primary),
             _ => iced::widget::Space::new().into(),
         }
-    }
-
-    /// Which profile a card uses, as a dropdown ("High Fidelity Playback"
-    /// or "Headset" on Bluetooth).
-    fn profile_row<'a>(&'a self, card: &'a Card) -> Element<'a, Msg> {
-        let choices = card
-            .profiles
-            .iter()
-            .map(|(index, label)| {
-                (
-                    label.as_str(),
-                    *index == card.profile,
-                    (!self.busy).then_some(Msg::SetProfile(card.id, *index)),
-                )
-            })
-            .collect();
-        let headset = card.profiles.iter().any(|(_, l)| l.starts_with("Headset"));
-        let help = if headset {
-            "Headset mode adds the mic, lower quality"
-        } else {
-            "Which outputs and inputs the sound card offers"
-        };
-        ui::item(
-            ico::SLIDERS_HORIZONTAL,
-            "Mode".into(),
-            help.into(),
-            vec![ui::select(choices, Length::Fixed(320.0))],
-        )
     }
 }
 
@@ -750,6 +820,7 @@ mod tests {
         });
         let card = parse_card(&params).unwrap();
         assert_eq!(card.profile, 131076);
+        assert_eq!(card.off, Some(0));
         let indexes: Vec<u32> = card.profiles.iter().map(|(i, _)| *i).collect();
         assert_eq!(indexes, [131076, 196864]);
         assert!(parse_card(&serde_json::json!({})).is_none());
