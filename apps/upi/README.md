@@ -31,7 +31,9 @@ upi --list                # the steps
    installed and new versions, firmware per device, Flatpak apps (runtimes
    without a version show as a new build of their branch), npm, uv and bun
    versions, fish plugins by commit, and the packages autoremove would take
-   away. Gear Lever gives no versions, so AppImages show as "→ newer".
+   away. Gear Lever gives no versions, so AppImages show as "→ newer". An
+   AppImage without an update channel gets an "update it by hand" note,
+   except one that updates itself (F95zone Library).
 3. **Ask once.** "Update 17 items in 4 sources?" With nothing to update it
    stops there.
 4. **Snapshot.** The sudo password is asked once (and kept fresh for the
@@ -69,7 +71,7 @@ and a build for a newly installed Hyprland does not fit the one running.
   GitHub release, read from where `releases/latest` redirects (no API quota). The update downloads that release's build for this machine,
   checks it against the release's `SHA256SUMS` and swaps it in by rename, so
   a running sync keeps its copy; any failure leaves the installed one as it was.
-- **tldr pages:** the page cache (`~/.cache/tldr`) is refreshed when it is
+- **tldr pages:** the page cache (`~/.cache/tldr`) is refreshed when its pages are
   missing or over a week old.
 - **dots repo:** fetched, then said when behind or not pushed; never pulled.
 

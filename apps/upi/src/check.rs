@@ -357,6 +357,10 @@ fn flatpak() -> Result<Check, String> {
 
 // ---- AppImages (Gear Lever) ----
 
+/// AppImages that update themselves from inside the app, so Gear Lever's
+/// missing update channel is no reason to warn (file names, lower case).
+const SELF_UPDATING_APPIMAGES: &[&str] = &["f95zone-library.appimage"];
+
 /// `gearlever --list-installed`: apps without an update channel, and how
 /// many check GitHub (one API request each).
 pub fn parse_gearlever_installed(out: &str) -> (Vec<String>, u64) {
@@ -365,6 +369,7 @@ pub fn parse_gearlever_installed(out: &str) -> (Vec<String>, u64) {
         .filter(|l| l.contains("[UpdatesNotAvailable]"))
         .filter_map(|l| l.split_whitespace().find(|w| w.to_lowercase().ends_with(".appimage")))
         .map(|p| p.rsplit('/').next().unwrap_or(p).to_string())
+        .filter(|name| !SELF_UPDATING_APPIMAGES.contains(&name.to_lowercase().as_str()))
         .collect();
     (no_channel, out.matches("GithubUpdater").count() as u64)
 }
@@ -718,7 +723,9 @@ mod tests {
     #[test]
     fn reads_gear_lever() {
         let installed = "Cura   /opt/AppImages/cura.appimage   [GithubUpdater]\n\
-                         Tool   /opt/AppImages/tool.AppImage   [UpdatesNotAvailable]\n";
+                         Tool   /opt/AppImages/tool.AppImage   [UpdatesNotAvailable]\n\
+                         F95zone Library   [1.9.11]   [UpdatesNotAvailable]   \
+                         /opt/appimages/f95zone-library.appimage\n";
         assert_eq!(
             parse_gearlever_installed(installed),
             (vec!["tool.AppImage".to_string()], 1)
