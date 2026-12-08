@@ -12,7 +12,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
-use tokio::time::{Instant, sleep_until};
+use tokio::time::{Instant, sleep, sleep_until};
 
 use crate::notify::{Notification, Notifier, Urgency};
 use crate::retry;
@@ -21,6 +21,8 @@ use crate::retry;
 const SETTLE: Duration = Duration::from_secs(5);
 const PROFILE: &str = "a2dp-sink";
 const CARD_PREFIX: &str = "bluez_card.";
+/// How long Fix audio keeps a card off, so the device lets go (the settings app's Fix audio waits as long).
+const FIX_PAUSE: Duration = Duration::from_secs(1);
 
 /// One card of `pactl --format=json list cards`, as far as this needs it.
 #[derive(Deserialize)]
@@ -72,38 +74,76 @@ fn notification(card: &str, description: &str) -> Notification {
     }
 }
 
-/// Looks for stuck cards and sets the profile on each, saying so.
-async fn recover(notifier: &Notifier) {
+/// The profile Fix audio puts a card back on: the one it has, or `a2dp-sink` when it sits on "off" (what recovery
+/// would pick). Fails for a card that is not in the list, has no active profile, or when the text is no card list.
+fn profile_to_restore(json: &str, card: &str) -> Result<String, String> {
+    let cards: Vec<Card> = serde_json::from_str(json).map_err(|error| format!("cannot read the card list: {error}"))?;
+    let found = cards
+        .into_iter()
+        .find(|listed| listed.name == card)
+        .ok_or_else(|| format!("card {card} not found"))?;
+    match found.active_profile {
+        Some(profile) if profile == "off" => Ok(PROFILE.to_owned()),
+        Some(profile) => Ok(profile),
+        None => Err(format!("card {card} has no active profile")),
+    }
+}
+
+/// The JSON of `pactl --format=json list cards`.
+async fn list_cards() -> Result<String, String> {
     let listed = Command::new("pactl")
         .args(["--format=json", "list", "cards"])
         .stdin(Stdio::null())
         .output()
         .await;
-    let json = match listed {
-        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout).into_owned(),
-        Ok(output) => {
-            eprintln!("dots-sessiond: pactl list cards failed ({})", output.status);
-            return;
-        }
+    match listed {
+        Ok(output) if output.status.success() => Ok(String::from_utf8_lossy(&output.stdout).into_owned()),
+        Ok(output) => Err(format!("pactl list cards failed ({})", output.status)),
+        Err(error) => Err(format!("cannot run pactl list cards: {error}")),
+    }
+}
+
+async fn set_profile(card: &str, profile: &str) -> Result<(), String> {
+    let set = Command::new("pactl")
+        .args(["set-card-profile", card, profile])
+        .stdin(Stdio::null())
+        .status()
+        .await;
+    if set.is_ok_and(|status| status.success()) {
+        Ok(())
+    } else {
+        Err(format!("could not set {profile} on {card}"))
+    }
+}
+
+/// Looks for stuck cards and sets the profile on each, saying so.
+async fn recover(notifier: &Notifier) {
+    let json = match list_cards().await {
+        Ok(json) => json,
         Err(error) => {
-            eprintln!("dots-sessiond: cannot run pactl list cards: {error}");
+            eprintln!("dots-sessiond: {error}");
             return;
         }
     };
     for (card, description) in stuck_cards(&json) {
-        let set = Command::new("pactl")
-            .args(["set-card-profile", &card, PROFILE])
-            .stdin(Stdio::null())
-            .status()
-            .await;
-        if !set.is_ok_and(|status| status.success()) {
-            eprintln!("dots-sessiond: could not set {PROFILE} on {card}");
+        if let Err(error) = set_profile(&card, PROFILE).await {
+            eprintln!("dots-sessiond: {error}");
             continue;
         }
         if let Err(error) = notifier.send(&notification(&card, &description)).await {
             eprintln!("dots-sessiond: could not show the Bluetooth audio notification: {error}");
         }
     }
+}
+
+/// `dots-sessiond fix-audio <card>`: switches the card to "off", waits a second and switches it back to the profile it
+/// had, which brings back a headset that is connected but silent. The card is looked up first, so a name that is no
+/// card never reaches `pactl set-card-profile`.
+pub async fn fix_audio(card: &str) -> Result<(), String> {
+    let restore = profile_to_restore(&list_cards().await?, card)?;
+    set_profile(card, "off").await?;
+    sleep(FIX_PAUSE).await;
+    set_profile(card, &restore).await
 }
 
 /// Listens to `pactl subscribe` until the sound server goes away. A check is due [`SETTLE`] after the last card event,
@@ -210,6 +250,65 @@ mod tests {
     fn something_that_is_no_card_list_has_no_stuck_cards() {
         for json in ["", "[]", "{}", "null", "not json", r#"[{"name":5}]"#, "[1,2]"] {
             assert_eq!(stuck_cards(json), [], "input {json:?}");
+        }
+    }
+
+    #[test]
+    fn fix_audio_restores_the_profile_the_card_had() {
+        assert_eq!(
+            profile_to_restore(CARDS, "bluez_card.00_11_22_33_44_66"),
+            Ok("a2dp-sink".to_owned())
+        );
+        let json = r#"[{"name":"bluez_card.A","active_profile":"headset-head-unit"}]"#;
+        assert_eq!(
+            profile_to_restore(json, "bluez_card.A"),
+            Ok("headset-head-unit".to_owned())
+        );
+    }
+
+    #[test]
+    fn fix_audio_restores_a_card_that_is_off_to_a2dp() {
+        assert_eq!(
+            profile_to_restore(CARDS, "bluez_card.00_11_22_33_44_55"),
+            Ok("a2dp-sink".to_owned())
+        );
+    }
+
+    #[test]
+    fn fix_audio_names_a_card_that_is_not_there() {
+        assert_eq!(
+            profile_to_restore(CARDS, "bluez_card.FF_FF_FF_FF_FF_FF"),
+            Err("card bluez_card.FF_FF_FF_FF_FF_FF not found".to_owned())
+        );
+        assert_eq!(
+            profile_to_restore("[]", "bluez_card.A"),
+            Err("card bluez_card.A not found".to_owned())
+        );
+    }
+
+    #[test]
+    fn fix_audio_needs_the_whole_card_name() {
+        assert!(profile_to_restore(CARDS, "bluez_card.00_11_22_33_44").is_err());
+        assert!(profile_to_restore(CARDS, "").is_err());
+    }
+
+    #[test]
+    fn fix_audio_says_so_when_a_card_has_no_active_profile() {
+        let expected = Err("card bluez_card.A has no active profile".to_owned());
+        let json = r#"[{"name":"bluez_card.A","active_profile":null}]"#;
+        assert_eq!(profile_to_restore(json, "bluez_card.A"), expected);
+        let json = r#"[{"name":"bluez_card.A"}]"#;
+        assert_eq!(profile_to_restore(json, "bluez_card.A"), expected);
+    }
+
+    #[test]
+    fn fix_audio_says_so_when_pactl_printed_no_card_list() {
+        for json in ["", "{}", "null", "not json"] {
+            let error = profile_to_restore(json, "bluez_card.A").unwrap_err();
+            assert!(
+                error.starts_with("cannot read the card list"),
+                "input {json:?}: {error}"
+            );
         }
     }
 
