@@ -120,6 +120,7 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/config/scripts" "$HOME/.config/scripts"
           mkdir -p "$HOME/.local/bin"
           install -m755 /bin/true "$HOME/.local/bin/librepods"
+          install -m755 /bin/true "$HOME/.local/bin/dots-sessiond"
 
       - name: systemd-analyze verify
         run: |
