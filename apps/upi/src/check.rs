@@ -357,14 +357,27 @@ fn flatpak() -> Result<Check, String> {
 
 // ---- AppImages (Gear Lever) ----
 
+/// AppImages that update themselves from inside the app, so Gear Lever's
+/// missing update channel is no reason to warn: their file names, one per
+/// line, in `~/.config/upi/self-updating`.
+fn self_updating_appimages() -> Vec<String> {
+    std::fs::read_to_string(sys::home().join(".config/upi/self-updating"))
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.trim().to_lowercase())
+        .filter(|l| !l.is_empty())
+        .collect()
+}
+
 /// `gearlever --list-installed`: apps without an update channel, and how
 /// many check GitHub (one API request each).
-pub fn parse_gearlever_installed(out: &str) -> (Vec<String>, u64) {
+pub fn parse_gearlever_installed(out: &str, self_updating: &[String]) -> (Vec<String>, u64) {
     let no_channel = out
         .lines()
         .filter(|l| l.contains("[UpdatesNotAvailable]"))
         .filter_map(|l| l.split_whitespace().find(|w| w.to_lowercase().ends_with(".appimage")))
         .map(|p| p.rsplit('/').next().unwrap_or(p).to_string())
+        .filter(|name| !self_updating.contains(&name.to_lowercase()))
         .collect();
     (no_channel, out.matches("GithubUpdater").count() as u64)
 }
@@ -393,7 +406,7 @@ fn appimages() -> Check {
         Ok(r) => r.out,
         Err(e) => return Check::new(Step::AppImages, Found::Failed(e)),
     };
-    let (no_channel, github_apps) = parse_gearlever_installed(&installed);
+    let (no_channel, github_apps) = parse_gearlever_installed(&installed, &self_updating_appimages());
     let warnings: Vec<String> = no_channel
         .iter()
         .map(|a| format!("{a} has no update channel: update it by hand"))
@@ -718,9 +731,11 @@ mod tests {
     #[test]
     fn reads_gear_lever() {
         let installed = "Cura   /opt/AppImages/cura.appimage   [GithubUpdater]\n\
-                         Tool   /opt/AppImages/tool.AppImage   [UpdatesNotAvailable]\n";
+                         Tool   /opt/AppImages/tool.AppImage   [UpdatesNotAvailable]\n\
+                         Example Library   [1.9.11]   [UpdatesNotAvailable]   \
+                         /opt/appimages/example-library.appimage\n";
         assert_eq!(
-            parse_gearlever_installed(installed),
+            parse_gearlever_installed(installed, &["example-library.appimage".to_string()]),
             (vec!["tool.AppImage".to_string()], 1)
         );
         let j = serde_json::json!({"updates": [{"path": "/opt/AppImages/cura.appimage"}]});

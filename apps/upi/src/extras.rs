@@ -116,22 +116,29 @@ pub fn vscode() -> Result<Vec<Item>, String> {
 
 // ---- tldr ----
 
-/// The tldr client's page cache (tldr.py: $XDG_CACHE_HOME/tldr).
-fn tldr_cache() -> PathBuf {
+/// A page in the tldr client's cache (tldr.py: $XDG_CACHE_HOME/tldr).
+/// `tldr --update` rewrites every page file but leaves the cache folders'
+/// own mtime alone, so the age is read from a page that is always there.
+fn tldr_page() -> PathBuf {
     std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| sys::home().join(".cache"))
-        .join("tldr")
+        .join("tldr/pages/common/tldr.md")
 }
 
 /// Refreshed when older than this.
 const TLDR_MAX_AGE: Duration = Duration::from_secs(7 * 24 * 3600);
 
 pub fn tldr() -> Vec<Item> {
-    let age = std::fs::metadata(tldr_cache())
+    let age = std::fs::metadata(tldr_page())
         .and_then(|m| m.modified())
         .ok()
         .and_then(|t| SystemTime::now().duration_since(t).ok());
+    tldr_items(age)
+}
+
+/// What the page cache of this age needs.
+fn tldr_items(age: Option<Duration>) -> Vec<Item> {
     match age {
         None => vec![Item::new("pages", "none", "downloaded")],
         Some(a) if a > TLDR_MAX_AGE => vec![Item::new(
@@ -220,6 +227,14 @@ mod tests {
             latest_versions(&j, "1.147.0"),
             [("rust-lang.rust-analyzer".to_string(), "0.3.7".to_string())]
         );
+    }
+
+    #[test]
+    fn refreshes_old_tldr_pages() {
+        let day = Duration::from_secs(86400);
+        assert!(tldr_items(Some(day)).is_empty());
+        assert_eq!(tldr_items(Some(11 * day)).len(), 1);
+        assert_eq!(tldr_items(None).len(), 1);
     }
 
     #[test]
