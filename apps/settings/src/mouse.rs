@@ -45,6 +45,43 @@ pub const SECTIONS: &[Section] = &[
         ],
     },
     Section {
+        title: "Pointer",
+        rows: &[
+            Row::Slider {
+                option: "cursor:inactive_timeout",
+                label: "Hide when still",
+                help: "Seconds without moving before the pointer hides; 0 s keeps it shown",
+                min: 0.0,
+                max: 30.0,
+                step: 1.0,
+                format: Format::Unit("s"),
+                int: true,
+            },
+            Row::Toggle {
+                option: "cursor:hide_on_key_press",
+                label: "Hide while typing",
+                help: "The pointer hides on a key press until the mouse moves",
+            },
+            Row::IntChoice {
+                option: "cursor:warp_on_change_workspace",
+                label: "Jump on workspace change",
+                help: "Move the pointer to the focused window after switching workspace",
+                options: &[(0, "Off"), (1, "On")],
+            },
+            Row::IntChoice {
+                option: "cursor:warp_on_monitor_change",
+                label: "Jump on monitor change",
+                help: "Move the pointer to the focused window when another monitor gets focus",
+                options: &[(-1, "Like workspaces"), (0, "Off"), (1, "On")],
+            },
+            Row::Toggle {
+                option: "misc:middle_click_paste",
+                label: "Middle-click paste",
+                help: "Paste the last selected text with the middle button",
+            },
+        ],
+    },
+    Section {
         title: "Touchpad",
         rows: &[
             Row::Toggle {
