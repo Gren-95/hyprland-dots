@@ -1,6 +1,6 @@
 // One Bluetooth device as a card row: icon bubble, name with a state line,
 // battery pill, and a settings button that opens the device in the settings
-// app (rename, forget, AirPods codec and audio fix live there). A paired
+// app (rename, forget, audio mode and Fix audio live there). A paired
 // device toggles its connection on click; an `available` (unpaired,
 // discovered) device pairs and connects on click. Connected AirPods show
 // their noise control under the row.

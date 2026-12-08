@@ -6,6 +6,7 @@ use iced::{Element, Task};
 use lucide_iced::bytes as ico;
 
 use crate::airpods::{self, AirPods};
+use crate::audio::{self, Card};
 use crate::style::Action;
 use crate::system::{self, args};
 use crate::ui;
@@ -22,6 +23,8 @@ pub struct Snapshot {
     pub discoverable: bool,
     /// Connected AirPods, with their extra controls.
     pub airpods: Vec<AirPods>,
+    /// Sound cards of connected audio devices, for their mode and Fix audio.
+    pub cards: Vec<Card>,
     pub paired: Vec<Device>,
     /// Devices seen nearby that are not paired.
     pub nearby: Vec<Device>,
@@ -53,7 +56,7 @@ pub struct State {
     renaming: Option<(String, String)>,
     /// Device whose Forget was picked once; picking it again forgets it.
     confirming: Option<String>,
-    /// Device whose Details (AirPods controls) are open.
+    /// Device whose Details (audio and AirPods controls) are open.
     details_open: Option<String>,
     error: Option<String>,
 }
@@ -78,6 +81,10 @@ pub enum Msg {
     ToggleDetails(String),
     /// An AirPods control, for the device with this MAC.
     AirPods(String, airpods::Action),
+    /// Switch a device's card to a profile: (MAC, card id, profile index).
+    SetProfile(String, u32, u32),
+    /// Fix audio: switch a device's card off and back on: (MAC, card id).
+    ResetAudio(String, u32),
     StartRename(String, String),
     RenameText(String),
     SaveRename,
@@ -135,6 +142,12 @@ pub fn parse_discoverable(output: &str) -> bool {
     output.lines().any(|l| l.trim() == "Discoverable: yes")
 }
 
+/// The PipeWire card of a Bluetooth device, by its device.name.
+pub fn card_of<'a>(cards: &'a [Card], mac: &str) -> Option<&'a Card> {
+    let name = format!("bluez_card.{}", mac.replace(':', "_"));
+    cards.iter().find(|c| c.name == name)
+}
+
 /// A name bluez made up from the address ("AA-BB-…") is no name at all.
 fn has_real_name(mac: &str, name: &str) -> bool {
     !name.is_empty() && name != mac.replace(':', "-")
@@ -167,10 +180,21 @@ fn snapshot() -> Result<Snapshot, String> {
         .filter(|d| d.connected && airpods::is_airpods(&d.name))
         .map(|d| airpods::read(&d.mac, &d.name))
         .collect();
+    // Without PipeWire the panel still manages devices, just without audio rows.
+    let cards = if paired.iter().any(|d| d.connected) {
+        audio::cards()
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|c| c.name.starts_with("bluez_card."))
+            .collect()
+    } else {
+        Vec::new()
+    };
     Ok(Snapshot {
         powered,
         discoverable,
         airpods,
+        cards,
         paired,
         nearby,
     })
@@ -325,8 +349,20 @@ impl State {
             }
             Msg::AirPods(mac, action) => {
                 self.busy = Some(mac.clone());
-                let list = airpods::command(&mac, &action);
+                let list = airpods::command(&action);
                 return Task::perform(system::run("bash", list, None), |r| Msg::Done(r.map(|_| ())));
+            }
+            Msg::SetProfile(mac, card, index) => {
+                self.busy = Some(mac);
+                let list = args(&["set-profile", &card.to_string(), &index.to_string()]);
+                return Task::perform(system::run("wpctl", list, None), |r| Msg::Done(r.map(|_| ())));
+            }
+            Msg::ResetAudio(mac, id) => {
+                let Some(card) = self.snapshot.as_ref().and_then(|s| s.cards.iter().find(|c| c.id == id)) else {
+                    return Task::none();
+                };
+                self.busy = Some(mac);
+                return audio::reset_task(card.clone(), Msg::Done);
             }
             Msg::StartRename(mac, name) => self.renaming = Some((mac, name)),
             Msg::RenameText(text) => {
@@ -393,12 +429,19 @@ impl State {
         }
         let mut paired: Vec<Element<'a, Msg>> = Vec::new();
         for d in &snap.paired {
-            let extras = snap.airpods.iter().find(|a| a.mac == d.mac);
-            paired.push(self.paired_row(d, extras.is_some()));
-            // AirPods controls hang under their device, behind Details.
-            if let Some(a) = extras.filter(|_| self.details_open.as_ref() == Some(&d.mac)) {
-                let mac = a.mac.clone();
-                let rows = airpods::rows(a, idle, move |action| Msg::AirPods(mac.clone(), action));
+            let pods = snap.airpods.iter().find(|a| a.mac == d.mac);
+            let card = card_of(&snap.cards, &d.mac).filter(|_| d.connected);
+            paired.push(self.paired_row(d, pods.is_some() || card.is_some()));
+            // Audio and AirPods controls hang under their device, behind Details.
+            if self.details_open.as_ref() == Some(&d.mac) {
+                let mut rows = Vec::new();
+                if let Some(a) = pods {
+                    let mac = a.mac.clone();
+                    rows.extend(airpods::rows(a, idle, move |action| Msg::AirPods(mac.clone(), action)));
+                }
+                if let Some(c) = card {
+                    rows.extend(audio_rows(&d.mac, c, idle));
+                }
                 let count = rows.len();
                 paired.extend(rows.into_iter().enumerate().map(|(i, r)| ui::branch(r, i + 1 == count)));
             }
@@ -443,7 +486,7 @@ impl State {
         ui::section(body, "Add a device", nearby)
     }
 
-    /// A paired device; `extras` (AirPods controls) adds a Details button.
+    /// A paired device; `extras` (audio or AirPods controls) adds a Details button.
     fn paired_row<'a>(&'a self, d: &'a Device, extras: bool) -> Element<'a, Msg> {
         let mut detail = vec![match (d.blocked, d.connected) {
             (true, _) => "Blocked".to_string(),
@@ -501,9 +544,37 @@ impl State {
     }
 }
 
+/// A connected audio device's mode (codec, headset) and Fix audio.
+fn audio_rows<'a>(mac: &str, card: &'a Card, idle: bool) -> Vec<Element<'a, Msg>> {
+    let mut rows = Vec::new();
+    if card.profiles.len() > 1 {
+        let mac = mac.to_string();
+        let pick = idle.then_some(move |index| Msg::SetProfile(mac.clone(), card.id, index));
+        rows.push(audio::profile_row(card, pick));
+    }
+    if card.off.is_some() {
+        rows.push(audio::fix_row(idle.then(|| Msg::ResetAudio(mac.to_string(), card.id))));
+    }
+    rows
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_a_devices_card() {
+        let card = |name: &str| Card {
+            name: name.into(),
+            ..Card::default()
+        };
+        let cards = [card("alsa_card.pci"), card("bluez_card.CC_22_FE_32_52_E4")];
+        assert_eq!(
+            card_of(&cards, "CC:22:FE:32:52:E4").map(|c| c.name.as_str()),
+            Some("bluez_card.CC_22_FE_32_52_E4")
+        );
+        assert!(card_of(&cards, "AA:BB").is_none());
+    }
 
     #[test]
     fn finds_device_paths() {

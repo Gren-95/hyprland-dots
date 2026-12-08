@@ -2,7 +2,7 @@
 // flyout. The modes come from the patched librepods daemon
 // (AirPodsBattery singleton); commands go through scripts/airpods.sh.
 // Battery per bud, conversation awareness, the codec and "Fix audio" are in
-// the settings app (Bluetooth, AirPods Details).
+// the settings app (Bluetooth, the device's Details).
 //
 // A sliding segmented selector like ProfileSelector.
 import QtQuick
