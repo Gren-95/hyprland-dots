@@ -1,0 +1,19 @@
+[Unit]
+Description=Session daemon: battery warnings, power profile, Bluetooth audio recovery, config reload
+# Started from the graphical session. restart.sh (Super+B) restarts it with
+# `systemctl --user restart dots-sessiond`. The Wayland/Hyprland environment (hyprctl, hypridle) is imported
+# into the user manager by restart.sh (dbus-update-activation-environment) before it restarts the unit.
+# ~/.local/bin/dots-sessiond is built and installed by `dots.sh setup` (apps/sessiond).
+PartOf=graphical-session.target
+After=graphical-session.target
+# Backstop: five starts in a minute and it stays failed instead of starting over every 5 s.
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+ExecStart=%h/.local/bin/dots-sessiond run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

@@ -1528,7 +1528,7 @@ pub const PANELS: &[Panel] = &[
         glyph: ico::SERVER_COG,
         group: Group::System,
         page: Page::Services,
-        keywords: "background daemons startup autostart login apps systemd units windows vm games browser dotwatch battery sync immich photos upload jellyfin music download server folder schedule onedrive microsoft cloud files default applications mail terminal editor image viewer video pdf open with",
+        keywords: "background daemons startup autostart login apps systemd units windows vm games browser sessiond battery sync immich photos upload jellyfin music download server folder schedule onedrive microsoft cloud files default applications mail terminal editor image viewer video pdf open with",
         // The Sync tab's settings (the other tabs build their own rows).
         sections: &[
             Section {
@@ -1877,7 +1877,7 @@ pub const PANELS: &[Panel] = &[
     },
 ];
 
-/// power-profiles-daemon's profiles (power-auto.sh switches between them).
+/// power-profiles-daemon's profiles (dots-sessiond switches between them).
 const PROFILES: &[(&str, &str)] = &[
     ("performance", "Performance"),
     ("balanced", "Balanced"),

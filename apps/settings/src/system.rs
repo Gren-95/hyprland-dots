@@ -121,9 +121,19 @@ const AFTER_WRITE: &[(&str, &str, &str)] = &[
     ("night-", "night.sh", "apply"),
     ("gamemode-feral", "gamemode.sh", "feral"),
     ("idle-hold-claude", "claude-activity.sh", "prune"),
-    ("power-", "power-auto.sh", "once"),
     ("clipboard-max-items", "clipboard-watch.sh", "restart"),
 ];
+
+/// Settings the session daemon, dots-sessiond, has to be told about: (file prefix, subcommand).
+const SESSIOND_AFTER_WRITE: &[(&str, &str)] = &[("power-", "power-once")];
+
+/// The dots-sessiond subcommand a written setting needs, if any.
+fn sessiond_subcommand(file: &str) -> Option<&'static str> {
+    SESSIOND_AFTER_WRITE
+        .iter()
+        .find(|(prefix, _)| file.starts_with(prefix))
+        .map(|(_, subcommand)| *subcommand)
+}
 
 /// Settings that also change something outside the shell, by file: the
 /// shell reads the setting itself, these make Hyprland or GTK follow. Each
@@ -277,6 +287,16 @@ pub fn after_write(file: &str) -> Vec<std::thread::JoinHandle<Result<(), String>
             }));
         }
     }
+    if let Some(subcommand) = sessiond_subcommand(file) {
+        // By full path: ~/.local/bin is not in the PATH of a program the shell started.
+        let program = crate::store::home()
+            .join(".local/bin/dots-sessiond")
+            .to_string_lossy()
+            .into_owned();
+        work.push(std::thread::spawn(move || {
+            run_blocking(&program, &args(&[subcommand]), None).map(|_| ())
+        }));
+    }
     work
 }
 
@@ -324,6 +344,25 @@ mod tests {
             "Not changed: the password was not given"
         );
         assert_eq!(polkit_error("Unknown unit x"), "Not changed: Unknown unit x");
+    }
+
+    #[test]
+    fn the_power_settings_are_applied_by_the_session_daemon() {
+        for file in ["power-on-ac", "power-on-battery", "power-saver-below"] {
+            assert_eq!(sessiond_subcommand(file), Some("power-once"), "{file}");
+        }
+    }
+
+    #[test]
+    fn other_settings_are_not_the_session_daemons() {
+        for file in ["night-schedule", "battery-low-pct", "clipboard-max-items", "idle-power"] {
+            assert_eq!(sessiond_subcommand(file), None, "{file}");
+        }
+    }
+
+    #[test]
+    fn no_script_applies_the_power_settings_any_more() {
+        assert!(!AFTER_WRITE.iter().any(|(prefix, ..)| "power-on-ac".starts_with(prefix)));
     }
 
     #[test]

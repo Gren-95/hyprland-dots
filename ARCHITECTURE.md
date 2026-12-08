@@ -34,9 +34,9 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
 3. `autostart.lua` fires `config/scripts/restart.sh`, which orchestrates every
    userspace service.
 4. `restart.sh` starts in sequence: gnome-keyring, xdg-desktop-portal,
-   Quickshell, awww-daemon, hypridle, cliphist and dotwatch. It restarts the
-   session daemons that run as systemd user units (battery-notify, power-auto,
-   bt-audio-recover, and librepods when installed). Logs OK/FAILED per step.
+   Quickshell, awww-daemon, hypridle and cliphist. It restarts the
+   session daemons that run as systemd user units (`dots-sessiond`, and
+   librepods when installed). Logs OK/FAILED per step.
 5. Quickshell loads `~/.config/quickshell/shell.qml` (a symlink into the dots
    repo) and renders the bar + every modal as hidden overlays.
 
@@ -45,7 +45,8 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
 | Layer | What it owns |
 |---|---|
 | **Hyprland compositor** | Window layout, workspaces, keyboard input, layer-shell protocol. |
-| **`config/scripts/`** | Long-running background daemons (battery-notify, power-auto, bt-audio-recover as systemd user units; dotwatch) + one-shot actions (screenshot/record/wallpaper/music). All notifications go through `config/scripts/lib/notify.sh`. |
+| **`config/scripts/`** | One-shot actions (screenshot/record/wallpaper/music). All notifications go through `config/scripts/lib/notify.sh`. |
+| **`dots-sessiond`** | The session daemon ([`apps/sessiond`](apps/sessiond/README.md), a systemd user unit): battery warnings, power profile, Bluetooth audio recovery and the config reload, from D-Bus, the sound server and inotify. |
 | **Quickshell** | Bar, popups, OSDs, notification daemon (replaces swaync), launcher (replaces rofi), polkit agent (replaces hyprpolkitagent). State for the bar's interactive bits (audio, brightness, BT) comes from `Quickshell.Services.*` modules talking directly to PipeWire / BlueZ / UPower / etc. Wi-Fi, wired, VPN and Tailscale are the Network flyout's, backed by `dots-net` ([`apps/network`](apps/network/README.md)), which Quickshell runs and which is also NetworkManager's secret agent (the Wi-Fi password prompt). |
 | **`cron` / systemd timer** | Immich syncs hourly from cron; Jellyfin syncs daily from the `jellyfin-sync.timer` user timer (Persistent, so a missed run happens on the next boot); OneDrive hourly from `onedrive-sync.timer` when switched on, else only by hand. Both are switched on and off by `config/scripts/sync-toggle.sh` from the Sync tab of the settings app's Services panel. |
 
@@ -66,7 +67,7 @@ entry point, `dots.sh`:
 
 ## Hot reload
 
-`dotwatch.sh` runs `inotifywait` on the dots repo and, on file change:
+`dots-sessiond` ([`apps/sessiond`](apps/sessiond/README.md)) watches `~/.config/hypr` and `~/.config/gtk-3.0` with inotify and, on file change:
 
 - `config/hypr/hyprland*.lua` or `config/hypr/modules/*` → `hyprctl reload`
 - `config/hypr/hypridle.conf` → restart hypridle

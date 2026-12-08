@@ -43,9 +43,7 @@ CONFIG_ITEMS=(
 # copy. Enabled (not started): they start with the next graphical session, and
 # restart.sh (Super+B) restarts them.
 USER_UNITS=(
-    "systemd/user/battery-notify.service"
-    "systemd/user/power-auto.service"
-    "systemd/user/bt-audio-recover.service"
+    "systemd/user/dots-sessiond.service"
 )
 # Installed (and kept in sync with the repo) by `dots.sh units`, but not
 # enabled there: whether they run is the user's choice, made through
@@ -57,10 +55,15 @@ INSTALL_ONLY_UNITS=(
     "systemd/user/onedrive-sync.timer"
 )
 # Units that no longer exist; `dots.sh units` stops, disables and removes them.
+# The last three were the session daemon scripts that dots-sessiond replaced.
 RETIRED_USER_UNITS=(
     "media-inhibit.service"
     "fullscreen-inhibit.service"
+    "battery-notify.service"
+    "power-auto.service"
+    "bt-audio-recover.service"
 )
+
 USER_UNIT_DIR="$HOME/.config/systemd/user"
 
 DRY_RUN=false
@@ -755,11 +758,13 @@ cmd_prune() {
 }
 
 # Install the session daemon units into ~/.config/systemd/user and enable them.
-# Nothing is started here.
+# Nothing is started here, except dots-sessiond when this run removed the units
+# it replaces, so that the battery warnings and the power profile do not wait
+# for the next login.
 cmd_units() {
     verify_dots_dir
 
-    local item source unit
+    local item source unit took_over=false
     for item in "${USER_UNITS[@]}" "${INSTALL_ONLY_UNITS[@]}"; do
         source="$DOTS_DIR/$item"
         unit="$(basename "$item")"
@@ -788,6 +793,9 @@ cmd_units() {
         systemctl --user disable --now "$unit" >/dev/null 2>&1 || true
         rm -f "$USER_UNIT_DIR/$unit"
         log_success "Removed retired unit: $unit"
+        case "$unit" in
+            battery-notify.service | power-auto.service | bt-audio-recover.service) took_over=true ;;
+        esac
     done
 
     [[ "$DRY_RUN" == true ]] && return 0
@@ -804,6 +812,17 @@ cmd_units() {
         }
         log_success "Enabled: $unit"
     done
+
+    # dots-sessiond is also the config watcher now: the dotwatch.sh of an older
+    # session would reload Hyprland a second time.
+    if [[ "$took_over" == true && -x "$HOME/.local/bin/dots-sessiond" ]]; then
+        pkill -f 'dotwatch\.sh|inotifywait -m -r -e close_write,moved_to,create' 2>/dev/null || true
+        if systemctl --user restart dots-sessiond.service >/dev/null 2>&1; then
+            log_success "Started dots-sessiond in place of the units it replaces"
+        else
+            log_warning "Could not start dots-sessiond now; it starts with the next graphical session"
+        fi
+    fi
     return 0
 }
 
@@ -1207,6 +1226,27 @@ hide_nm_applet() {
     fi
 }
 
+# Session daemon (apps/sessiond, Rust): built with cargo and installed to
+# ~/.local/bin/dots-sessiond, which dots-sessiond.service runs and the settings
+# app calls (power-once). It gives the battery warnings, switches the power
+# profile, recovers Bluetooth audio and reloads Hyprland when its config is
+# saved, so it is required.
+setup_sessiond() {
+    local app="$DOTS_DIR/apps/sessiond"
+    log_info "Building the session daemon..."
+    cargo build --release --locked --manifest-path "$app/Cargo.toml" || return 1
+    install -Dm755 "$app/target/release/dots-sessiond" "$HOME/.local/bin/dots-sessiond" || return 1
+    log_success "Session daemon installed: ~/.local/bin/dots-sessiond"
+    # A running daemon keeps the old build until it starts again.
+    if systemctl --user -q is-active dots-sessiond.service 2>/dev/null; then
+        if systemctl --user restart dots-sessiond.service; then
+            log_success "dots-sessiond restarted with the new build"
+        else
+            log_warning "Could not restart dots-sessiond; restart it to use the new build: systemctl --user restart dots-sessiond"
+        fi
+    fi
+}
+
 # Network (apps/network, Rust): built with cargo and installed to
 # ~/.local/bin/dots-net, which Quickshell runs (NetworkService.qml). It is
 # NetworkManager's secret agent too, so it is required: without it Wi-Fi
@@ -1255,12 +1295,13 @@ setup_gcode_viewer() {
     fi
 }
 
-# Session daemon user units (battery-notify, power-auto, bt-audio-recover).
-# Installed and enabled; they start with the next graphical session.
+# The session daemon unit (dots-sessiond.service), which replaces the
+# battery-notify, power-auto and bt-audio-recover units. Installed and enabled;
+# it starts with the next graphical session.
 setup_user_units() {
-    log_info "Installing session daemon units..."
+    log_info "Installing the session daemon unit..."
     if bash "$DOTS_DIR/dots.sh" units; then
-        log_success "Session daemon units installed and enabled"
+        log_success "Session daemon unit installed and enabled"
     else
         log_warning "Could not install the units (no systemd user session?). Re-run: dots.sh units"
     fi
@@ -1527,9 +1568,13 @@ cmd_setup() {
         setup_step "Thumbnailer programs" setup_sandbox_thumbnailers
     fi
 
-    # Session daemons as systemd user units
+    # The session daemon (battery warnings, power profile, Bluetooth audio,
+    # config reload): the settings app calls it too, so it is not optional.
+    setup_step "Session daemon" setup_sessiond
+
+    # The session daemon as a systemd user unit
     echo ""
-    if ask "Install and enable the session daemon units (battery, power profile, Bluetooth audio)? (Y/n)" Y; then
+    if ask "Install and enable the session daemon unit? (Y/n)" Y; then
         setup_step "User units" setup_user_units
     fi
 

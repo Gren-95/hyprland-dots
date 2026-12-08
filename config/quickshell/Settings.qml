@@ -147,9 +147,9 @@ Scope {
     property string jellyfinUrl: ""
     property string jellyfinFolder: Quickshell.env("HOME") + "/Music"
     property string onedriveFolder: Quickshell.env("HOME") + "/OneDrive" // onedrive-sync.sh
-    property string powerOnAc: "performance"   // power-auto.sh: profile on the charger
-    property string powerOnBattery: "balanced" // power-auto.sh: profile on battery
-    property int powerSaverBelow: 30           // power-auto.sh: power saver below this %; 0 = never
+    property string powerOnAc: "performance"   // dots-sessiond: profile on the charger
+    property string powerOnBattery: "balanced" // dots-sessiond: profile on battery
+    property int powerSaverBelow: 30           // dots-sessiond: power saver below this %; 0 = never
     property bool idleInhibitOnMedia: false    // Stay Awake while media plays
     property bool idleInhibitOnPower: false    // Stay Awake while on AC
     property bool idleStayAwake: false         // the manual Stay Awake toggle
@@ -164,7 +164,7 @@ Scope {
     property bool lockShake: true
     property string lockClock: "24"            // 24 | 12
     property bool lockAccent: true             // false: orange
-    // Read by scripts: battery-notify.sh and night.sh.
+    // Read by dots-sessiond (the battery levels) and night.sh.
     property int batteryLowPct: 20
     property int batteryWarnPct: 10
     property int nightTemperature: 4000

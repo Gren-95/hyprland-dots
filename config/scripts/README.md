@@ -32,9 +32,10 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 
 ## Daemons (autostart / restart.sh)
 
-`battery-notify`, `power-auto` and `bt-audio-recover` run as systemd user units
-(`systemd/user/*.service`, installed and enabled by `dots.sh units`); `restart.sh` restarts them with
-`systemctl --user restart`. `dots.sh units` also installs `jellyfin-sync.service` and
+`dots-sessiond` ([`apps/sessiond`](../../apps/sessiond/README.md): battery warnings, power profile, Bluetooth
+audio recovery and the Hyprland / hypridle / `gtk.css` reload when those files are saved) runs as a systemd
+user unit (`systemd/user/dots-sessiond.service`, installed and enabled by `dots.sh units`); `restart.sh`
+restarts it with `systemctl --user restart`. `dots.sh units` also installs `jellyfin-sync.service` and
 `.timer` without enabling them; the Services panel toggle (`sync-toggle.sh`) does that.
 
 `dots-net serve` ([`apps/network`](../../apps/network/README.md)), the bar's network client and NetworkManager's
@@ -42,14 +43,10 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 
 | File | Spawned by | What it does |
 |---|---|---|
-| `battery-notify.sh` | systemd user unit (restarted by `restart.sh`) | Polls `/sys/class/power_supply/BAT*` every 60s. Sends critical/normal notifications at 10% / 20% (replace-key `battery`). |
-| `power-auto.sh` | systemd user unit (restarted by `restart.sh`) | Listens to `upower --monitor-detail`. Sets `performance` on AC, `balanced` on battery ≥30%, `power-saver` <30% via `powerprofilesctl`. Idempotent (skips if already at target). |
-| `bt-audio-recover.sh` | systemd user unit (restarted by `restart.sh`) | Watches `pactl subscribe` for card events. A connected `bluez_card.*` still on the `off` profile 5 s after the last event is set to `a2dp-sink` (AirPods can connect and stay off after a reconnect) and a notification says so. Exits non-zero if the sound server goes away so systemd restarts it. |
 | `build-librepods.sh` | manual | Builds LibrePods at a pinned commit with the patches in `librepods/` (battery and controls JSON for `AirPodsBattery.qml`, a command socket for `airpods.sh`, AAC preferred over SBC-XQ) and installs it to `~/.local/bin/librepods`. |
 | `airpods.sh` | Bluetooth flyout AirPods section | `mode off\|anc\|transparency\|adaptive`, `conversation on\|off` and `ear-pause on\|off` (pause media when a bud leaves the ear; librepods keeps it in `~/.config/librepods/ear-detection`) go to the patched librepods over `$XDG_RUNTIME_DIR/librepods.sock`; `codec <MAC> aac\|sbc-xq\|sbc`, `codec-status <MAC>` and `reset-audio <MAC>` (card off and back, for a bud that went silent) act on the PipeWire card. |
 | `onedrive-sync.sh` | Settings app (Services, Sync tab), game mode (`stop`) | `run`: one two-way `onedrive --sync` of the whole OneDrive into the `onedrive-folder` setting, with notifications, the log in `~/.cache/onedrive-sync.log` and the last result for the panel; `login` opens kitty for `onedrive --reauth`; `status` prints key=value lines; `stop` ends a running sync; `auto` is `run` without the start and "nothing changed" notifications, for `onedrive-sync.timer` (off by default, switched by `sync-toggle.sh toggle onedrive`). |
 | `thunderbolt.sh` | Quickshell (`ThunderboltWatch.qml`) | `watch`: follows `boltctl monitor`; a Thunderbolt device still waiting to be allowed 2 s after it is plugged in gets a notification whose Open settings button opens `settings -p thunderbolt`. Exits 3 without a Thunderbolt controller or bolt, so the shell leaves it off. |
-| `dotwatch.sh` | `restart.sh` | `inotifywait` on the dots repo. Reloads Hyprland / hypridle config in-place when their files change. Hot-reloads `gtk-3.0/gtk.css` notify. |
 | `immich-sync.sh` | cron (via `sync-toggle.sh`) | Runs once by default. `--daemon` flag for legacy loop mode (unused by current setup). Uses `immich-rs` (`~/.local/bin/immich-rs`) to upload `$PICTURES_DIR` (excluding `**/{ocr,Screenshots}/**`). |
 | `jellyfin-music-sync.sh` | `jellyfin-sync.timer` user timer (daily; switched by `sync-toggle.sh`) | Runs `jellyfin-music-rs sync --json` (`~/.local/bin/jellyfin-music-rs`) on the music folder and server address from the settings app, logs to `$JELLYFIN_LOG`, and notifies from its JSON summary. In a terminal without a login it asks for one. `--overwrite` downloads everything again. |
 
@@ -105,5 +102,5 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 | `hyprlock-art.sh` | `lock-screen.sh`, hypridle pre-sleep hook, dots-lock (`--print`, every 3 s) | Copies the current MPRIS album art to `$LOCK_ART` for the lock screen. Also points the lock background at a random wallpaper, the desktop one or a chosen picture (`lock-background`) and writes the blurred copy dots-lock shows (`$LOCK_BG_BLUR`). |
 | `hyprlock-status.sh` | dots-lock | Prints the battery line or the current track title / artist for the lock screen. Prints nothing when there is nothing to show. |
 | `hyprlock-weather.sh` | dots-lock | Prints the current weather for the lock screen corner, using the quickshell weather settings and open-meteo. Caches the last reading for when the network is down. |
-| `restart.sh` | `Super+B` | Restarts every userspace service: xdg-desktop-portal, gnome-keyring, Quickshell, awww-daemon (restoring the saved wallpaper), hypridle, the four session units, cliphist, dotwatch. Stops a leftover nm-applet (it is not started: networking is Quickshell's `dots-net`). Sets GTK theme, fallback monitor. Logs OK/FAILED per step to stdout. |
+| `restart.sh` | `Super+B` | Restarts every userspace service: xdg-desktop-portal, gnome-keyring, Quickshell, awww-daemon (restoring the saved wallpaper), hypridle, the `dots-sessiond` unit, cliphist. Stops a leftover nm-applet (it is not started: networking is Quickshell's `dots-net`). Sets GTK theme, fallback monitor. Logs OK/FAILED per step to stdout. |
 | `generate-avatar.sh` | `dots.sh setup`, settings app (Users) | Python+Pillow renders a circular initials avatar from `$USER` and sets it through AccountsService (`SetIconFile` over D-Bus, no sudo), which keeps it in `/var/lib/AccountsService/icons/$USER` (used as lockscreen avatar). |

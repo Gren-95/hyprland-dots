@@ -224,7 +224,7 @@ Scope {
         historyList = historyList.filter(e => !pred(e));
         if (unreadCount > historyList.length) unreadCount = historyList.length;
     }
-    // battery-notify.sh fires "Battery Low" / "Battery Critical", and the
+    // dots-sessiond fires "Battery Low" / "Battery Critical", and the
     // bar's critical-suspend countdown uses the same wording. All of them are
     // stale the moment power comes back.
     function _isBatteryWarning(e) {

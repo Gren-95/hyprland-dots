@@ -2,11 +2,14 @@
 
 Long-running scripts that run for the whole session.
 
-battery-notify, power-auto and bt-audio-recover are systemd user units
-(`systemd/user/*.service`, installed and enabled by `dots.sh units`); they start
-with the graphical session, and `restart.sh` (`Super+B`) restarts them.
-librepods is a user unit too, installed by `build-librepods.sh` when you build
-it. dotwatch is started by `restart.sh` itself.
+`dots-sessiond` ([`apps/sessiond`](../apps/sessiond/README.md)) is a systemd user
+unit (`systemd/user/dots-sessiond.service`, installed and enabled by
+`dots.sh units`); it starts with the graphical session, and `restart.sh`
+(`Super+B`) restarts it. librepods is a user unit too, installed by
+`build-librepods.sh` when you build it. `doctor.sh` checks that
+`~/.local/bin/dots-sessiond` runs and its unit is active. It replaced four
+scripts (battery-notify, power-auto, bt-audio-recover and dotwatch); `dots.sh
+units` removes their units.
 
 `dots-net serve` ([`apps/network`](../apps/network/README.md)) is the bar's network client
 and NetworkManager's secret agent. Quickshell runs it (`NetworkService.qml`) and starts it
@@ -14,20 +17,27 @@ again 2 s after it exits; `restart.sh` neither starts nor checks it, and stops a
 nm-applet. `doctor.sh` checks that `~/.local/bin/dots-net` runs.
 
 The settings app's Services panel (`settings -p services`, also in the
-launcher) shows the user units and dotwatch, starts or restarts them, and
+launcher) shows the user units, starts or restarts them, and
 switches the on-demand services; the scheduled syncs are on its Sync panel.
 
-| Script | Purpose |
+`dots-sessiond run` is one process that listens to D-Bus, the sound server and
+the config folder:
+
+| Part | Purpose |
 |---|---|
-| `battery-notify.sh` | Notifies at 20% and 10% battery, once per discharge; re-arms whenever the battery is not discharging. The shell dismisses the alerts when power comes back (`Notifications.qml`) |
-| `bt-audio-recover.sh` | Switches a connected Bluetooth headset from the `off` card profile to A2DP when WirePlumber leaves it there (connected in `bluetoothctl`, but no audio output). Waits 5 s after each card event, notifies when it acts |
-| `power-auto.sh` | Sets the power profile from AC state and battery level (`performance` on AC, `balanced` ≥30%, `power-saver` below) |
-| `dotwatch.sh` | Watches dotfiles for changes and hot-reloads affected services |
+| Battery warnings | Notifies at 20% and 10% battery (`battery-low-pct`, `battery-warn-pct`), once per discharge; re-arms whenever the battery is not discharging. The shell dismisses the alerts when power comes back (`Notifications.qml`) |
+| Power profile | Sets the power profile from AC state and battery level (`performance` on AC, `balanced` on battery, `power-saver` below 30%; the settings app's Power panel sets all three). `dots-sessiond power-once` applies it once and exits: the settings app runs it after a change |
+| Bluetooth audio | Switches a connected Bluetooth headset from the `off` card profile to A2DP when WirePlumber leaves it there (connected in `bluetoothctl`, but no audio output). Waits 5 s after each card event, notifies when it acts |
+| Config watch | Watches `~/.config/hypr` and `~/.config/gtk-3.0` and hot-reloads what changed (below) |
+
+| Other | Purpose |
+|---|---|
 | `librepods` (optional) | AirPods daemon built by `build-librepods.sh`; writes the AirPods battery level the bar shows (`$XDG_RUNTIME_DIR/librepods-battery.json`) |
 
-## dotwatch — hot-reload
+## Config watch — hot-reload
 
-Edits to dotfiles are picked up automatically without restarting your session:
+Edits to dotfiles are picked up automatically without restarting your session,
+at most once in two seconds for each of the first three:
 
 | File changed | Action |
 |---|---|
