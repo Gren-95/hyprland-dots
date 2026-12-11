@@ -31,13 +31,11 @@ async fn inhibit(session: &Connection, app: &str, reason: &str) -> bool {
 pub async fn hold(app: &str, reason: &str, with_parent: bool) -> Result<(), String> {
     let failed = |error: zbus::Error| format!("hold: {error}");
     let session = Connection::session().await.map_err(failed)?;
-    let dbus = zbus::fdo::DBusProxy::new(&session)
-        .await
-        .map_err(|error| failed(error.into()))?;
+    let dbus = zbus::fdo::DBusProxy::new(&session).await.map_err(failed)?;
     let mut providers = dbus
         .receive_name_owner_changed_with_args(&[(0, NAME)])
         .await
-        .map_err(|error| failed(error.into()))?;
+        .map_err(failed)?;
     let mut terminate = signal(SignalKind::terminate()).map_err(|error| format!("hold: {error}"))?;
     let mut interrupt = signal(SignalKind::interrupt()).map_err(|error| format!("hold: {error}"))?;
     let parent = parent_id();

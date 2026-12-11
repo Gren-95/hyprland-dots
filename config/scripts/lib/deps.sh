@@ -44,6 +44,7 @@ DEPS_OPTIONAL=(
     boltctl              # bolt: Thunderbolt devices (settings Privacy)
     onedrive             # scripts/onedrive-sync.sh (manual OneDrive sync, Services Sync tab)
     speedtest-cli        # Network flyout speed test
+    darkly               # Qt widget style (hyprqt6engine.conf); Terra repo, not Fedora; Fusion without it
 )
 
 DEPS_DNF=(
@@ -54,7 +55,7 @@ DEPS_DNF=(
     network-manager-applet upower mpv curl
     gnome-keyring jq pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity
     gstreamer1-plugins-good pipewire-gstreamer
-    fish ranger python3 python3-pillow python3-numpy unzip liberation-sans-fonts adwaita-sans-fonts darkly
+    fish ranger python3 python3-pillow python3-numpy unzip liberation-sans-fonts adwaita-sans-fonts
 )
 
 # Print the required commands that are not on PATH, one per line.
