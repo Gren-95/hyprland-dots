@@ -16,9 +16,7 @@ hl.bind(var_mainMod .. " + V", hl.dsp.global("quickshell:clipboard"))
 hl.bind(var_mainMod .. " + C", hl.dsp.exec_cmd(var_colorpicker))
 hl.bind(var_mainMod .. " + SHIFT + N", hl.dsp.global("quickshell:network"))
 hl.bind(var_mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:screenshot-region"))
--- Print Screen and F10 (some keyboards print PrtSc on it) pick a region too.
 hl.bind("Print", hl.dsp.global("quickshell:screenshot-region"))
-hl.bind("F10", hl.dsp.global("quickshell:screenshot-region"))
 hl.bind(var_mainMod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd(var_screenshotocr))
 
 -- Super+Shift+A (edit-on-the-fly via slurp|swappy) removed — Edit on the
@@ -180,14 +178,16 @@ hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond media play-
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond media previous"), {
     locked = true,
 })
--- F8 skips to the next track and F9 plays and pauses, for keyboards without
--- media keys. Taken from every app (a game's F8 or F9 no longer reaches it).
+-- This laptop's F8 and F9 send F8 and F9 with or without Fn (no media codes),
+-- so the keys themselves skip to the next track and play or pause. Taken from
+-- every app (a game's F8 or F9 no longer reaches it).
 hl.bind("F8", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond media next"), {
     locked = true,
 })
 hl.bind("F9", hl.dsp.exec_cmd("~/.local/bin/dots-sessiond media play-pause"), {
     locked = true,
 })
+
 hl.bind("XF86PowerOff", hl.dsp.exec_cmd("systemctl suspend"), {
     locked = true,
 })
