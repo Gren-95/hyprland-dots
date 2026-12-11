@@ -47,7 +47,7 @@ flags rows that no longer match.
 
 | Key | Action |
 |---|---|
-| `Super+Shift+S` | Screenshot region → file + clipboard |
+| `Super+Shift+S` / `Print` / `F10` | Screenshot region → file + clipboard |
 | `Super+Ctrl+Shift+S` | Screenshot region → OCR → clipboard text |
 | `Super+Ctrl+R` | Toggle WayVNC remote access |
 | `Super+Shift+R` | Toggle screen recording (gpu-screen-recorder) |
