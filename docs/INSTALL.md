@@ -30,6 +30,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `inotify-tools` — `inotifywait`, which the shell uses to pick up settings changed from outside
 - `fish` `fzf` — shell, fuzzy finder (the `kb` keybind search)
 - `ranger` — TUI file manager
+- `darkly` — the Qt widget style of Dolphin and other Qt apps (`config/hypr/hyprqt6engine.conf`); without it Qt falls back to Fusion
 - `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
 - `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `thumbnailers/woff2.thumbnailer`)
 - `mpv` `libnotify` `upower` — music player, notifications, battery
@@ -75,7 +76,7 @@ sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww
   gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity \
   gstreamer1-plugins-good pipewire-gstreamer fish ranger \
   python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts \
-  adwaita-sans-fonts
+  adwaita-sans-fonts darkly
 ```
 
 Optional extras are listed under [Dependencies](#dependencies) and in

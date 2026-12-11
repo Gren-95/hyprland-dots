@@ -54,7 +54,7 @@ DEPS_DNF=(
     network-manager-applet libnotify upower mpv bc curl
     gnome-keyring jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity
     gstreamer1-plugins-good pipewire-gstreamer
-    fish ranger python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts adwaita-sans-fonts
+    fish ranger python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts adwaita-sans-fonts darkly
 )
 
 # Print the required commands that are not on PATH, one per line.
