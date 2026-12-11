@@ -810,7 +810,7 @@ pub const PANELS: &[Panel] = &[
     Panel {
         id: "accessibility",
         title: "Accessibility",
-        glyph: ico::ACCESSIBILITY,
+        glyph: ico::HAND_HELPING,
         group: Group::Appearance,
         page: Page::Settings,
         keywords: "a11y larger bigger text font scale contrast reduce motion zoom magnifier cursor pointer vision",
