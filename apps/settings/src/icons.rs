@@ -153,7 +153,7 @@ const OPTION_ICONS: &[(&str, Icon)] = &[
     ("decoration:active_opacity", ico::BLEND),
     ("decoration:dim_inactive", ico::SUN_DIM),
     ("decoration:dim_strength", ico::GAUGE),
-    ("dwindle:preserve_split", ico::SQUARE_SPLIT_HORIZONTAL),
+    ("dwindle:preserve_split", ico::COLUMNS_2),
     ("input:swallow_focus_click", ico::MOUSE_POINTER_BAN),
     ("binds:drag_center_window", ico::LOCATE_FIXED),
     ("general:snap:enabled", ico::MAGNET),
