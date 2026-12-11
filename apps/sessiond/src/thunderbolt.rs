@@ -105,7 +105,7 @@ async fn check(system: Connection, notifier: Notifier, settings: PathBuf, path: 
         urgency: Urgency::Normal,
         key: format!("thunderbolt-{uid}"),
         icon: "thunderbolt-symbolic".to_owned(),
-        title: "Thunderbolt device not allowed",
+        title: "Thunderbolt device not allowed".into(),
         body: body(&vendor, &name),
     };
     match notifier.ask(&notification, "open", "Open settings").await {

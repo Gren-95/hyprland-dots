@@ -6,9 +6,11 @@
 mod battery;
 mod bluetooth;
 mod gamemode;
+mod hold;
 mod idle;
 mod idle_notify;
 mod logind;
+mod media;
 mod night;
 mod notify;
 mod power;
@@ -20,6 +22,7 @@ mod sync;
 mod thunderbolt;
 mod upower;
 mod watch;
+mod watchdir;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -165,6 +168,19 @@ fn main() -> ExitCode {
         Some("gamemode") => gamemode_main(&args[1..]),
         Some("sync") => sync_main(&args[1..]),
         Some("night") => night_main(&args[1..]),
+        Some("hold") => hold_main(&args[1..]),
+        Some("media") => media_main(&args[1..]),
+        Some("notify") => notify_main(&args[1..]),
+        Some("watch-dir") => match &args[1..] {
+            [dir] => match watchdir::run(std::path::Path::new(dir)) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(error) => {
+                    eprintln!("dots-sessiond: {error}");
+                    ExitCode::FAILURE
+                }
+            },
+            _ => wrong_use(watchdir::USAGE),
+        },
         Some("fix-audio") => match args.get(1) {
             Some(card) => block_on(bluetooth::fix_audio(card)),
             None => usage(),
@@ -176,7 +192,7 @@ fn main() -> ExitCode {
 fn usage() -> ExitCode {
     eprintln!(
         "usage: dots-sessiond [--version | run | power-once | fix-audio <card> | gamemode <command> | sync <command> | \
-         night <command>]"
+         night <command> | hold <app> <reason> | media <command> | notify <args> | watch-dir <dir>]"
     );
     ExitCode::FAILURE
 }
@@ -254,6 +270,47 @@ fn night_main(args: &[String]) -> ExitCode {
             hypr_dir: home.join(".config/hypr"),
         };
         night.command(command).await
+    })
+}
+
+/// `dots-sessiond hold [--with-parent] <app> <reason>`.
+fn hold_main(args: &[String]) -> ExitCode {
+    let (with_parent, rest) = match args {
+        [flag, rest @ ..] if flag == "--with-parent" => (true, rest),
+        rest => (false, rest),
+    };
+    let [app, reason] = rest else {
+        return wrong_use(hold::USAGE);
+    };
+    block_on(hold::hold(app, reason, with_parent))
+}
+
+/// `dots-sessiond media next|previous|play-pause|stop`.
+fn media_main(args: &[String]) -> ExitCode {
+    let Some(method) = args
+        .first()
+        .filter(|_| args.len() == 1)
+        .and_then(|command| media::method(command))
+    else {
+        return wrong_use(media::USAGE);
+    };
+    block_on(media::command(method))
+}
+
+/// `dots-sessiond notify [-u urgency] [-a app] [-i icon] [-k key] [-t ms] <title> [body]`, as notify-send took them.
+fn notify_main(args: &[String]) -> ExitCode {
+    let Some(request) = notify::parse_request(args) else {
+        return wrong_use(notify::USAGE);
+    };
+    block_on(async move {
+        let session = connect_bus(connection::Builder::session(), "session").await?;
+        let notifier = Notifier::connect(&session)
+            .await
+            .map_err(|error| format!("cannot reach the notification service: {error}"))?;
+        notifier
+            .send_as(&request.app, &request.notification, request.timeout_ms)
+            .await
+            .map_err(|error| format!("cannot show the notification: {error}"))
     })
 }
 

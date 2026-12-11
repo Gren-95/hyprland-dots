@@ -14,7 +14,7 @@
 //      "bool" | "int" | "real" | "string" | "json".
 // The Instantiator creates a FileView per row: property writes persist via
 // FileView.setText (atomic, no shell quoting). Absent file = QML default.
-// External edits load into the property through ONE inotifywait over the
+// External edits load into the property through ONE watcher (dots-sessiond watch-dir) over the
 // folder, which reloads the row of the file that changed. A watching
 // FileView per row would hold one inotify instance each; the user's limit
 // is 128 (fs.inotify.max_user_instances), and when the shell takes them all
@@ -460,7 +460,7 @@ Scope {
         id: watcher
         running: true
         command: ["sh", "-c",
-            "mkdir -p \"$1\" && exec inotifywait -m -q -e close_write,moved_to --format %f \"$1\"",
+            "exec \"$HOME/.local/bin/dots-sessiond\" watch-dir \"$1\"",
             "sh", settings._dir]
         stdout: SplitParser {
             onRead: (file) => {
@@ -473,9 +473,9 @@ Scope {
             for (const file in settings._views) settings._views[file].reload();
         }
         onExited: (code) => {
-            // 127: inotifywait is not installed; retrying cannot help.
+            // 127: dots-sessiond is not installed; retrying cannot help.
             if (code === 127) {
-                console.warn("[Settings] inotifywait (inotify-tools) is missing: changes made outside the shell load at its next start");
+                console.warn("[Settings] dots-sessiond is missing: changes made outside the shell load at its next start");
                 return;
             }
             console.warn("[Settings] folder watcher stopped (" + code + "); restarting");

@@ -8,15 +8,16 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPT="$REPO/config/scripts/lock-screen.sh"
 failures=0
 
-# A sandbox: fake home with the scripts, a runtime dir, and a notify-send
-# stub that records its arguments. $1 is the stub dots-lock body.
+# A sandbox: fake home with the scripts, a runtime dir, and a dots-sessiond
+# stub that records its arguments (the notifications go through
+# `dots-sessiond notify`). $1 is the stub dots-lock body.
 sandbox() {
     BOX=$(mktemp -d)
     mkdir -p "$BOX/home/.config" "$BOX/home/.local/bin" "$BOX/run" "$BOX/bin"
     ln -s "$REPO/config/scripts" "$BOX/home/.config/scripts"
-    printf '#!/bin/bash\nprintf "%%s\\n" "$*" >>"%s/notified"\n' "$BOX" >"$BOX/bin/notify-send"
+    printf '#!/bin/bash\nprintf "%%s\\n" "$*" >>"%s/notified"\n' "$BOX" >"$BOX/home/.local/bin/dots-sessiond"
     printf '#!/bin/bash\n[[ ${1:-} == --version ]] && exit 0\n%s\n' "$1" >"$BOX/home/.local/bin/dots-lock"
-    chmod +x "$BOX/bin/notify-send" "$BOX/home/.local/bin/dots-lock"
+    chmod +x "$BOX/home/.local/bin/dots-sessiond" "$BOX/home/.local/bin/dots-lock"
 }
 
 run_script() {

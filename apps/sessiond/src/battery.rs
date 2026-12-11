@@ -64,14 +64,14 @@ pub fn notification(warning: Warning, percent: u8) -> Notification {
             urgency: Urgency::Normal,
             key: "battery".into(),
             icon: "battery-low".to_owned(),
-            title: "Battery Low",
+            title: "Battery Low".into(),
             body: format!("{percent}% remaining"),
         },
         Warning::Critical => Notification {
             urgency: Urgency::Critical,
             key: "battery".into(),
             icon: "battery-caution".to_owned(),
-            title: "Battery Critical",
+            title: "Battery Critical".into(),
             body: format!("{percent}% remaining — plug in now!"),
         },
     }
@@ -243,7 +243,7 @@ mod tests {
                 urgency: Urgency::Normal,
                 key: "battery".into(),
                 icon: "battery-low".to_owned(),
-                title: "Battery Low",
+                title: "Battery Low".into(),
                 body: "19% remaining".to_owned(),
             }
         );
@@ -257,7 +257,7 @@ mod tests {
                 urgency: Urgency::Critical,
                 key: "battery".into(),
                 icon: "battery-caution".to_owned(),
-                title: "Battery Critical",
+                title: "Battery Critical".into(),
                 body: "8% remaining — plug in now!".to_owned(),
             }
         );

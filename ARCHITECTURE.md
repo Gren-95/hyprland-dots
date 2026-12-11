@@ -23,7 +23,7 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
      │                  ▲
      │                  │ DBus / IPC
      └──────────────────┘
-       notify-send,
+       dots-sessiond notify,
        cron schedules
 ```
 
@@ -82,7 +82,7 @@ watcher missed an atomic write).
 | From | To | Mechanism |
 |---|---|---|
 | Hyprland keybind | Quickshell modal | `hl.dsp.global("quickshell:<name>")` in keys.lua → `GlobalShortcut { name: "<name>" }` (Shortcuts.qml) |
-| Scripts | User | `lib/notify.sh notify` → notify-send → notification daemon (Quickshell) |
+| Scripts | User | `lib/notify.sh notify` → `dots-sessiond notify` → notification daemon (Quickshell) |
 | Quickshell | Scripts | `Process { command: ["bash", Paths.scripts + "/<x>.sh"] }` + `startDetached()` (Process does not expand `~`) |
 | Quickshell | Hyprland | `Hypr.dispatch("<cmd>")` singleton (wraps `hyprctl dispatch`) |
 | Cron / user timer | Sync | Hourly `bash ~/.config/scripts/immich-sync.sh` from cron; daily `jellyfin-sync.timer` |

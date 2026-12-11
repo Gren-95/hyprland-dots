@@ -61,7 +61,7 @@ pub fn notification(profile: &str) -> Notification {
         urgency: Urgency::Low,
         key: "power-profile".into(),
         icon: format!("power-profile-{profile}-symbolic"),
-        title: "Power",
+        title: "Power".into(),
         body: format!("Switched to {}", label(profile)),
     }
 }
@@ -320,7 +320,7 @@ mod tests {
                 urgency: Urgency::Low,
                 key: "power-profile".into(),
                 icon: "power-profile-power-saver-symbolic".to_owned(),
-                title: "Power",
+                title: "Power".into(),
                 body: "Switched to Power Saver".to_owned(),
             }
         );

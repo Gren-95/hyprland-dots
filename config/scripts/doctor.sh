@@ -1,7 +1,7 @@
 #!/bin/bash
 # doctor.sh - Read-only health check of the dotfiles install.
 #
-# Checks: required commands, PyGObject, systemd user units (daemons active, none
+# Checks: required commands, systemd user units (daemons active, none
 # failed), scripts executable, symlinks managed by dots.sh, the PAM
 # service the lock screen checks passwords with, the network client and the
 # session daemon. Prints PASS/FAIL/WARN lines and a summary; exits 1 when
@@ -56,12 +56,6 @@ check_commands() {
         fi
     done
     if ((missing == 0)); then pass "all ${#DEPS_REQUIRED[@]} required commands found"; fi
-
-    if deps_have_pygobject; then
-        pass "python3 can import gi (python3-gobject)"
-    else
-        fail "python3 cannot import gi: install python3-gobject (media/idle inhibitors)"
-    fi
 
     for dep in "${DEPS_OPTIONAL[@]}"; do
         command -v "$dep" >/dev/null 2>&1 || warn "optional command missing: $dep"

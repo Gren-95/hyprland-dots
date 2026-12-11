@@ -41,7 +41,7 @@ pub struct Notification {
     pub key: String,
     /// A freedesktop icon name.
     pub icon: String,
-    pub title: &'static str,
+    pub title: String,
     pub body: String,
 }
 
@@ -50,10 +50,10 @@ impl Notification {
     /// for a server that speaks version 1.2 of the specification, as Quickshell does, so the shell draws the icon as
     /// it draws the ones of the scripts.
     fn hints(&self) -> HashMap<&'static str, Value<'static>> {
-        let mut hints = HashMap::from([
-            ("urgency", Value::U8(self.urgency.hint())),
-            (REPLACE_KEY_HINT, Value::from(self.key.clone())),
-        ]);
+        let mut hints = HashMap::from([("urgency", Value::U8(self.urgency.hint()))]);
+        if !self.key.is_empty() {
+            hints.insert(REPLACE_KEY_HINT, Value::from(self.key.clone()));
+        }
         if !self.icon.is_empty() {
             hints.insert(IMAGE_PATH_HINT, Value::from(self.icon.clone()));
         }
@@ -117,7 +117,7 @@ impl Notifier {
                 APP_NAME,
                 0,
                 "",
-                notification.title,
+                &notification.title,
                 &notification.body,
                 &[action, label],
                 notification.hints(),
@@ -145,12 +145,17 @@ impl Notifier {
 
     /// Shows the notification for `timeout_ms` milliseconds (-1: the daemon's own timeout).
     pub async fn send_for(&self, notification: &Notification, timeout_ms: i32) -> zbus::Result<()> {
+        self.send_as(APP_NAME, notification, timeout_ms).await
+    }
+
+    /// Shows the notification under another app name (`dots-sessiond notify -a`).
+    pub async fn send_as(&self, app: &str, notification: &Notification, timeout_ms: i32) -> zbus::Result<()> {
         self.proxy
             .notify(
-                APP_NAME,
+                app,
                 0,
                 "",
-                notification.title,
+                &notification.title,
                 &notification.body,
                 &[],
                 notification.hints(),
@@ -159,6 +164,57 @@ impl Notifier {
             .await
             .map(drop)
     }
+}
+
+/// `dots-sessiond notify`'s arguments, as `notify-send` took them from the scripts.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Request {
+    pub app: String,
+    pub notification: Notification,
+    pub timeout_ms: i32,
+}
+
+pub const USAGE: &str =
+    "usage: dots-sessiond notify [-u low|normal|critical] [-a app] [-i icon] [-k key] [-t ms] <title> [body]";
+
+/// `[-u urgency] [-a app] [-i icon] [-k replace key] [-t ms] title [body]`; `None` for anything else.
+pub fn parse_request(args: &[String]) -> Option<Request> {
+    let mut request = Request {
+        app: APP_NAME.to_owned(),
+        notification: Notification {
+            urgency: Urgency::Normal,
+            key: String::new(),
+            icon: String::new(),
+            title: String::new(),
+            body: String::new(),
+        },
+        timeout_ms: -1,
+    };
+    let mut words = args.iter();
+    let mut texts = Vec::new();
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "-u" => {
+                request.notification.urgency = match words.next()?.as_str() {
+                    "low" => Urgency::Low,
+                    "normal" => Urgency::Normal,
+                    "critical" => Urgency::Critical,
+                    _ => return None,
+                }
+            }
+            "-a" => request.app = words.next()?.clone(),
+            "-i" => request.notification.icon = words.next()?.clone(),
+            "-k" => request.notification.key = words.next()?.clone(),
+            "-t" => request.timeout_ms = words.next()?.parse().ok()?,
+            "--" => texts.extend(words.by_ref().cloned()),
+            flag if flag.starts_with('-') && flag.len() > 1 => return None,
+            text => texts.push(text.to_owned()),
+        }
+    }
+    let mut texts = texts.into_iter();
+    request.notification.title = texts.next()?;
+    request.notification.body = texts.next().unwrap_or_default();
+    texts.next().is_none().then_some(request)
 }
 
 #[cfg(test)]
@@ -170,9 +226,67 @@ mod tests {
             urgency,
             key: key.into(),
             icon: "battery-low".to_owned(),
-            title: "Battery Low",
+            title: "Battery Low".into(),
             body: "19% remaining".to_owned(),
         }
+    }
+
+    fn words(list: &[&str]) -> Vec<String> {
+        list.iter().map(|word| word.to_string()).collect()
+    }
+
+    #[test]
+    fn notify_takes_the_scripts_flags() {
+        let request = parse_request(&words(&[
+            "-u",
+            "low",
+            "-a",
+            "upi",
+            "-i",
+            "input-gaming",
+            "-k",
+            "night",
+            "-t",
+            "2000",
+            "Night light",
+            "On",
+        ]))
+        .unwrap();
+        assert_eq!(request.app, "upi");
+        assert_eq!(request.timeout_ms, 2000);
+        assert_eq!(request.notification.urgency, Urgency::Low);
+        assert_eq!(request.notification.key, "night");
+        assert_eq!(request.notification.icon, "input-gaming");
+        assert_eq!(
+            (request.notification.title.as_str(), request.notification.body.as_str()),
+            ("Night light", "On")
+        );
+    }
+
+    #[test]
+    fn notify_defaults_and_rejects() {
+        let request = parse_request(&words(&["Only a title"])).unwrap();
+        assert_eq!(request.app, APP_NAME);
+        assert_eq!(request.timeout_ms, -1);
+        assert_eq!(request.notification.urgency, Urgency::Normal);
+        assert_eq!(request.notification.body, "");
+        assert!(parse_request(&[]).is_none());
+        assert!(parse_request(&words(&["-u", "loud", "x"])).is_none());
+        assert!(parse_request(&words(&["-x", "x"])).is_none());
+        assert!(parse_request(&words(&["a", "b", "c"])).is_none());
+        assert_eq!(
+            parse_request(&words(&["--", "-dash title"]))
+                .unwrap()
+                .notification
+                .title,
+            "-dash title"
+        );
+    }
+
+    #[test]
+    fn an_empty_key_adds_no_replace_hint() {
+        let request = parse_request(&words(&["t"])).unwrap();
+        assert!(!request.notification.hints().contains_key(REPLACE_KEY_HINT));
     }
 
     #[test]

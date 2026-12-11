@@ -69,7 +69,7 @@ fn notification(card: &str, description: &str) -> Notification {
         urgency: Urgency::Low,
         key: "bt-audio-recover".into(),
         icon: "bluetooth".to_owned(),
-        title: "Bluetooth audio",
+        title: "Bluetooth audio".into(),
         body: format!("{name} had no audio profile, switched to A2DP"),
     }
 }
@@ -341,7 +341,7 @@ mod tests {
                 urgency: Urgency::Low,
                 key: "bt-audio-recover".into(),
                 icon: "bluetooth".to_owned(),
-                title: "Bluetooth audio",
+                title: "Bluetooth audio".into(),
                 body: "Example Headset had no audio profile, switched to A2DP".to_owned(),
             }
         );

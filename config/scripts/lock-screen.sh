@@ -40,7 +40,7 @@ bash "$SCRIPTS_DIR/lock-background.sh"
 
 not_locked() {
     log "$1: the session is NOT locked"
-    notify-send -u critical "Lock screen failed to start" \
+    "$HOME/.local/bin/dots-sessiond" notify -u critical "Lock screen failed to start" \
         "The session is NOT locked. Log: ~/.local/state/dots-lock.log"
     exit 1
 }
@@ -60,7 +60,7 @@ while :; do
     delay=${RESTART_DELAYS[crashes < last ? crashes : last]}
     log "dots-lock exited with $status while locked, starting it again in ${delay}s"
     if ((crashes == 0)); then
-        notify-send -u critical "Lock screen crashed" "Restarting it; the session stays locked"
+        "$HOME/.local/bin/dots-sessiond" notify -u critical "Lock screen crashed" "Restarting it; the session stays locked"
     fi
     crashes=$((crashes + 1))
     sleep "$delay"
