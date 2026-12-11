@@ -3,8 +3,8 @@
 //! hides toasts for, or mutes its notifications (notif-app-rules.json:
 //! appName -> "quiet" | "mute"; no entry shows them).
 
+use dots_icons::bytes as ico;
 use iced::{Element, Length};
-use lucide_iced::bytes as ico;
 use serde_json::{Map, Value as Json};
 
 use crate::store::{Kind, Store, Value};

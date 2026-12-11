@@ -7,9 +7,9 @@
 //! battery's start and stop levels and keep them after a restart. polkit
 //! asks for the password.
 
+use dots_icons::bytes as ico;
 use iced::widget::Column;
 use iced::{Task, widget::column};
-use lucide_iced::bytes as ico;
 
 use crate::infoview;
 use crate::sysinfo::{self, Battery};

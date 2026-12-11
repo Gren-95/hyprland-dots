@@ -5,8 +5,8 @@
 //! itself through polkit (the shell's prompt), so the app never runs as
 //! root. Services the desktop cannot work without are shown without one.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::system::{self, args};
 use crate::ui;

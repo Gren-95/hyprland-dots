@@ -1370,11 +1370,11 @@ impl App {
             Page::Keyboard => {
                 let keys = Element::from(self.keyboard.view(page_column(panel.title, layout))).map(Message::Keyboard);
                 let open = ui::item(
-                    lucide_iced::bytes::COMMAND,
+                    dots_icons::bytes::COMMAND,
                     "Keyboard shortcuts".into(),
                     "Search, run and change the key binds · Super+F1".into(),
                     vec![ui::icon_action(
-                        lucide_iced::bytes::ARROW_UP_RIGHT,
+                        dots_icons::bytes::ARROW_UP_RIGHT,
                         "Open keyboard shortcuts",
                         Some(Message::ShowShortcuts(true)),
                         style::Action::Normal,
@@ -1478,11 +1478,11 @@ impl App {
             let i = self.panel;
             let asking = self.confirm_reset == Some(i);
             let row = ui::item(
-                lucide_iced::bytes::ROTATE_CCW,
+                dots_icons::bytes::ROTATE_CCW,
                 "Reset this panel".into(),
                 "All settings here back to default".into(),
                 vec![ui::confirm_action(
-                    lucide_iced::bytes::ROTATE_CCW,
+                    dots_icons::bytes::ROTATE_CCW,
                     "Reset this panel",
                     asking,
                     Some(Message::ResetPanel(i)),
@@ -1581,13 +1581,13 @@ impl App {
                     format!("{} · {}", PANELS[i].title, crate::changed::shown(s, &self.values)),
                     vec![
                         ui::icon_action(
-                            lucide_iced::bytes::ARROW_UP_RIGHT,
+                            dots_icons::bytes::ARROW_UP_RIGHT,
                             "Show it",
                             Some(Message::Reveal(i, s.file)),
                             style::Action::Normal,
                         ),
                         ui::icon_action(
-                            lucide_iced::bytes::ROTATE_CCW,
+                            dots_icons::bytes::ROTATE_CCW,
                             "Reset to default",
                             Some(Message::Reset(s.file)),
                             style::Action::Normal,
@@ -1600,7 +1600,7 @@ impl App {
             return entries;
         }
         ui::collapsed_list(
-            lucide_iced::bytes::LIST_CHECKS,
+            dots_icons::bytes::LIST_CHECKS,
             "Not at their default",
             format!("{total} settings"),
             self.changed_open,
@@ -1726,11 +1726,11 @@ fn key_message(event: iced::Event, status: iced::event::Status, _window: iced::w
 fn lock_background_link<'a>() -> Option<Element<'a, Message>> {
     let power = crate::schema::panel_index("power")?;
     Some(ui::item(
-        lucide_iced::bytes::LOCK,
+        dots_icons::bytes::LOCK,
         "Lock screen background".into(),
         "On Power & lock › Lock screen".into(),
         vec![ui::icon_action(
-            lucide_iced::bytes::ARROW_UP_RIGHT,
+            dots_icons::bytes::ARROW_UP_RIGHT,
             "Open it",
             Some(Message::Reveal(power, "lock-background")),
             style::Action::Normal,

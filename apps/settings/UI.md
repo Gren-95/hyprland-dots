@@ -146,7 +146,7 @@ one thing as rows (Tailscale's options, OCR languages) keep a switch tree
 
 - Colours come from `src/style.rs`, which mirrors
   `config/quickshell/Theme.qml`. The accent follows the shell's accent.
-- Text font is Adwaita Sans. Icons are Lucide line icons (`lucide-iced`,
+- Text font is Adwaita Sans. Icons are Lucide line icons (`apps/icons`, pinned;
   `ui::icon`): they take the colour of the text around them, so a selected
   sidebar entry's icon is the accent. Pick the icon whose plain meaning fits
   the row; the same thing gets the same icon everywhere.

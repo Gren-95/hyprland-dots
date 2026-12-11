@@ -1,7 +1,7 @@
 //! Keyboard panel: layouts, the layout switch shortcut, Caps Lock, Num Lock
 //! and key repeat, stored and applied through hypr.rs.
 
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 
 use iced::widget::{Column, column, container, row, slider, text, text_input};
 use iced::{Alignment, Element, Length, Task};

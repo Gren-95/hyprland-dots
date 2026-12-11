@@ -3,9 +3,9 @@
 //! copies it all as text for bug reports (battery and network included,
 //! though Power and Network show those). The facts come from sysinfo.rs.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, Row, Space, column, container, image, row, svg, text};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::infoview::{TILE, bar, fact, facts, heading, tile};
 use crate::memory;

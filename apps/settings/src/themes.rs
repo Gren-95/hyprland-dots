@@ -275,7 +275,7 @@ impl State {
         let kinds = [
             (
                 "Icon theme",
-                lucide_iced::bytes::SHAPES,
+                dots_icons::bytes::SHAPES,
                 &self.icons,
                 self.icons_open,
                 Msg::ToggleIcons,
@@ -284,7 +284,7 @@ impl State {
             ),
             (
                 "Cursor theme",
-                lucide_iced::bytes::MOUSE_POINTER_2,
+                dots_icons::bytes::MOUSE_POINTER_2,
                 &self.cursors,
                 self.cursors_open,
                 Msg::ToggleCursors,
@@ -347,7 +347,7 @@ impl State {
         } else if let Some(badge) = badge {
             row![
                 text(badge).size(13).color(style::FG_MUTED),
-                ui::icon_action(lucide_iced::bytes::FOLDER_OPEN, "Open folder", folder, Action::Normal)
+                ui::icon_action(dots_icons::bytes::FOLDER_OPEN, "Open folder", folder, Action::Normal)
             ]
             .spacing(12)
             .align_y(Alignment::Center)
@@ -416,11 +416,11 @@ fn in_use_names(themes: &Option<Themes>) -> String {
 
 fn folder_row<'a>(kind: &str) -> Element<'a, Msg> {
     ui::item(
-        lucide_iced::bytes::FOLDER_OPEN,
+        dots_icons::bytes::FOLDER_OPEN,
         format!("Add {kind} themes"),
         "Put a theme's folder in ~/.local/share/icons, then reopen this panel".into(),
         vec![ui::icon_action(
-            lucide_iced::bytes::FOLDER_OPEN,
+            dots_icons::bytes::FOLDER_OPEN,
             "Open folder",
             Some(Msg::OpenFolder(themes_folder())),
             Action::Normal,

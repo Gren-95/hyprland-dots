@@ -2,9 +2,9 @@
 //! section headings, tiles with a meter, fact rows, the battery block and
 //! the network details.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, Row, Space, column, container, progress_bar, row, text};
 use iced::{Alignment, Element, Length};
-use lucide_iced::bytes as ico;
 
 use crate::style;
 use crate::sysinfo::{Battery, Network};

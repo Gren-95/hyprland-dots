@@ -5,8 +5,8 @@
 //! switching off PipeWire's session manager by accident is not worth a
 //! switch. Units a timer starts (the Jellyfin sync) belong to Scheduled.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::Action;
 use crate::system::{self, args};

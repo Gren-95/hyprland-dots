@@ -113,9 +113,10 @@ states and layout.
 ## Build
 
 `dots.sh setup` builds it and installs `~/.local/bin/settings` plus the
-`dots-settings.desktop` launcher entry. A clean build needs network access:
-the `lucide-iced` crate downloads the newest Lucide icon set from GitHub in
-its build script (the icons are not pinned to a Lucide version). By hand:
+`dots-settings.desktop` launcher entry. The icons come from `apps/icons`: the
+Lucide icons the apps use, pinned to one Lucide release and kept in the repo, so
+a build needs no network for them. A new `ico::NAME` needs
+`apps/icons/vendor.sh` first (see `apps/icons/README.md`). By hand:
 
 ```bash
 cd apps/settings

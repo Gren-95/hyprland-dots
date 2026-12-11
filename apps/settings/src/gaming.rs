@@ -4,8 +4,8 @@
 //! Hyprland's display options for games. What game mode does is ordinary
 //! settings (schema.rs).
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::hyprpage::{Row, Section};
 use crate::style::Action;

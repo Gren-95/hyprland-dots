@@ -3,9 +3,9 @@
 //! a monitor; with several, a drag moves one, and on release it snaps against
 //! the edge of another (`snap`), lining up with its edges when close.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Space, column, container, mouse_area, pin, responsive, stack, text};
 use iced::{Alignment, Background, Border, Color, Element, Length, Point, Size, Theme, border, mouse};
-use lucide_iced::bytes as ico;
 
 use crate::focus::focusable;
 use crate::style;

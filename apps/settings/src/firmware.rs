@@ -7,9 +7,9 @@
 //! cat`) and a change writes one (`pkexec tee`), asking again. Some changes
 //! apply at the next start; the kernel's pending_reboot says so.
 
+use dots_icons::bytes as ico;
 use iced::widget::{container, row, text};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::{self, Action};
 use crate::system::{self, args};

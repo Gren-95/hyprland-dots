@@ -5,9 +5,9 @@
 //! characters); `wpctl` reads and sets volume, mute and the defaults, as it
 //! also handles volumes kept on the device route.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, button, column, container, progress_bar, row, slider, text};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::soundtest::{self, Heard};
 use crate::style::{self, Action};

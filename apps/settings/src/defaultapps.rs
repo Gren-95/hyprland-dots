@@ -7,9 +7,9 @@
 use std::collections::HashSet;
 use std::path::PathBuf;
 
+use dots_icons::bytes as ico;
 use iced::widget::Column;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::system::{self, args};
 use crate::ui;

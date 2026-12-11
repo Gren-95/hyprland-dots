@@ -5,8 +5,8 @@
 //! and how the last one ended, with its log and Stop; Log in opens a
 //! terminal for the Microsoft login. The panel's polling keeps it current.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::home;
 use crate::style::Action;

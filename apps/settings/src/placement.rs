@@ -4,9 +4,9 @@
 //! to "bar", "overflow" (the Quick Actions panel) or "hidden"; the activity
 //! icons are the bool activity-icons.enabled.
 
+use dots_icons::bytes as ico;
 use iced::widget::Column;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 use serde_json::{Map, Value as Json};
 
 use crate::store::{Kind, Store, Value};

@@ -2,8 +2,8 @@
 //! and the recent files list (~/.local/share/recently-used.xbel, which GTK
 //! apps read and write). Each asks once more before it clears.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::home;
 use crate::system::{self, args};

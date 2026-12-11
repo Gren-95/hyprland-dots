@@ -8,9 +8,9 @@
 
 use std::path::PathBuf;
 
+use dots_icons::bytes as ico;
 use iced::widget::{column, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::{self, Action};
 use crate::system::{self, args};

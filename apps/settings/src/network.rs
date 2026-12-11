@@ -1,8 +1,8 @@
 //! Network panel: Wi-Fi, wired devices and VPN connections through nmcli.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, column, text_input};
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::Action;
 use crate::system::{self, args};

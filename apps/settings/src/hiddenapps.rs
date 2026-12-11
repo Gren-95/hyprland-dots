@@ -2,8 +2,8 @@
 //! with Ctrl+D in the launcher), listed by name on the Launcher panel with a
 //! button to show each again.
 
+use dots_icons::bytes as ico;
 use iced::Element;
-use lucide_iced::bytes as ico;
 use serde_json::{Map, Value as Json};
 
 use crate::defaultapps;

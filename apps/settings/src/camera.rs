@@ -5,9 +5,9 @@
 //! mirror when Mirror is on (by default for a camera that faces you). Each
 //! picture is allocated before it is shown, so the preview never blinks.
 
+use dots_icons::bytes as ico;
 use iced::widget::{column, container, image, text};
 use iced::{Background, Border, ContentFit, Element, Length, Task, Theme, border};
-use lucide_iced::bytes as ico;
 
 use crate::camfeed::{self, Feed, Request};
 use crate::store::{Kind, Store, Value};

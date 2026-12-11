@@ -3,9 +3,9 @@
 //! the server runs. The settings are store files read by
 //! scripts/wayvnc-toggle.sh when it starts the server.
 
+use dots_icons::bytes as ico;
 use iced::widget::text_input;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::{Kind, Store, Value};
 use crate::style::{self, Action};
