@@ -1141,6 +1141,19 @@ setup_desktop_entries() {
     log_success "Desktop entries linked into $dest"
 }
 
+# Dolphin: its toolbar laid out like Nautilus's header bar
+# (local/share/kxmlgui5/dolphin/dolphinui.rc, linked; Dolphin's toolbar editor
+# replaces the link with its own copy) and no tabs reopened from last time.
+setup_dolphin() {
+    local dest="$HOME/.local/share/kxmlgui5/dolphin"
+    mkdir -p "$dest"
+    ln -sfn "$DOTS_DIR/local/share/kxmlgui5/dolphin/dolphinui.rc" "$dest/dolphinui.rc"
+    if command -v kwriteconfig6 >/dev/null 2>&1; then
+        kwriteconfig6 --file dolphinrc --group General --key RememberOpenedTabs false
+    fi
+    log_success "Dolphin toolbar linked into $dest"
+}
+
 # TeamViewer is only used to reach other computers, so its daemon does not
 # start at boot: the TeamViewer entry (dots-teamviewer) runs it while the app
 # is open.
@@ -1573,6 +1586,7 @@ cmd_setup() {
 
     # Desktop entry overrides (kitty as a single instance)
     setup_step "Desktop entries" setup_desktop_entries
+    setup_step "Dolphin" setup_dolphin
 
     # Thumbnailers that run a program need a root-owned copy of it
     echo ""
