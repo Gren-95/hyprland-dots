@@ -3,7 +3,7 @@
 //! config/quickshell/Settings.qml; a test checks every file here exists there.
 
 use crate::store::{Kind, Value, home};
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 
 pub struct Panel {
     /// Name for `settings --panel <id>`.

@@ -7,13 +7,13 @@ use iced::{Alignment, Element, Length};
 use crate::focus::focusable;
 use crate::style;
 
-/// A Lucide icon's SVG bytes (`lucide_iced::bytes::*`).
+/// A Lucide icon's SVG bytes (`dots_icons::bytes::*`).
 pub type Icon = &'static [u8];
 
 /// An icon drawn in the colour of the text around it (the accent in a
 /// selected sidebar entry, muted in a row), like a glyph.
 pub fn icon<'a, M: 'a>(icon: Icon, size: f32) -> Element<'a, M> {
-    lucide_iced::themed_icon(icon, size)
+    dots_icons::themed_icon(icon, size)
 }
 
 thread_local! {
@@ -250,9 +250,9 @@ fn field_head<'a, M: Clone + 'a>(
 ) -> Element<'a, M> {
     let line = |t: String| text(t).size(GROUP_TEXT).wrapping(text::Wrapping::None);
     let chevron = if open {
-        lucide_iced::bytes::CHEVRON_UP
+        dots_icons::bytes::CHEVRON_UP
     } else {
-        lucide_iced::bytes::CHEVRON_DOWN
+        dots_icons::bytes::CHEVRON_DOWN
     };
     // The chevron is measured with each size, so a field capped by `width`
     // cuts its text, never the chevron. Its gap matches the tick and gap in
@@ -307,7 +307,7 @@ pub fn multi_select<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, w
     let buttons = items.into_iter().enumerate().map(|(i, (label, on, on_press))| {
         let mut content = row![].spacing(6).align_y(Alignment::Center);
         if on {
-            content = content.push(icon(lucide_iced::bytes::CHECK, GROUP_TEXT));
+            content = content.push(icon(dots_icons::bytes::CHECK, GROUP_TEXT));
         }
         let content = content.push(text(label).size(GROUP_TEXT));
         let activate = on_press.clone();
@@ -444,9 +444,9 @@ pub fn switch_rows<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>) ->
 /// row's buttons.
 pub fn disclosure<'a, M: Clone + 'a>(open: bool, on_press: M) -> Element<'a, M> {
     let glyph = if open {
-        lucide_iced::bytes::CHEVRON_UP
+        dots_icons::bytes::CHEVRON_UP
     } else {
-        lucide_iced::bytes::CHEVRON_DOWN
+        dots_icons::bytes::CHEVRON_DOWN
     };
     let b = button(icon(glyph, 15.0))
         .on_press(on_press.clone())
@@ -598,7 +598,7 @@ pub fn select<'a, M: Clone + 'a>(items: Vec<(&'a str, bool, Option<M>)>, width: 
     let head = field_head(shown, sizes, false, activate.clone(), width);
     let rows = items.into_iter().map(|(label, on, message)| {
         let mark: Element<'a, M> = if on {
-            icon(lucide_iced::bytes::CHECK, MARK)
+            icon(dots_icons::bytes::CHECK, MARK)
         } else {
             Space::new().width(MARK).into()
         };

@@ -6,8 +6,8 @@
 //! reads its permissions when it starts, so a change counts from its next
 //! start.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::Action;
 use crate::system::{self, args};

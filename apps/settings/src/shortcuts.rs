@@ -9,7 +9,7 @@ use iced::widget::{Column, Row, column, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
 use serde_json::Value as Json;
 
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 
 use crate::hypr::{self, Rebind, Settings};
 use crate::keysearch;

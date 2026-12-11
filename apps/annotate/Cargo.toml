@@ -12,8 +12,8 @@ iced = { version = "0.14.0", features = ["tokio", "canvas", "image"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 tiny-skia = "0.11"
 cosmic-text = "0.15"
-# The settings app's icon set, so the buttons carry the same symbols.
-lucide-iced = "0.4.0"
+# The settings app's icon set (apps/icons, pinned Lucide), so the buttons carry the same symbols.
+dots-icons = { path = "../icons" }
 
 [profile.release]
 lto = "thin"

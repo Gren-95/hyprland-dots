@@ -2,7 +2,7 @@
 //! sure no setting is left without one.
 
 use crate::ui::Icon;
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 
 const ICONS: &[(&str, Icon)] = &[
     // Sound

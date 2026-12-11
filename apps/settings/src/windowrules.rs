@@ -4,9 +4,9 @@
 //! tracked rules.lua is not touched. Hyprland reloads after a change, and
 //! rules count for windows opened after it.
 
+use dots_icons::bytes as ico;
 use iced::widget::{container, text_input};
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::hypr::{self, WindowRule};
 use crate::style::{self, Action};

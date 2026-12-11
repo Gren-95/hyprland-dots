@@ -1,0 +1,10 @@
+[package]
+name = "dots-icons"
+version = "0.1.0"
+edition = "2024"
+description = "The Lucide icons the dots' apps use, pinned to one Lucide release, and an icon widget that takes the text colour"
+license = "ISC"
+publish = false
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = ["svg", "advanced", "thread-pool"] }

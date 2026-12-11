@@ -8,9 +8,9 @@
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};
 
+use dots_icons::bytes as ico;
 use iced::futures::channel::mpsc;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::Action;
 use crate::system::{self, args};

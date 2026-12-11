@@ -3,9 +3,9 @@
 //! Up and Down move, Enter or a click goes there, Escape or a click outside
 //! closes it. With nothing typed it lists the panels.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, button, column, container, row, text, text_input};
 use iced::{Alignment, Element, Length};
-use lucide_iced::bytes as ico;
 
 use crate::app::Message;
 use crate::schema::PANELS;

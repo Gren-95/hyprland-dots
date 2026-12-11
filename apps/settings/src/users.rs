@@ -5,9 +5,9 @@
 //! (~/.config/hypr/avatar.png points there); "Make initials picture" runs
 //! scripts/generate-avatar.sh. The fingerprints follow (fingerprint.rs).
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, column, container, image, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::fingerprint;
 use crate::store::home;

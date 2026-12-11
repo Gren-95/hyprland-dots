@@ -8,9 +8,9 @@
 //! is saved to settings.json and settings.lua (hypr.rs), so it holds after a
 //! restart.
 
+use dots_icons::bytes as ico;
 use iced::widget::{button, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::arrangement::{self, Drag, Event, Placed};
 use crate::hypr::{self, MonitorSetup};

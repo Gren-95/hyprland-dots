@@ -9,7 +9,7 @@ use iced::widget::canvas::{self, Frame, Geometry, LineCap, LineJoin, Path, Strok
 use iced::widget::{Space, button, canvas::Canvas, column, container, image, row, stack, text, text_input, tooltip};
 use iced::{Alignment, ContentFit, Element, Length, Rectangle, Renderer, Size, Subscription, Task, Theme};
 
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 
 use crate::fit::Fit;
 use crate::output;
@@ -474,7 +474,7 @@ impl App {
 
 /// A lucide symbol that takes the colour of the text around it, as in the settings app.
 fn icon<'a>(symbol: Icon, size: f32) -> Element<'a, Message> {
-    lucide_iced::themed_icon(symbol, size)
+    dots_icons::themed_icon(symbol, size)
 }
 
 /// A button with a symbol and, when given, a label.

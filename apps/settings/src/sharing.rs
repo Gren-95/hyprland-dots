@@ -4,8 +4,8 @@
 //! password), and whether Tailscale connects this computer to the tailnet
 //! (its controls stay on the Network panel).
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::style::Action;
 use crate::system::{self, args};

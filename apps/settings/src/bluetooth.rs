@@ -1,9 +1,9 @@
 //! Bluetooth panel: power, visibility, paired devices (connect, rename,
 //! trust, block, forget) and pairing new ones through bluetoothctl.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, container, text_input};
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::airpods::{self, AirPods};
 use crate::audio::{self, Card};

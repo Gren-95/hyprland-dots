@@ -4,8 +4,8 @@
 //! with any step that failed and its log. The Timeshift snapshots under it
 //! are snapshots.rs.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::home;
 use crate::style::Action;

@@ -72,4 +72,4 @@ install -Dm755 target/release/dots-annotate ~/.local/bin/dots-annotate
 ```
 
 `dots.sh setup` does the build and install and links the desktop entry. Dependencies besides iced (`image`,
-`tiny-skia`, `cosmic-text`, `lucide-iced`) are already in the settings app's tree.
+`tiny-skia`, `cosmic-text`) are already in the settings app's tree; the icons are `apps/icons`, shared with it.

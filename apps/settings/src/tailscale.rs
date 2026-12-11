@@ -7,8 +7,8 @@
 //! their address to copy and Taildrop: send a file to one, fetch files sent
 //! here into ~/Downloads.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 use serde_json::Value as Json;
 
 use crate::style::Action;

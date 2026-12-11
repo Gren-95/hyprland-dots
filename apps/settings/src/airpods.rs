@@ -3,7 +3,7 @@
 //! on a socket; scripts/airpods.sh wraps that. The audio mode (codec) and
 //! Fix audio are the Bluetooth panel's, as for every audio device.
 
-use lucide_iced::bytes as ico;
+use dots_icons::bytes as ico;
 use std::path::PathBuf;
 
 use iced::Element;

@@ -6,9 +6,9 @@
 
 use std::path::{Path, PathBuf};
 
+use dots_icons::bytes as ico;
 use iced::widget::{Space, button, container, image, row};
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::{Kind, Store, Value, home};
 use crate::style::{self, Action};

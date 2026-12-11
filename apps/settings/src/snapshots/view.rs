@@ -2,9 +2,9 @@
 //! each snapshot with Delete and Restore, the restore confirmation, Delete
 //! all, and the schedule editor.
 
+use dots_icons::bytes as ico;
 use iced::widget::text_input;
 use iced::{Element, Length};
-use lucide_iced::bytes as ico;
 
 use super::{Doing, KEEP, Msg, Restore, State};
 use crate::style::Action;

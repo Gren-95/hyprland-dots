@@ -3,9 +3,9 @@
 //! which asks polkit for the password; and date format presets, each shown
 //! as today's date in it, beside the typed format (a store setting).
 
+use dots_icons::bytes as ico;
 use iced::widget::container;
 use iced::{Element, Length, Task};
-use lucide_iced::bytes as ico;
 
 use crate::app::Message;
 use crate::store::Value;

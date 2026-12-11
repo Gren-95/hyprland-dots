@@ -3,8 +3,8 @@
 //! key comes from the environment or sync.conf. The app only says whether a
 //! key is there: it never reads one into the window or writes one.
 
+use dots_icons::bytes as ico;
 use iced::{Element, Task};
-use lucide_iced::bytes as ico;
 
 use crate::store::home;
 use crate::system;

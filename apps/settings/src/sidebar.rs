@@ -3,9 +3,9 @@
 //! panels, each with its matching sections and settings under it. Clicking
 //! a result opens its panel there.
 
+use dots_icons::bytes as ico;
 use iced::widget::{Column, Space, button, column, container, row, scrollable, text, text_input, tooltip};
 use iced::{Alignment, Element, Length};
-use lucide_iced::bytes as ico;
 
 use crate::app::{Layout, Message, SEARCH_ID};
 use crate::schema::PANELS;

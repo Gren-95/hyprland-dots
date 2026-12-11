@@ -96,7 +96,7 @@ pub fn setting_row<'a>(
         .align_y(Alignment::Center);
     if !is_default(s, values) {
         // Changed from the default: offer to put it back (UI.md).
-        let reset = button(ui::icon(lucide_iced::bytes::ROTATE_CCW, 13.0))
+        let reset = button(ui::icon(dots_icons::bytes::ROTATE_CCW, 13.0))
             .on_press(Message::Reset(s.file))
             .padding([2, 6])
             .style(style::action(style::Action::Normal));
@@ -228,9 +228,9 @@ fn control<'a>(
                 .on_input(move |t| Message::Draft(file, t))
                 .on_submit(Message::Submit(file));
             let chooser = if *picture {
-                (lucide_iced::bytes::IMAGE, "Choose a picture")
+                (dots_icons::bytes::IMAGE, "Choose a picture")
             } else {
-                (lucide_iced::bytes::FOLDER_OPEN, "Choose a folder")
+                (dots_icons::bytes::FOLDER_OPEN, "Choose a folder")
             };
             let group = container(ui::input_icon_group(
                 field,
@@ -295,9 +295,9 @@ fn control<'a>(
                 shown = shown.font(iced::Font::with_name(name));
             }
             let chevron = if open == Some(file) {
-                lucide_iced::bytes::CHEVRON_UP
+                dots_icons::bytes::CHEVRON_UP
             } else {
-                lucide_iced::bytes::CHEVRON_DOWN
+                dots_icons::bytes::CHEVRON_DOWN
             };
             let head = button(
                 row![shown, ui::icon(chevron, 14.0)]
