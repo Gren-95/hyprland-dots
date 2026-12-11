@@ -16,6 +16,9 @@ hl.bind(var_mainMod .. " + V", hl.dsp.global("quickshell:clipboard"))
 hl.bind(var_mainMod .. " + C", hl.dsp.exec_cmd(var_colorpicker))
 hl.bind(var_mainMod .. " + SHIFT + N", hl.dsp.global("quickshell:network"))
 hl.bind(var_mainMod .. " + SHIFT + S", hl.dsp.global("quickshell:screenshot-region"))
+-- Print Screen and F10 (some keyboards print PrtSc on it) pick a region too.
+hl.bind("Print", hl.dsp.global("quickshell:screenshot-region"))
+hl.bind("F10", hl.dsp.global("quickshell:screenshot-region"))
 hl.bind(var_mainMod .. " + CTRL + SHIFT + S", hl.dsp.exec_cmd(var_screenshotocr))
 
 -- Super+Shift+A (edit-on-the-fly via slurp|swappy) removed — Edit on the
