@@ -201,7 +201,7 @@ async fn cron_missing(kind: Kind) {
         urgency: Urgency::Normal,
         key: "sync-toggle".into(),
         icon: "dialog-warning".to_owned(),
-        title: "Sync unavailable",
+        title: "Sync unavailable".into(),
         body: format!("Install cronie to schedule {} sync.", kind.name()),
     };
     let Ok(session) = zbus::Connection::session().await else {

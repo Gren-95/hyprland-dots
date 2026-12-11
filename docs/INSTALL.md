@@ -19,7 +19,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `tesseract` — OCR from screenshots
 - `gpu-screen-recorder` — screen recording
 - `firefox` — browser
-- `brightnessctl` `playerctl` — brightness and media control (Quickshell OSD watches `/sys` for changes)
+- `brightnessctl` — brightness (Quickshell OSD watches `/sys` for changes); the media keys go to MPRIS through `dots-sessiond media`
 - `pulseaudio-utils` `bluez` — `pactl` and `bluetoothctl` for the Bluetooth audio recovery unit
 - `ImageMagick` — OCR preprocessing and lock screen album art
 - `timeshift` — pre-update snapshot in `upi` (it stops without one; `upi --no-snapshot` skips it)
@@ -27,13 +27,12 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `powerprofilesctl` — power profiles
 - `python3` + `python3-pillow` — avatar generation
 - `jq` — JSON parsing
-- `inotify-tools` — `inotifywait`, which the shell uses to pick up settings changed from outside
 - `fish` `fzf` — shell, fuzzy finder (the `kb` keybind search)
 - `ranger` — TUI file manager
 - `darkly` — the Qt widget style of Dolphin and other Qt apps (`config/hypr/hyprqt6engine.conf`); without it Qt falls back to Fusion
 - `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
 - `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `thumbnailers/woff2.thumbnailer`)
-- `mpv` `libnotify` `upower` — music player, notifications, battery
+- `mpv` `upower` — music player, battery (notifications from scripts go through `dots-sessiond notify`)
 - `network-manager-applet` — only for `nm-connection-editor` (enterprise Wi-Fi and other connections the Network flyout cannot edit); `nm-applet` itself is not started, see the setup list
 - Optional, per feature: `zoxide` (directory jumping), `wayvnc` (remote access, `Super+Ctrl+R`), `btop`
   (TUI system monitor), `hyprsunset` (night light), `tailscale`, `docker` (Windows VM, games browser),
@@ -70,12 +69,12 @@ sudo dnf copr enable errornointernet/quickshell  # only if lionheartp has no qui
 sudo dnf install hyprland hyprland-devel quickshell kitty nautilus cliphist awww \
   hyprpicker grim slurp tesseract \
   tesseract-langpack-est ImageMagick wl-clipboard firefox \
-  brightnessctl playerctl powerprofilesctl gpu-screen-recorder \
-  network-manager-applet libnotify upower mpv bc curl gnome-keyring \
-  jq inotify-tools pulseaudio-utils bluez hyprshutdown timeshift fzf \
+  brightnessctl powerprofilesctl gpu-screen-recorder \
+  network-manager-applet upower mpv curl gnome-keyring \
+  jq pulseaudio-utils bluez hyprshutdown timeshift fzf \
   gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity \
   gstreamer1-plugins-good pipewire-gstreamer fish ranger \
-  python3 python3-pillow python3-numpy python3-gobject unzip liberation-sans-fonts \
+  python3 python3-pillow python3-numpy unzip liberation-sans-fonts \
   adwaita-sans-fonts darkly
 ```
 

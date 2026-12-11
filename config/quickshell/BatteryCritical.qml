@@ -28,7 +28,7 @@ Scope {
     function check() {
         if (charging || plugged || pct <= 0) return;
         if (criticalPct > 0 && pct <= criticalPct && action === "suspend" && !timer.running) {
-            proc.command = ["notify-send", "-u", "critical",
+            proc.command = [Paths.home + "/.local/bin/dots-sessiond", "notify", "-u", "critical",
                 "Battery critical", "Suspending in 15 s — plug in to cancel"];
             proc.startDetached();
             timer.start();

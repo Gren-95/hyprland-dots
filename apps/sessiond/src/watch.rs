@@ -49,7 +49,7 @@ pub fn gtk_notification() -> Notification {
         urgency: Urgency::Low,
         key: "dotwatch-gtk".into(),
         icon: "preferences-desktop-theme".to_owned(),
-        title: "GTK CSS updated",
+        title: "GTK CSS updated".into(),
         body: "Restart GTK apps to apply changes".to_owned(),
     }
 }
@@ -288,7 +288,7 @@ mod tests {
                 urgency: Urgency::Low,
                 key: "dotwatch-gtk".into(),
                 icon: "preferences-desktop-theme".to_owned(),
-                title: "GTK CSS updated",
+                title: "GTK CSS updated".into(),
                 body: "Restart GTK apps to apply changes".to_owned(),
             }
         );

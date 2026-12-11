@@ -20,7 +20,16 @@ dots-sessiond sync status all                          # "immich=0|1 jellyfin=0|
 dots-sessiond sync status|toggle|enable|disable immich|jellyfin|onedrive
 dots-sessiond sync schedule immich "*/30 * * * *"      # cron for Immich; an OnCalendar expression for the timers
 dots-sessiond night toggle|on|off|status|resume|apply  # night light (Super+Ctrl+N, Displays in the settings app)
+dots-sessiond hold [--with-parent] <app> <reason>     # holds an idle inhibitor while it runs (lib/inhibit.sh, idle-inhibit-hold.sh)
+dots-sessiond media next|previous|play-pause|stop     # the media keys, over MPRIS: to the playing player, else the first
+dots-sessiond notify [-u U] [-a app] [-i icon] [-k key] [-t ms] <title> [body]   # a notification (lib/notify.sh)
+dots-sessiond watch-dir <dir>                          # prints each file written or moved into dir (Quickshell's settings store)
 ```
+
+`hold`, `media`, `notify` and `watch-dir` replaced the Python inhibitor helper, playerctl, notify-send and
+inotifywait. `hold` keeps its inhibitor while it runs and registers it again when dots-sessiond (the ScreenSaver
+provider) restarts; with `--with-parent` it also ends when the process that started it ends. `notify`'s `-k` is the
+replace key: notifications with the same key replace each other.
 
 `gamemode`, `sync` and `night` replaced `gamemode.sh`, `sync-toggle.sh` and `night.sh` with the same arguments, output and exit status (2
 for wrong arguments).

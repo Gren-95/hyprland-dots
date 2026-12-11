@@ -36,7 +36,7 @@ fi
 PROC="${SCREENSHOT%.png}-proc.png"
 trap 'rm -f "$PROC"' EXIT
 MEAN=$(convert "$SCREENSHOT" -colorspace Gray -format "%[fx:mean]" info: 2>/dev/null)
-if (($(echo "${MEAN:-0.5} < 0.5" | bc -l))); then
+if awk -v mean="${MEAN:-0.5}" 'BEGIN { exit !(mean < 0.5) }'; then
     convert "$SCREENSHOT" -resize 300% -colorspace Gray -negate -contrast-stretch 1% "$PROC"
 else
     convert "$SCREENSHOT" -resize 300% -colorspace Gray -contrast-stretch 1% "$PROC"

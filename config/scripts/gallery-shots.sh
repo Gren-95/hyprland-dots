@@ -178,7 +178,7 @@ open_popup() {
     local name=$1 shortcut=$2
     case "$name" in
         toast)
-            notify-send -a "Hyprland dots" "Warm ember applied" \
+            "$HOME/.local/bin/dots-sessiond" notify -a "Hyprland dots" "Warm ember applied" \
                 "Orange primary, punchier accents across shell, kitty and btop"
             sleep "$TOAST_SECONDS"
             ;;

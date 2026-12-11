@@ -867,9 +867,6 @@ check_setup_dependencies() {
 
     local missing_deps=()
     mapfile -t missing_deps < <(deps_missing_required)
-    if ! deps_have_pygobject; then
-        missing_deps+=("python3-gobject")
-    fi
 
     if [[ ${#missing_deps[@]} -eq 0 ]]; then
         log_success "All dependencies are installed"

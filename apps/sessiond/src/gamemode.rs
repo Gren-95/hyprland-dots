@@ -5,6 +5,7 @@
 //! State lives in `$XDG_RUNTIME_DIR/gamemode`: "off", or "on <previous profile>"; Quickshell (GameModeService.qml)
 //! and the power watcher read it. What was paused is in `$XDG_RUNTIME_DIR/gamemode.paused`, one `key=value` per line.
 
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
@@ -132,6 +133,15 @@ pub fn written_by_us(ini: &str) -> bool {
     matches!(ini.lines().next(), Some(FERAL_MARKER | SCRIPT_FERAL_MARKER))
 }
 
+/// Whether process `pid` is a holder: `dots-sessiond hold`, or the Python helper an older game mode started.
+fn is_holder(pid: u32) -> bool {
+    let command = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+    let words: Vec<&[u8]> = command.split(|byte| *byte == 0).collect();
+    let ours =
+        words.first().is_some_and(|program| program.ends_with(b"dots-sessiond")) && words.get(1) == Some(&&b"hold"[..]);
+    ours || std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name.starts_with("python3"))
+}
+
 /// The session game mode works in.
 pub struct Game<'a> {
     pub system: &'a Connection,
@@ -205,7 +215,7 @@ impl Game<'_> {
             urgency: Urgency::Low,
             key: "gamemode".into(),
             icon: "input-gaming".to_owned(),
-            title: "Game mode",
+            title: "Game mode".into(),
             body: body.to_owned(),
         };
         if let Err(error) = self.notifier.send_for(&notification, NOTIFY_MS).await {
@@ -220,15 +230,18 @@ impl Game<'_> {
         output("bash", &all).await
     }
 
-    /// Starts the ScreenSaver inhibitor holder of lib/inhibit.sh, which outlives this command; its process id.
-    async fn hold_awake(&self) -> Option<u32> {
-        let library = self.scripts().join("lib/inhibit.sh");
-        let program = r#"source "$1"; inhibit_start gamemode "Game mode" >/dev/null 2>&1; echo "$INHIBIT_HOLDER_PID""#;
-        output("bash", &["-c", program, "inhibit", library.to_str()?])
-            .await?
-            .trim()
-            .parse()
-            .ok()
+    /// Starts `dots-sessiond hold`, which keeps the session awake and outlives this command; its process id.
+    fn hold_awake(&self) -> Option<u32> {
+        let program = std::env::current_exe().ok()?;
+        let child = std::process::Command::new(program)
+            .args(["hold", "gamemode", "Game mode"])
+            .process_group(0)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()?;
+        Some(child.id())
     }
 
     async fn pause(&self) -> Paused {
@@ -251,7 +264,7 @@ impl Game<'_> {
             paused.night = true;
         }
         if self.does("awake") {
-            paused.inhibit = self.hold_awake().await;
+            paused.inhibit = self.hold_awake();
         }
         if self.does("docker") && on_path("docker") {
             let running = output("docker", &["ps", "--filter", "status=running", "-q"])
@@ -282,7 +295,7 @@ impl Game<'_> {
         }
         // Only a live holder, not a process that took over its id.
         if let Some(pid) = paused.inhibit
-            && std::fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name.starts_with("python3"))
+            && is_holder(pid)
         {
             quiet("kill", &[&pid.to_string()]).await;
         }
@@ -372,7 +385,7 @@ impl Game<'_> {
                     urgency: Urgency::Normal,
                     key: "gamemode".into(),
                     icon: "input-gaming".to_owned(),
-                    title: "Game mode",
+                    title: "Game mode".into(),
                     body: format!("{} already exists; add start/end under [custom] by hand", ini.display()),
                 };
                 let _ = self.notifier.send_for(&notification, FERAL_WARNING_MS).await;

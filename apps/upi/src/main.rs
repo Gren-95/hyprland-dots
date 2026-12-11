@@ -314,9 +314,11 @@ fn notify(run: &Run) {
     } else {
         "Updates done, with failures"
     };
+    // dots-sessiond by full path: ~/.local/bin may not be in a terminal's PATH.
+    let program = sys::home().join(".local/bin/dots-sessiond");
     let _ = sys::run(
         &Log::none(),
-        "notify-send",
-        &["-a", "upi", "-i", "system-software-update", title, &run.headline()],
+        &program.to_string_lossy(),
+        &["notify", "-a", "upi", "-i", "system-software-update", "--", title, &run.headline()],
     );
 }

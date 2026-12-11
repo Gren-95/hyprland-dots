@@ -108,7 +108,7 @@ impl Night<'_> {
             urgency,
             key: "night".into(),
             icon: icon.to_owned(),
-            title: "Night light",
+            title: "Night light".into(),
             body,
         };
         if let Err(error) = self.notifier.send_for(&notification, timeout_ms).await {

@@ -37,7 +37,7 @@ do_stop() {
     local open
     open="$(open_sessions)"
     if [ -n "$open" ] && [ "$force" != "--force" ]; then
-        notify-send -u critical -a "Windows VM" \
+        "$HOME/.local/bin/dots-sessiond" notify -u critical -a "Windows VM" \
             "Windows VM still in use" \
             "Close these first so nothing is lost: ${open}" 2>/dev/null || true
         exit 1

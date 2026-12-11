@@ -148,7 +148,7 @@ pub fn classify(dispatcher: &str, arg: &str) -> &'static str {
     let (d, a) = (dispatcher.to_lowercase(), arg.to_lowercase());
     let any = |words: &[&str]| words.iter().any(|w| a.contains(w));
     if d == "exec" {
-        if any(&["wpctl", "pactl", "playerctl"]) {
+        if any(&["wpctl", "pactl", "playerctl", "dots-sessiond media"]) {
             return "audio";
         }
         if any(&["brightnessctl", "backlight"]) {

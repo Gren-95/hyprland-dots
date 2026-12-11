@@ -17,8 +17,7 @@ holder_running() {
     local pid
     [[ -f "$PIDFILE" ]] || return 1
     pid=$(<"$PIDFILE")
-    [[ "$pid" =~ ^[0-9]+$ ]] || return 1
-    [[ "$(cat "/proc/$pid/comm" 2>/dev/null)" == python3* ]]
+    inhibit_is_holder "$pid"
 }
 
 if holder_running; then
