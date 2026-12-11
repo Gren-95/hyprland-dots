@@ -2,7 +2,6 @@
 //! goes to the player that is playing, else to the first one.
 
 use zbus::Connection;
-use zbus::zvariant::OwnedValue;
 
 const PLAYER_PREFIX: &str = "org.mpris.MediaPlayer2.";
 const PLAYER_PATH: &str = "/org/mpris/MediaPlayer2";
@@ -31,28 +30,22 @@ pub fn pick(players: &[(String, String)]) -> Option<&str> {
 }
 
 async fn status(session: &Connection, name: &str) -> String {
-    let reply = session
-        .call_method(
-            Some(name),
-            PLAYER_PATH,
-            Some("org.freedesktop.DBus.Properties"),
-            "Get",
-            &(PLAYER_INTERFACE, "PlaybackStatus"),
-        )
-        .await;
-    reply
-        .ok()
-        .and_then(|reply| reply.body().deserialize::<OwnedValue>().ok())
-        .and_then(|value| String::try_from(value).ok())
-        .unwrap_or_default()
+    let proxy = zbus::proxy::Builder::<zbus::Proxy>::new(session)
+        .destination(name)
+        .and_then(|builder| builder.path(PLAYER_PATH))
+        .and_then(|builder| builder.interface(PLAYER_INTERFACE))
+        .map(|builder| builder.cache_properties(zbus::proxy::CacheProperties::No));
+    let Ok(builder) = proxy else { return String::new() };
+    let Ok(proxy) = builder.build().await else {
+        return String::new();
+    };
+    proxy.get_property("PlaybackStatus").await.unwrap_or_default()
 }
 
 pub async fn command(method: &str) -> Result<(), String> {
     let failed = |error: zbus::Error| format!("media: {error}");
     let session = Connection::session().await.map_err(failed)?;
-    let dbus = zbus::fdo::DBusProxy::new(&session)
-        .await
-        .map_err(|error| failed(error.into()))?;
+    let dbus = zbus::fdo::DBusProxy::new(&session).await.map_err(failed)?;
     let mut names: Vec<String> = dbus
         .list_names()
         .await
