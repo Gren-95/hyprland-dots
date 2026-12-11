@@ -103,7 +103,7 @@ flags rows that no longer match.
 | `XF86KbdBrightnessDown` | Keyboard backlight -1 step |
 | `Super+Ctrl+K` | Cycle keyboard backlight (off / half / full) |
 | `XF86AudioNext` | Next track |
-| `XF86AudioPause` / `XF86AudioPlay` | Play / pause |
+| `XF86AudioPause` / `XF86AudioPlay` / `F9` | Play / pause |
 | `XF86AudioPrev` | Previous track |
 | `XF86PowerOff` | Suspend |
 
