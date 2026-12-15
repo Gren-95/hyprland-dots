@@ -216,6 +216,19 @@ pub fn parse_installed(out: &str) -> std::collections::HashMap<String, Vec<Strin
     map
 }
 
+/// The listed packages without those whose new version is already installed:
+/// dnf's "Obsoleting packages" section names the replaced package too, and a
+/// package that obsoletes itself, neither of which `dnf upgrade` acts on.
+fn pending(
+    packages: Vec<(String, String)>,
+    installed: &std::collections::HashMap<String, Vec<String>>,
+) -> Vec<(String, String)> {
+    packages
+        .into_iter()
+        .filter(|(key, to)| !installed.get(key).is_some_and(|versions| versions.contains(to)))
+        .collect()
+}
+
 /// "firefox.x86_64" is shown as "firefox"; other arches keep theirs.
 fn package_name(name_arch: &str) -> String {
     match name_arch.rsplit_once('.') {
@@ -237,6 +250,7 @@ fn dnf() -> Result<Check, String> {
         _ => return Err(ran.tail(2)),
     };
     let installed = parse_installed(&run("rpm", &["-qa", "--qf", RPM_FORMAT])?.out);
+    let packages = pending(packages, &installed);
     let mut items: Vec<Item> = packages
         .iter()
         .map(|(key, to)| {
@@ -691,6 +705,13 @@ mod tests {
             ]
         );
         assert!(parse_dnf("").is_empty());
+        // A package that obsoletes itself is listed although nothing changes.
+        let obsoleting = "Obsoleting packages\nkernel-headers.x86_64     7.3.8-201.nobara.fc44 nobara-kernel-mainline\n    kernel-headers.x86_64 7.3.8-201.nobara.fc44 nobara-kernel-mainline\nfirefox.x86_64   160.0-1.fc44   updates\n";
+        let have = parse_installed("kernel-headers.x86_64\t7.3.8-201.nobara.fc44\nfirefox.x86_64\t158.0.1-2.fc44\n");
+        assert_eq!(
+            pending(parse_dnf(obsoleting), &have),
+            [("firefox.x86_64".to_string(), "160.0-1.fc44".to_string())]
+        );
         let installed =
             parse_installed("firefox.x86_64\t158.0.1-2.fc44\nkernel.x86_64\t7.3.4-202\nkernel.x86_64\t7.3.4-201\n");
         assert_eq!(installed["firefox.x86_64"], ["158.0.1-2.fc44"]);
