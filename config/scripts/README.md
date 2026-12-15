@@ -53,6 +53,7 @@ secret agent, is not started here: Quickshell runs it (`NetworkService.qml`) and
 
 | File | Triggered by | What it does |
 |---|---|---|
+| `clipboard-type.sh` | `Super+Shift+V` | Types the newest text entry of the clipboard history into the focused window with `dots-type` (`apps/type`), once the shortcut's modifiers are let go. Pictures are passed over; a failure is shown as a notification. |
 | `default-app.sh` | Hyprland binds (`run`), the settings app's Services panel, Default apps tab (`set`) | Which app fills a role — browser, terminal, editor, filemanager. `get` prefers XDG's own answer where one exists; `set` writes `~/.config/default-apps.conf` and registers the XDG default for browser/file manager; `run` resolves the entry across the XDG application directories and launches it, falling back to kitty/nautilus when nothing is chosen. The Default apps tab of the settings app's Services panel sets these roles. The browser is read from the `x-scheme-handler/https` default. |
 | `clipboard-watch.sh` | restart.sh, settings app (Privacy) | (Re)starts `wl-paste --watch cliphist store` with the `clipboard-max-items` history length. |
 | `services-status.sh` | Settings app (Services, Sync) | One probe for the whole panel: prints `key=value` pairs on a single line — each session daemon's pgrep state, wayvnc, the WinApps container, both sync schedules, and the Jellyfin timer's next run as a unix timestamp. |

@@ -1282,6 +1282,16 @@ setup_network() {
     log_success "Network client installed: ~/.local/bin/dots-net"
 }
 
+# dots-type (apps/type, Rust): built with cargo and installed to
+# ~/.local/bin/dots-type. The clipboard popup's "type" button runs it.
+setup_type() {
+    local app="$DOTS_DIR/apps/type"
+    log_info "Building dots-type..."
+    cargo build --release --locked --manifest-path "$app/Cargo.toml" || return 1
+    install -Dm755 "$app/target/release/dots-type" "$HOME/.local/bin/dots-type" || return 1
+    log_success "dots-type installed: ~/.local/bin/dots-type"
+}
+
 # upi (apps/upi): checks and updates every package source, `upi --help`.
 setup_upi() {
     local app="$DOTS_DIR/apps/upi"
@@ -1606,6 +1616,9 @@ cmd_setup() {
 
     # The bar's Network flyout and Wi-Fi password prompt run on it.
     setup_step "Network" setup_network
+
+    # The clipboard popup types an entry with it.
+    setup_step "dots-type" setup_type
 
     echo ""
     if ask "Build and install the settings app, upi and the screenshot editor (needs cargo)? (Y/n)" Y; then

@@ -28,6 +28,8 @@ Scope {
     // Only the newest rows are rendered; keyboard navigation and actions are
     // bounded by these so the highlight never leaves the visible list.
     readonly property int maxRows: 100
+    // Before dots-type's first key: the flyout's close, and Shift let go.
+    readonly property int typeWaitMs: 300
     readonly property var shown: filtered.slice(0, maxRows)
 
     // Popup height follows the list (up to what the screen allows), so there
@@ -84,6 +86,20 @@ Scope {
         copyProc.startDetached();
         close();
     }
+    // Types the entry into the window that gets the focus back once the
+    // flyout has closed: for places that do not take a paste. The wait covers
+    // the close and gives the fingers time to leave Shift.
+    function typeEntry(i) {
+        const item = filtered[i];
+        if (!item || item.isImage) return;
+        // What dots-type says when it fails (too long an entry) is shown.
+        typeProc.command = ["sh", "-c",
+            "err=$(printf '%s\\n' \"$1\" | cliphist decode | \"$2\" --wait " + root.typeWaitMs + " 2>&1 >/dev/null)"
+            + " || \"$3\" notify -a hyprland-dots -u normal -- \"Could not type the entry\" \"${err#dots-type: }\"",
+            "_", item.raw, Paths.home + "/.local/bin/dots-type", Paths.home + "/.local/bin/dots-sessiond"];
+        typeProc.startDetached();
+        close();
+    }
     function deleteEntry(i) {
         const item = filtered[i];
         if (!item) return;
@@ -111,6 +127,7 @@ Scope {
         }
     }
     Process { id: copyProc; command: [] }
+    Process { id: typeProc; command: [] }
     Process { id: delProc; command: [] }
     Process { id: wipeProc; command: [] }
 
@@ -135,6 +152,8 @@ Scope {
             } else if (e.key === Qt.Key_PageUp) {
                 root.selectedIndex = Math.max(0, root.selectedIndex - 8);
                 e.accepted = true;
+            } else if ((e.modifiers & Qt.ShiftModifier) && (e.key === Qt.Key_Return || e.key === Qt.Key_Enter)) {
+                root.typeEntry(root.selectedIndex); e.accepted = true;
             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                 root.activate(root.selectedIndex); e.accepted = true;
             } else if (ctrl && (e.modifiers & Qt.ShiftModifier) && (e.key === Qt.Key_D || e.key === Qt.Key_Delete)) {
@@ -258,6 +277,7 @@ Scope {
                                     Layout.fillWidth: true
                                     onPicked: root.activate(index)
                                     onHovered: root.selectedIndex = index
+                                    onTyped: root.typeEntry(index)
                                     onRemoved: root.deleteEntry(index)
                                 }
                             }
@@ -280,6 +300,7 @@ Scope {
                 hints: [
                     { key: "\u2191\u2193", label: "navigate" },
                     { key: "\u21b5", label: "copy" },
+                    { key: "Shift+\u21b5", label: "type" },
                     { key: "Ctrl+D", label: "delete" },
                     { key: "Ctrl+Shift+D", label: "delete all" },
                     { key: "Esc", label: "close" }
