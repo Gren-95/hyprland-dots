@@ -2151,11 +2151,14 @@ pub const PARTS: &[Part] = &[
 pub const SHORTCUTS: &str = "shortcuts";
 /// `-p changed`: the changed settings, at the end of About.
 pub const CHANGED: &str = "changed";
+/// `-p keymap`: Keyboard on its keyboard map page.
+pub const KEYMAP: &str = "keymap";
 
 /// Old panel names that now open another panel, and the key binds page's
 /// own name.
 const ALIASES: &[(&str, &str)] = &[
     (SHORTCUTS, "keyboard"),
+    (KEYMAP, "keyboard"),
     (CHANGED, "about"),
     ("weather", "datetime"),
     ("idle", "power"),

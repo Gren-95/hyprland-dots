@@ -3305,6 +3305,7 @@ dependencies = [
  "dots-icons",
  "iced",
  "serde_json",
+ "xkbcommon-dl",
 ]
 
 [[package]]

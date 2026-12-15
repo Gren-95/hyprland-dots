@@ -116,7 +116,7 @@ pub struct State {
 #[derive(Debug, Clone)]
 pub enum Msg {
     Load,
-    Loaded(Option<Settings>),
+    Loaded(Option<Box<Settings>>),
     Filter(String),
     Add(usize),
     Remove(usize),
@@ -166,10 +166,10 @@ impl State {
                     self.catalog = parse_xkb_list(&std::fs::read_to_string(XKB_LIST).unwrap_or_default());
                 }
                 if self.settings.is_none() {
-                    return Task::perform(system::spawn(Settings::load), Msg::Loaded);
+                    return Task::perform(system::spawn(|| Box::new(Settings::load())), Msg::Loaded);
                 }
             }
-            Msg::Loaded(Some(settings)) => self.settings = Some(settings),
+            Msg::Loaded(Some(settings)) => self.settings = Some(*settings),
             Msg::Loaded(None) => self.error = Some("Could not read the Hyprland settings".into()),
             Msg::Filter(text) => self.filter = text,
             Msg::Add(index) => {

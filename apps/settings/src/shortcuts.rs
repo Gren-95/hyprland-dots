@@ -347,6 +347,8 @@ pub struct State {
     error: Option<String>,
     /// The next load opens the lock bind's editor (Power & lock's Change).
     select_lock: bool,
+    /// The next load opens the editor of the bind on these keys (the keyboard map).
+    select_combo: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -369,7 +371,7 @@ pub enum Msg {
     Applied(Result<(), String>),
 }
 
-fn load() -> Result<(Vec<Bind>, BTreeMap<String, Rebind>), String> {
+pub fn load() -> Result<(Vec<Bind>, BTreeMap<String, Rebind>), String> {
     let script = crate::store::home()
         .join(".config/scripts/hypr-binds.sh")
         .to_string_lossy()
@@ -382,6 +384,11 @@ impl State {
     /// Open on the lock bind, with its editor, once the binds are loaded.
     pub fn select_lock(&mut self) {
         self.select_lock = true;
+    }
+
+    /// Open on the bind on `combo`, with its editor, once the binds are loaded.
+    pub fn select_combo(&mut self, combo: String) {
+        self.select_combo = Some(combo);
     }
 
     /// The lock bind, once the binds are loaded.
@@ -474,6 +481,13 @@ impl State {
                 self.loaded = true;
                 if std::mem::take(&mut self.select_lock)
                     && let Some(i) = lock_bind(&self.binds)
+                {
+                    self.query = label(&self.binds[i]);
+                    self.category = None;
+                    return self.update(Msg::Edit(i));
+                }
+                if let Some(combo) = self.select_combo.take()
+                    && let Some(i) = self.binds.iter().position(|b| same_combo(&b.combo, &combo))
                 {
                     self.query = label(&self.binds[i]);
                     self.category = None;
