@@ -1,5 +1,5 @@
 // One clipboard history entry: id, thumbnail / colour swatch / text preview,
-// and a delete button that appears on the highlighted row. The selection plate
+// and a type and a delete button that appear on the highlighted row. The selection plate
 // is drawn by the list (LauncherSelection).
 import QtQuick
 import QtQuick.Layouts
@@ -12,6 +12,7 @@ Item {
     property string thumbDir: ""
     signal picked()
     signal hovered()
+    signal typed()
     signal removed()
 
     readonly property bool showThumb: !!(row.entry && row.entry.isImage && settingsStore.clipboardThumbs)
@@ -145,6 +146,37 @@ Item {
             font.pixelSize: Theme.fontSize.lg
             opacity: row.highlighted ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: Theme.duration.fast } }
+        }
+
+        // Types the entry into the focused window instead of pasting it.
+        Rectangle {
+            id: typeBtn
+            visible: !!(row.entry && !row.entry.isImage)
+            Layout.preferredWidth: 36
+            Layout.preferredHeight: 36
+            radius: 8 * Theme.radiusScale
+            enabled: row.highlighted
+            opacity: row.highlighted ? 1.0 : 0.0
+            scale: typeMa.pressed ? 0.9 : 1.0
+            color: typeMa.containsMouse ? Theme.bgHover : "transparent"
+            Behavior on opacity { NumberAnimation { duration: Theme.duration.fast } }
+            Behavior on color { ColorAnimation { duration: Theme.duration.fast } }
+            Behavior on scale { NumberAnimation { duration: Theme.duration.fast; easing.type: Theme.easing.standard } }
+            Text {
+                anchors.centerIn: parent
+                text: "\uDB80\uDF0C"   // nf-md-keyboard
+                color: typeMa.containsMouse ? Theme.fg : Theme.accentPrimary
+                font.family: Theme.font
+                font.pixelSize: Theme.fontSize.lg
+            }
+            MouseArea {
+                id: typeMa
+                anchors.fill: parent
+                hoverEnabled: true
+                enabled: typeBtn.enabled
+                cursorShape: Qt.PointingHandCursor
+                onClicked: row.typed()
+            }
         }
 
         Rectangle {

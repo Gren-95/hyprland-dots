@@ -1,0 +1,16 @@
+[package]
+name = "dots-type"
+version = "0.1.0"
+edition = "2024"
+description = "Types text from stdin into the focused window through the Wayland virtual keyboard, whatever the keyboard layout"
+license = "MIT"
+publish = false
+
+[dependencies]
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols-misc = { version = "0.3", features = ["client"] }
+
+[profile.release]
+lto = "thin"
+strip = true

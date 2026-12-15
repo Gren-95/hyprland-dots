@@ -31,6 +31,7 @@ flags rows that no longer match.
 | `Super+Shift+D` | Hidden apps - pick one to show again (`↵`) |
 | `Super+N` / `Super+D` | Toggle the day panel (calendar + notifications) |
 | `Super+V` | Clipboard history |
+| `Super+Shift+V` | Type the newest clipboard text into the focused window (dots-type) |
 | `Super+Shift+N` | Network flyout (Wi-Fi, VPNs, speed test) |
 | `Super+M` | System monitor (CPU / RAM / temps / fans / uptime) |
 | `Super+A` | Quick actions panel |
@@ -102,8 +103,8 @@ flags rows that no longer match.
 | `XF86KbdBrightnessUp` / `XF86KbdLightOnOff` | Keyboard backlight +1 step (does not wrap) |
 | `XF86KbdBrightnessDown` | Keyboard backlight -1 step |
 | `Super+Ctrl+K` | Cycle keyboard backlight (off / half / full) |
-| `XF86AudioNext` / `F8` | Next track |
-| `XF86AudioPause` / `XF86AudioPlay` / `F9` | Play / pause |
+| `XF86AudioNext` / `XF86Search` | Next track |
+| `XF86AudioPause` / `XF86AudioPlay` / `XF86Display` | Play / pause |
 | `XF86AudioPrev` | Previous track |
 | `XF86PowerOff` | Suspend |
 

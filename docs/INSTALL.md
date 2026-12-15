@@ -12,6 +12,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `awww` `hyprpicker` — wallpaper, color picker (idle dimming, locking and suspend are dots-sessiond's)
 - `dots-lock` — the lock screen ([`apps/lockscreen`](../apps/lockscreen/README.md)), built by `dots.sh setup` with `cargo` and `pam-devel`; not optional, nothing else locks the session
 - `dots-net` — the bar's Network flyout and NetworkManager's secret agent, which asks for Wi-Fi passwords ([`apps/network`](../apps/network/README.md)), built by `dots.sh setup` with `cargo`; not optional, without it a Wi-Fi network that needs a password cannot be joined
+- `dots-type` — types a clipboard entry into the focused window, for places that do not take a paste ([`apps/type`](../apps/type/README.md)), built by `dots.sh setup` with `cargo`; the clipboard popup's type button and Shift+Enter run it
 - `dots-sessiond` — the session daemon: battery warnings, power profile, Bluetooth audio recovery and the Hyprland config reload ([`apps/sessiond`](../apps/sessiond/README.md)), built by `dots.sh setup` with `cargo`; not optional, the settings app calls it too
 - `hyprshutdown` — Logout in the power menu (closes apps before Hyprland exits)
 - Iosevka Nerd Font — font and icon glyphs everywhere; not packaged, `dots.sh setup` fetches it (see below)

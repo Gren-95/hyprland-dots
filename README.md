@@ -121,6 +121,7 @@ What the dots use when the machine has it, each shown only with the hardware:
 - [`config/scripts/README.md`](config/scripts/README.md) — per-script breakdown (what runs when)
 - [`apps/settings/README.md`](apps/settings/README.md) — the settings app: every panel and what it changes
 - [`apps/upi/README.md`](apps/upi/README.md) — `upi`, the updater: check, snapshot, update every package source
+- [`apps/type/README.md`](apps/type/README.md) — `dots-type`, which types text into the focused window (the clipboard popup's type button)
 - [`config/hypr/MODULES.md`](config/hypr/MODULES.md) — what each `config/hypr/modules/*.lua` owns
 
 ## Setup
