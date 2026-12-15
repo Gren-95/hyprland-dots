@@ -1,7 +1,7 @@
 //! Command line: `settings [-p|--panel <name>] [--section <title> | --setting <key>]
 //! [-s|--search <text>] [--list-panels] [-h|--help]`.
 
-use crate::schema::{CHANGED, PANELS, SHORTCUTS, panel_index, section_of, setting_of};
+use crate::schema::{CHANGED, KEYMAP, PANELS, SHORTCUTS, panel_index, section_of, setting_of};
 
 /// Where a panel opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,6 +10,8 @@ pub enum OpenAt {
     Top,
     /// The key binds page of Keyboard (`-p shortcuts`).
     KeyBinds,
+    /// The keyboard map page of Keyboard (`-p keymap`).
+    Keymap,
     /// The changed settings at the end of About (`-p changed`).
     Changed,
     /// The Sync tab of Services (`-p sync`, once a panel of its own).
@@ -28,6 +30,7 @@ pub enum OpenAt {
 fn open_at(name: &str) -> OpenAt {
     match name {
         SHORTCUTS => OpenAt::KeyBinds,
+        KEYMAP => OpenAt::Keymap,
         CHANGED => OpenAt::Changed,
         "sync" => OpenAt::Sync,
         "apps" => OpenAt::DefaultApps,
@@ -82,7 +85,8 @@ pub fn usage() -> String {
          settings the shell's launcher opens, as JSON.\n\
          export writes every setting (shell, Hyprland, default apps) to a\n\
          file; import lists what it would change and asks first.\n\
-         Panels: {}, {SHORTCUTS} (the key binds, in Keyboard), {CHANGED} (the\n\
+         Panels: {}, {SHORTCUTS} (the key binds, in Keyboard), {KEYMAP} (the\n\
+         keyboard map, in Keyboard), {CHANGED} (the\n\
          changed settings, in About)\n",
         names.join(", ")
     )
@@ -331,6 +335,18 @@ mod tests {
                 panel: clock,
                 search: String::new(),
                 at: OpenAt::Top
+            })
+        );
+    }
+
+    #[test]
+    fn opens_the_keyboard_map() {
+        assert_eq!(
+            run(&["-p", "keymap"]),
+            Ok(Command::Open {
+                panel: panel_index("keyboard").unwrap(),
+                search: String::new(),
+                at: OpenAt::Keymap
             })
         );
     }

@@ -17,6 +17,7 @@ mod cli;
 mod controls;
 mod defaultapps;
 mod displays;
+mod evdev;
 mod fingerprint;
 mod firmware;
 mod flatpak;
@@ -33,6 +34,8 @@ mod index;
 mod infocache;
 mod infoview;
 mod keyboard;
+mod keymap;
+mod keymapview;
 mod keysearch;
 mod locktab;
 mod memory;
@@ -82,6 +85,7 @@ mod vpn;
 mod widest;
 mod windowrules;
 mod windows;
+mod xkb;
 
 use std::process::ExitCode;
 

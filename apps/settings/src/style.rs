@@ -1,7 +1,7 @@
 //! Colours and widget styles, taken from config/quickshell/Theme.qml so the
 //! app looks like the shell.
 
-use iced::widget::{button, container, progress_bar, text_input};
+use iced::widget::{button, container, progress_bar, text, text_input};
 use iced::{Background, Border, Color, Theme, border};
 
 pub const BG: Color = rgb(0x1c1917);
@@ -456,6 +456,68 @@ pub fn nav(selected: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
             },
             ..button::Style::default()
         }
+    }
+}
+
+/// Text in the accent colour (the AltGr level on the keyboard map).
+pub fn accent_text(theme: &Theme) -> text::Style {
+    text::Style {
+        color: Some(theme.palette().primary),
+    }
+}
+
+/// The keyboard map's frame: the deck the keys sit on.
+pub fn key_board(_: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(BG_DEEP)),
+        border: Border {
+            color: BORDER_SUBTLE,
+            width: 1.0,
+            radius: border::radius(12.0),
+        },
+        ..container::Style::default()
+    }
+}
+
+/// A key on the keyboard map: the selected one framed in the accent, a pressed one filled with it, a tested one
+/// (the keyboard tester) green; a dim one (nothing there with the modifiers down) greyed.
+pub fn map_key(
+    selected: bool,
+    pressed: bool,
+    tested: bool,
+    dim: bool,
+) -> impl Fn(&Theme, button::Status) -> button::Style {
+    move |theme, status| {
+        let accent = theme.palette().primary;
+        let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
+        let background = if pressed {
+            Color { a: 0.55, ..accent }
+        } else if tested {
+            Color { a: 0.45, ..GREEN }
+        } else if hovered {
+            BG_HOVER
+        } else {
+            BG_ACTIVE
+        };
+        button::Style {
+            background: Some(Background::Color(background)),
+            text_color: if dim { MUTED_DEEP } else { FG },
+            border: Border {
+                color: if selected { accent } else { BORDER },
+                width: if selected { 2.0 } else { 1.0 },
+                radius: border::radius(6.0),
+            },
+            ..button::Style::default()
+        }
+    }
+}
+
+/// The bar under a key that something is bound to.
+pub fn key_mark(theme: &Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(theme.palette().primary)),
+        border: border::rounded(2.0),
+        ..container::Style::default()
     }
 }
 

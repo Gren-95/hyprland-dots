@@ -179,10 +179,22 @@ pub struct Settings {
     /// Key binds moved to other keys, by their original combo
     /// ("SUPER + R").
     pub binds: BTreeMap<String, Rebind>,
+    /// Keys set on the keyboard map, by combo ("F8"): what the key does now,
+    /// or None for nothing. Written after the moved binds, so they win.
+    pub keys: BTreeMap<String, Option<KeyAction>>,
     /// Window rules made in the app, one per window class.
     pub rules: Vec<WindowRule>,
     /// Monitor setups made in the app (Displays), one per output.
     pub monitors: Vec<MonitorSetup>,
+}
+
+/// What a key set on the keyboard map does: an action as hypr-binds.sh
+/// reports it, with the flags of the bind it was taken from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeyAction {
+    pub action: String,
+    pub locked: bool,
+    pub repeating: bool,
 }
 
 /// One monitor as set in Displays: written as `hl.monitor` after the
@@ -507,6 +519,62 @@ pub fn binds_lua(binds: &BTreeMap<String, Rebind>) -> Result<String, String> {
     })
 }
 
+/// The keys set on the keyboard map: each one's own bind removed (keys.lua's
+/// or a moved one), then its new action bound, if it has one.
+pub fn keys_lua(keys: &BTreeMap<String, Option<KeyAction>>) -> Result<String, String> {
+    let mut out = String::new();
+    for (combo, key) in keys {
+        out.push_str(&unbind_lua(combo)?);
+        out.push('\n');
+        if let Some(k) = key {
+            out.push_str(&bind_lua(combo, &k.action, k.locked, k.repeating)?);
+            out.push('\n');
+        }
+    }
+    Ok(if out.is_empty() {
+        out
+    } else {
+        format!("\n-- Keys set on the keyboard map.\n{out}")
+    })
+}
+
+/// The keys for settings.json: a key that does nothing is null.
+pub fn keys_json(keys: &BTreeMap<String, Option<KeyAction>>) -> Json {
+    let map: serde_json::Map<String, Json> = keys
+        .iter()
+        .map(|(combo, key)| {
+            let value = key.as_ref().map_or(
+                Json::Null,
+                |k| json!({"action": k.action, "locked": k.locked, "repeating": k.repeating}),
+            );
+            (combo.clone(), value)
+        })
+        .collect();
+    Json::Object(map)
+}
+
+pub fn keys_from_json(saved: &Json) -> BTreeMap<String, Option<KeyAction>> {
+    saved
+        .as_object()
+        .map(|o| {
+            o.iter()
+                .filter_map(|(combo, v)| {
+                    let key = if v.is_null() {
+                        None
+                    } else {
+                        Some(KeyAction {
+                            action: v["action"].as_str()?.to_string(),
+                            locked: v["locked"].as_bool().unwrap_or(false),
+                            repeating: v["repeating"].as_bool().unwrap_or(false),
+                        })
+                    };
+                    Some((combo.clone(), key))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// A Hyprland option's value now: the saved one, else the running one.
 pub fn option_value(settings: &Settings, name: &str) -> Option<Json> {
     settings.options.get(name).cloned().or_else(|| live_option(name))
@@ -570,6 +638,7 @@ impl Settings {
                         .collect()
                 })
                 .unwrap_or_default(),
+            keys: keys_from_json(&saved["keys"]),
             options: saved["options"]
                 .as_object()
                 .map(|o| o.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
@@ -592,7 +661,11 @@ impl Settings {
             options_lua(&self.options)?
         ))
         .and_then(|head| {
-            Ok(head + &binds_lua(&self.binds)? + &rules_lua(&self.rules)? + &monitors_lua(&self.monitors)?)
+            Ok(head
+                + &binds_lua(&self.binds)?
+                + &keys_lua(&self.keys)?
+                + &rules_lua(&self.rules)?
+                + &monitors_lua(&self.monitors)?)
         })
     }
 
@@ -613,6 +686,7 @@ impl Settings {
             "keyboard": self.keyboard.to_json(),
             "options": self.options,
             "binds": binds,
+            "keys": keys_json(&self.keys),
             "rules": rules,
             "monitors": monitors,
         })
@@ -918,6 +992,50 @@ mod tests {
         );
         assert!(bind_lua("SUPER + \")", "hl.dsp.x()", false, false).is_err());
         assert!(bind_lua("SUPER + R", "os.execute(\"x\")", false, false).is_err());
+    }
+
+    #[test]
+    fn renders_keys_set_on_the_keyboard_map() {
+        let mut keys = BTreeMap::new();
+        keys.insert(
+            "F8".to_string(),
+            Some(KeyAction {
+                action: "hl.dsp.exec_cmd(\"x\")".into(),
+                locked: true,
+                repeating: false,
+            }),
+        );
+        keys.insert("F10".to_string(), None);
+        let lua = keys_lua(&keys).unwrap();
+        assert!(lua.contains("hl.unbind(\"F10\")\n"));
+        assert!(!lua.contains("hl.bind(\"F10\""));
+        assert!(lua.contains("hl.unbind(\"F8\")\nhl.bind(\"F8\", hl.dsp.exec_cmd(\"x\"), { locked = true })\n"));
+        assert_eq!(keys_lua(&BTreeMap::new()).unwrap(), "");
+        let mut bad = BTreeMap::new();
+        bad.insert(
+            "F8".to_string(),
+            Some(KeyAction {
+                action: "os.exit()".into(),
+                locked: false,
+                repeating: false,
+            }),
+        );
+        assert!(keys_lua(&bad).is_err());
+    }
+
+    #[test]
+    fn keys_survive_settings_json() {
+        let mut keys = BTreeMap::new();
+        keys.insert(
+            "F9".to_string(),
+            Some(KeyAction {
+                action: "hl.dsp.exec_cmd(\"y\")".into(),
+                locked: true,
+                repeating: true,
+            }),
+        );
+        keys.insert("F10".to_string(), None);
+        assert_eq!(keys_from_json(&keys_json(&keys)), keys);
     }
 
     #[test]

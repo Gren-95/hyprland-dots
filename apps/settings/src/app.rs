@@ -27,6 +27,7 @@ use crate::hiddenapps;
 use crate::hyprpage;
 use crate::idle;
 use crate::keyboard;
+use crate::keymapview;
 use crate::locktab;
 use crate::mouse;
 use crate::network;
@@ -160,6 +161,8 @@ pub struct Layout {
     pub compact_sidebar: bool,
     pub sidebar_width: f32,
     pub stacked: bool,
+    /// The width the page gets: the window beside the sidebar, at most PAGE_WIDTH, less its padding.
+    pub page_width: f32,
 }
 
 impl Layout {
@@ -174,11 +177,14 @@ impl Layout {
         } else {
             SIDEBAR_WIDTH
         };
+        let stacked = width - sidebar_width - 1.0 < STACK_BELOW;
+        let padding = if stacked { 16.0 } else { 28.0 };
         Layout {
             narrow,
             compact_sidebar,
             sidebar_width,
-            stacked: width - sidebar_width - 1.0 < STACK_BELOW,
+            stacked,
+            page_width: (width - sidebar_width - 1.0).min(PAGE_WIDTH) - 2.0 * padding,
         }
     }
 }
@@ -219,6 +225,9 @@ pub struct App {
     shortcuts: shortcuts::State,
     /// Keyboard shows its key binds page instead of its settings.
     shortcuts_open: bool,
+    keymap: keymapview::State,
+    /// Keyboard shows its keyboard map page instead of its settings.
+    keymap_open: bool,
     /// The Services panel's open tab.
     services_tab: ServicesTab,
     /// The Power & lock panel's open tab.
@@ -342,6 +351,9 @@ pub enum Message {
     Idle(idle::Msg),
     Themes(themes::Msg),
     Shortcuts(shortcuts::Msg),
+    Keymap(keymapview::Msg),
+    /// Open (true) or leave (false) Keyboard's keyboard map page.
+    ShowKeymap(bool),
     /// Open (true) or leave (false) Keyboard's key binds page.
     ShowShortcuts(bool),
     ServicesTab(ServicesTab),
@@ -417,6 +429,8 @@ impl App {
             themes: themes::State::default(),
             shortcuts: shortcuts::State::default(),
             shortcuts_open: at == OpenAt::KeyBinds,
+            keymap: keymapview::State::default(),
+            keymap_open: at == OpenAt::Keymap,
             services_tab: ServicesTab::opened_at(at, PANELS[panel].page),
             power_tab: PowerTab::opened_at(at),
             lock: locktab::State::default(),
@@ -596,6 +610,7 @@ impl App {
             Page::Keyboard if self.shortcuts_open => {
                 self.shortcuts.update(shortcuts::Msg::Load).map(Message::Shortcuts)
             }
+            Page::Keyboard if self.keymap_open => self.keymap.update(keymapview::Msg::Load).map(Message::Keymap),
             Page::Keyboard => self.keyboard.update(keyboard::Msg::Load).map(Message::Keyboard),
             Page::Mouse => self
                 .mouse
@@ -679,6 +694,15 @@ impl App {
     pub fn subscription(&self) -> Subscription<Message> {
         let keys = iced::event::listen_with(key_message);
         let mut subscriptions = vec![iced::time::every(RELOAD_EVERY).map(|_| Message::Reload), keys];
+        // Keys light up on the keyboard map while it is open.
+        if self.keymap_open {
+            subscriptions.push(iced::event::listen_with(physical_key_message));
+            // The keyboards too, so keys Hyprland takes (binds, media keys, Fn combinations) light up as well.
+            subscriptions.push(
+                iced::Subscription::run(crate::evdev::presses)
+                    .map(|(code, down)| Message::Keymap(keymapview::Msg::Physical(code, down))),
+            );
+        }
         // A display change counts down to its undo, panel open or not.
         if self.displays.counting() {
             subscriptions
@@ -701,6 +725,7 @@ impl App {
                 self.panel = i;
                 self.confirm_reset = None;
                 self.shortcuts_open = false;
+                self.keymap_open = false;
                 self.nav_focus = None;
                 self.open_list = None;
                 // The results stay in a full sidebar; a compact one folds
@@ -731,6 +756,21 @@ impl App {
             Message::Idle(msg) => return self.idle.update(msg).map(Message::Idle),
             Message::Themes(msg) => return self.themes.update(msg).map(Message::Themes),
             Message::Shortcuts(msg) => return self.shortcuts.update(msg).map(Message::Shortcuts),
+            // A bind with modifiers opens in the key binds editor.
+            Message::Keymap(keymapview::Msg::EditBind(combo)) => {
+                self.keymap_open = false;
+                self.shortcuts.select_combo(combo);
+                return self.update(Message::ShowShortcuts(true));
+            }
+            Message::Keymap(msg) => return self.keymap.update(msg).map(Message::Keymap),
+            Message::ShowKeymap(open) => {
+                self.keymap_open = open;
+                self.shortcuts_open = false;
+                return self.refresh_page().chain(iced::widget::operation::snap_to(
+                    PANELS[self.panel].id,
+                    iced::widget::scrollable::RelativeOffset::START,
+                ));
+            }
             Message::ShowShortcuts(open) => {
                 self.shortcuts_open = open;
                 return self.refresh_page().chain(iced::widget::operation::snap_to(
@@ -844,6 +884,9 @@ impl App {
             Message::FocusSidebar => {
                 if self.shortcuts_open {
                     return self.update(Message::ShowShortcuts(false));
+                }
+                if self.keymap_open {
+                    return self.update(Message::ShowKeymap(false));
                 }
                 return self.update(Message::FocusPrevious);
             }
@@ -1367,8 +1410,29 @@ impl App {
                     .max_width(PAGE_WIDTH)
                     .into()
             }
+            Page::Keyboard if self.keymap_open => {
+                let pad = if layout.stacked { 16.0 } else { 28.0 };
+                let back = ui::action("‹ Keyboard", Some(Message::ShowKeymap(false)), style::Action::Normal);
+                let map = Element::from(self.keymap.view(page_column("Keyboard map", layout), layout.page_width))
+                    .map(Message::Keymap);
+                column![container(back).padding(iced::Padding::from([0.0, pad]).top(pad)), map]
+                    .width(Length::Fill)
+                    .max_width(PAGE_WIDTH)
+                    .into()
+            }
             Page::Keyboard => {
                 let keys = Element::from(self.keyboard.view(page_column(panel.title, layout))).map(Message::Keyboard);
+                let map = ui::item(
+                    dots_icons::bytes::KEYBOARD,
+                    "Keyboard map".into(),
+                    "Your keyboard key by key: what each key types and what is bound to it".into(),
+                    vec![ui::icon_action(
+                        dots_icons::bytes::ARROW_UP_RIGHT,
+                        "Open the keyboard map",
+                        Some(Message::ShowKeymap(true)),
+                        style::Action::Normal,
+                    )],
+                );
                 let open = ui::item(
                     dots_icons::bytes::COMMAND,
                     "Keyboard shortcuts".into(),
@@ -1380,7 +1444,7 @@ impl App {
                         style::Action::Normal,
                     )],
                 );
-                let rest = ui::section(tail_column(layout), "Shortcuts", vec![open]);
+                let rest = ui::section(tail_column(layout), "Shortcuts", vec![map, open]);
                 column![keys, rest].width(Length::Fill).max_width(PAGE_WIDTH).into()
             }
             Page::Mouse => {
@@ -1681,6 +1745,19 @@ impl App {
 /// when a text field or a dropdown took the key; the rest only when no
 /// control used it (a text field keeps its arrows, an open dropdown its
 /// Up and Down).
+/// A physical key going down or up, for the keyboard map.
+fn physical_key_message(event: iced::Event, _: iced::event::Status, _: iced::window::Id) -> Option<Message> {
+    let (physical, down) = match event {
+        iced::Event::Keyboard(keys::Event::KeyPressed { physical_key, .. }) => (physical_key, true),
+        iced::Event::Keyboard(keys::Event::KeyReleased { physical_key, .. }) => (physical_key, false),
+        _ => return None,
+    };
+    let keys::key::Physical::Code(code) = physical else {
+        return None;
+    };
+    crate::keymap::code_of(code).map(|code| Message::Keymap(keymapview::Msg::Physical(code, down)))
+}
+
 fn key_message(event: iced::Event, status: iced::event::Status, _window: iced::window::Id) -> Option<Message> {
     use keys::key::Named;
     let iced::Event::Keyboard(keys::Event::KeyPressed { key, modifiers, .. }) = event else {
