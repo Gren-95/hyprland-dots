@@ -28,13 +28,6 @@ Scope {
     // should not mean reopening the launcher between each one. Showing one
     // again is the settings app's job (Launcher > Hidden apps), as is picking
     // default apps (Default apps).
-    // The Games view: Steam games and Game-category apps only (GamesService).
-    property bool gamesView: false
-    function toggleGamesView() {
-        gamesView = !gamesView;
-        if (gamesView) games.refresh();
-        selectedIndex = 0;
-    }
     function openHiddenApps() {
         Cmd.run([Paths.home + "/.local/bin/settings", "-p", "launcher"]);
         root.close();
@@ -62,7 +55,7 @@ Scope {
     }
     onOpenChanged: if (open && settingsStore.spotlightSettings && !settingsIndex.running) settingsIndex.running = true
     readonly property var matchedSettings: {
-        if (!settingsStore.spotlightSettings || root.gamesView) return [];
+        if (!settingsStore.spotlightSettings) return [];
         return LauncherRank.settingsSorted(root.settingsEntries, root.query, 5);
     }
     function openSetting(entry) {
@@ -116,8 +109,7 @@ Scope {
     readonly property var filtered: {
         if (!DesktopEntries.applications) return [];
         const apps = DesktopEntries.applications.values || [];
-        const all = root.gamesView ? games.list(apps) : apps;
-        const shown = all
+        const shown = apps
             .filter(a => !a.noDisplay)
             .filter(a => !settingsStore.isAppHidden(a.id));
         // Best match first: the program an app runs or its whole name, then
@@ -136,19 +128,17 @@ Scope {
     readonly property int settingsOffset: actionOffset + matchedActions.length
     readonly property int totalRows: settingsOffset + matchedSettings.length
 
-    // Opening through the shortcut always starts on all apps.
     function toggle() {
         if (open) { close(); return; }
-        gamesView = false;
         open = true;
         query = ""; selectedIndex = 0;
     }
     function openAt(idx) {
-        if (!open) { gamesView = false; open = true; query = ""; }
+        if (!open) { open = true; query = ""; }
         selectedIndex = idx < 0 ? Math.max(0, root.totalRows - 1)
                                 : Math.min(idx, Math.max(0, root.totalRows - 1));
     }
-    function close() { open = false; gamesView = false; }
+    function close() { open = false; }
     // The highlighted shell-toggle action, if any (drives Space-to-toggle).
     function highlightedToggle() {
         const ai = selectedIndex - actionOffset;
@@ -200,9 +190,7 @@ Scope {
         onKeyPressed: (e) => {
             const n = root.totalRows;
             const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
-            if (!ctrl && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) {
-                root.toggleGamesView(); e.accepted = true;
-            } else if (ctrl && e.key === Qt.Key_D) {
+            if (ctrl && e.key === Qt.Key_D) {
                 root.toggleHidden(root.selectedIndex); e.accepted = true;
             } else if (ctrl && (e.key === Qt.Key_Right || e.key === Qt.Key_L)) {
                 root.navigateNext(); e.accepted = true;
@@ -249,12 +237,6 @@ Scope {
                     font.pixelSize: Theme.fontSize.lg
                     font.bold: true
                     elide: Text.ElideRight
-                }
-                LauncherChipButton {
-                    glyph: "󰊖"
-                    text: "Games"
-                    active: root.gamesView
-                    onClicked: root.toggleGamesView()
                 }
                 // Hidden apps are shown again in the settings app.
                 LauncherChipButton {
@@ -339,7 +321,7 @@ Scope {
                                 Layout.rightMargin: Theme.spacing.md
                                 Layout.topMargin: Theme.spacing.xs
                                 visible: root.filtered.length > 0
-                                title: root.gamesView ? "GAMES" : "APPLICATIONS"
+                                title: "APPLICATIONS"
                                 count: root.filtered.length
                             }
                             Repeater {
@@ -423,7 +405,7 @@ Scope {
             LauncherFooter {
                 Layout.fillWidth: true
                 hints: [{ key: "\u2191\u2193", label: "navigate" }, { key: "\u21b5", label: "launch" },
-                        { key: "Ctrl+D", label: "hide" }, { key: "\u2190\u2192", label: "games" }, { key: "Esc", label: "close" }]
+                        { key: "Ctrl+D", label: "hide" }, { key: "Esc", label: "close" }]
             }
 
             Connections {

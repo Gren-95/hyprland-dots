@@ -13,7 +13,6 @@ Item {
     id: actions
     property var parentBar
     property bool popupOpen: false
-    property bool pinned: false
     // Default flyout anchor (placement-aware, bound from shell.qml) and a
     // per-open override (overflow rows). Fallback: own chevron.
     property Item flyoutAnchor: null
@@ -197,7 +196,7 @@ Item {
         id: actionsPopup
         parentBar: actions.parentBar
         open: actions.popupOpen
-        pinned: actions.pinned || actions.menusOpen > 0
+        pinned: actions.menusOpen > 0
         cardWidth: settingsStore.flyoutSize("quickactions", "w", 460)
         cardHeight: settingsStore.flyoutSize("quickactions", "h", actions.fitHeight)
         onDismissed: actions.popupOpen = false
@@ -230,10 +229,6 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: actions.pinned
-                    onToggled: actions.pinned = !actions.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     text: "Quick actions"

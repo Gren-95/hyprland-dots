@@ -50,7 +50,6 @@ NotifBell NotifBell.qml
 NotifPane NotifPane.qml
 Notifications Notifications.qml
 Osd Osd.qml
-PinButton PinButton.qml
 PowerModule PowerModule.qml
 singleton Paths Paths.qml
 PolkitPrompt PolkitPrompt.qml

@@ -1,7 +1,9 @@
 // Quickshell-native region picker — replaces slurp for screenshot region
-// selection. Full-screen overlay per monitor; click-drag to select, live
-// dimensions readout; Esc cancels; releasing the mouse with a non-trivial
-// selection invokes screenshot.sh with the resulting "X,Y WxH" string.
+// selection. The screen is frozen first (screenshot.sh --freeze) and shown
+// under a full-screen overlay per monitor; click-drag to select, live
+// dimensions readout; Esc cancels and deletes the frozen image; releasing the
+// mouse with a non-trivial selection cuts that "X,Y WxH" region from it
+// (screenshot.sh --from).
 //
 // Bound to Super+Shift+S via a GlobalShortcut in shell.qml.
 import QtQuick
@@ -25,19 +27,60 @@ Scope {
     readonly property real selW:  Math.abs(curX - startX)
     readonly property real selH:  Math.abs(curY - startY)
 
+    // The whole screen as it was when the shortcut was pressed. The overlay
+    // shows it and the screenshot is cut from it, so flyouts and the launcher
+    // that close when the overlay takes focus are still in the picture.
+    property string frozenPath: ""
+
+    // Bounds of all screens in global coordinates; the frozen image covers them.
+    readonly property real layoutLeft: Math.min(...Quickshell.screens.map(s => s.x))
+    readonly property real layoutTop: Math.min(...Quickshell.screens.map(s => s.y))
+    readonly property real layoutWidth: Math.max(...Quickshell.screens.map(s => s.x + s.width)) - layoutLeft
+    readonly property real layoutHeight: Math.max(...Quickshell.screens.map(s => s.y + s.height)) - layoutTop
+
     function start() {
+        if (active || freezeProc.running) return;
         startX = 0; startY = 0; curX = 0; curY = 0;
         dragging = false;
-        active = true;
+        freezeProc.running = true;
     }
-    function cancel() { active = false; dragging = false; }
+    function close() { active = false; dragging = false; }
+    function cancel() {
+        close();
+        if (!frozenPath) return;
+        discardProc.command = ["bash", Paths.scripts + "/screenshot.sh", "--discard", frozenPath];
+        discardProc.running = true;
+        frozenPath = "";
+    }
     function commit() {
         if (selW < 5 || selH < 5) { cancel(); return; }
         const region = Math.round(selX) + "," + Math.round(selY) + " "
                      + Math.round(selW) + "x" + Math.round(selH);
-        captureProc.command = ["bash", Paths.scripts + "/screenshot.sh", region];
+        captureProc.command = ["bash", Paths.scripts + "/screenshot.sh", "--from", frozenPath, region];
         captureProc.running = true;
-        cancel();
+        frozenPath = "";
+        close();
+    }
+
+    // Grab the screen first, then open the overlay over it.
+    Process {
+        id: freezeProc
+        command: ["bash", Paths.scripts + "/screenshot.sh", "--freeze"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const path = text.trim();
+                if (!path) return;
+                root.frozenPath = path;
+                root.active = true;
+            }
+        }
+    }
+
+    Process {
+        id: discardProc
+        command: []
+        running: false
     }
 
     // Capture stdout (the saved path) so we can hand it to the
@@ -75,6 +118,22 @@ Scope {
 
                 readonly property int ox: modelData.x
                 readonly property int oy: modelData.y
+
+                // This screen's part of the frozen image.
+                Item {
+                    anchors.fill: parent
+                    clip: true
+                    Image {
+                        x: root.layoutLeft - overlay.ox
+                        y: root.layoutTop - overlay.oy
+                        width: root.layoutWidth
+                        height: root.layoutHeight
+                        source: root.frozenPath ? "file://" + root.frozenPath : ""
+                        cache: false
+                        asynchronous: false
+                        smooth: true
+                    }
+                }
 
                 // Dim everything except the selection rectangle. We draw 4
                 // dim rects (top/left/right/bottom of selection) instead of

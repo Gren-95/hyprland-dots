@@ -11,7 +11,6 @@ Item {
     id: ap
     property var parentBar
     property bool popupOpen: false
-    property bool pinned: false
     // Default flyout anchor (placement-aware, bound from shell.qml) and a
     // per-open override set by toggleOpen(from). Fallback: own icon.
     property Item flyoutAnchor: null
@@ -311,7 +310,6 @@ Item {
         open: ap.popupOpen
         cardWidth: settingsStore.flyoutSize("audiopower", "w", 460)
         cardHeight: settingsStore.flyoutSize("audiopower", "h", ap.lockedHeight > 0 ? ap.lockedHeight : ap.fitHeight)
-        pinned: ap.pinned
         onDismissed: ap.popupOpen = false
         onKeyPressed: (e) => {
             const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
@@ -347,10 +345,6 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: ap.pinned
-                    onToggled: ap.pinned = !ap.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     text: "Sound"

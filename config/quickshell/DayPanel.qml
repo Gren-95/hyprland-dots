@@ -19,7 +19,6 @@ Scope {
     property var cal        // IcsCalendar service
     property var notifs     // Notifications service
     property bool open: false
-    property bool pinned: false
     property var anchorBar: null
     property var anchorItem: null
     signal navigateNext()
@@ -72,7 +71,6 @@ Scope {
         open: root.open && root.anchorBar !== null
         cardWidth: settingsStore.flyoutSize("daypanel", "w", root.fitWidth)
         cardHeight: settingsStore.flyoutSize("daypanel", "h", root.fitHeight)
-        pinned: root.pinned
         onDismissed: root.close()
         onKeyPressed: (e) => {
             const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
@@ -99,10 +97,6 @@ Scope {
                 id: dayHeader
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: root.pinned
-                    onToggled: root.pinned = !root.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     // Re-read on open so the title is never yesterday's date.
