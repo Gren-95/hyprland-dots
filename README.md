@@ -110,8 +110,8 @@ What the dots use when the machine has it, each shown only with the hardware:
 
 ## Documentation
 
-- [`ARCHITECTURE.md`](ARCHITECTURE.md) — how Hyprland, Quickshell, scripts, and cron fit together
-- [`KEYBINDS.md`](KEYBINDS.md) — flat keybind reference (live viewer: `Super+F1`)
+- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — how Hyprland, Quickshell, scripts, and cron fit together
+- [`docs/KEYBINDS.md`](docs/KEYBINDS.md) — flat keybind reference (live viewer: `Super+F1`)
 - [`docs/INSTALL.md`](docs/INSTALL.md) — dependencies and manual setup
 - [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) — wallpapers, idle timeout, default apps, OSD, screen recording, wayvnc
 - [`docs/DAEMONS.md`](docs/DAEMONS.md) — background daemons and the config hot-reload

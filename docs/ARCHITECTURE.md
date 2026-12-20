@@ -1,7 +1,7 @@
 # Architecture
 
 Bird's-eye view of how the pieces fit together. For widget-level detail see
-`config/quickshell/DESIGN.md`; for keybinds see `KEYBINDS.md`; for scripts see
+`config/quickshell/DESIGN.md`; for keybinds see `docs/KEYBINDS.md`; for scripts see
 `config/scripts/README.md`.
 
 ## The stack
@@ -46,8 +46,8 @@ Bird's-eye view of how the pieces fit together. For widget-level detail see
 |---|---|
 | **Hyprland compositor** | Window layout, workspaces, keyboard input, layer-shell protocol. |
 | **`config/scripts/`** | One-shot actions (screenshot/record/wallpaper/music). All notifications go through `config/scripts/lib/notify.sh`. |
-| **`dots-sessiond`** | The session daemon ([`apps/sessiond`](apps/sessiond/README.md), a systemd user unit): battery warnings, power profile, Bluetooth audio recovery and the config reload, from D-Bus, the sound server and inotify. |
-| **Quickshell** | Bar, popups, OSDs, notification daemon (replaces swaync), launcher (replaces rofi), polkit agent (replaces hyprpolkitagent). State for the bar's interactive bits (audio, brightness, BT) comes from `Quickshell.Services.*` modules talking directly to PipeWire / BlueZ / UPower / etc. Wi-Fi, wired, VPN and Tailscale are the Network flyout's, backed by `dots-net` ([`apps/network`](apps/network/README.md)), which Quickshell runs and which is also NetworkManager's secret agent (the Wi-Fi password prompt). The screenshot card's Edit opens `dots-annotate` ([`apps/annotate`](apps/annotate/README.md), replaces swappy). |
+| **`dots-sessiond`** | The session daemon ([`apps/sessiond`](../apps/sessiond/README.md), a systemd user unit): battery warnings, power profile, Bluetooth audio recovery and the config reload, from D-Bus, the sound server and inotify. |
+| **Quickshell** | Bar, popups, OSDs, notification daemon (replaces swaync), launcher (replaces rofi), polkit agent (replaces hyprpolkitagent). State for the bar's interactive bits (audio, brightness, BT) comes from `Quickshell.Services.*` modules talking directly to PipeWire / BlueZ / UPower / etc. Wi-Fi, wired, VPN and Tailscale are the Network flyout's, backed by `dots-net` ([`apps/network`](../apps/network/README.md)), which Quickshell runs and which is also NetworkManager's secret agent (the Wi-Fi password prompt). The screenshot card's Edit opens `dots-annotate` ([`apps/annotate`](../apps/annotate/README.md), replaces swappy). |
 | **`cron` / systemd timer** | Immich syncs hourly from cron; Jellyfin syncs daily from the `jellyfin-sync.timer` user timer (Persistent, so a missed run happens on the next boot); OneDrive hourly from `onedrive-sync.timer` when switched on, else only by hand. Both are switched on and off by `config/scripts/dots-sessiond sync` from the Sync tab of the settings app's Services panel. |
 
 ## Dotfiles plumbing
@@ -67,7 +67,7 @@ entry point, `dots.sh`:
 
 ## Hot reload
 
-`dots-sessiond` ([`apps/sessiond`](apps/sessiond/README.md)) watches `~/.config/hypr` and `~/.config/gtk-3.0` with inotify and, on file change:
+`dots-sessiond` ([`apps/sessiond`](../apps/sessiond/README.md)) watches `~/.config/hypr` and `~/.config/gtk-3.0` with inotify and, on file change:
 
 - `config/hypr/hyprland*.lua` or `config/hypr/modules/*` → `hyprctl reload`
 - `config/hypr/idle.conf` → new idle times for dots-sessiond
@@ -92,6 +92,6 @@ watcher missed an atomic write).
 
 - `config/quickshell/DESIGN.md` — QML widget conventions, primitives, recipes
 - `config/scripts/README.md` — per-script breakdown
-- `KEYBINDS.md` — flat keybind reference
+- `docs/KEYBINDS.md` — flat keybind reference
 - `config/hypr/MODULES.md` — what each `config/hypr/modules/*.lua` does
 - `README.md` — install, dependencies, screenshots
