@@ -32,7 +32,7 @@ Dependencies and manual setup. The one-command install is in the [README](../REA
 - `ranger` — TUI file manager
 - `darkly` (optional, from the [Terra](https://terra.fyralabs.com) repository, not Fedora's) — the Qt widget style of Dolphin and other Qt apps (`config/hypr/hyprqt6engine.conf`); without it Qt falls back to Fusion
 - `cargo` — builds the settings app ([`apps/settings`](../apps/settings/README.md)); `adwaita-sans-fonts` is its text font and `pipewire-utils` (`pw-dump`) feeds its Sound and Camera panels, `zenity` is its folder chooser, and `gstreamer1-plugins-good` with `pipewire-gstreamer` feed its camera tester (`gst-launch-1.0`)
-- `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `thumbnailers/woff2.thumbnailer`)
+- `gnome-font-viewer` — font previews in Nautilus (TTF, OTF, WOFF; WOFF2 through `share/thumbnailers/woff2.thumbnailer`)
 - `mpv` `upower` — music player, battery (notifications from scripts go through `dots-sessiond notify`)
 - `network-manager-applet` — only for `nm-connection-editor` (enterprise Wi-Fi and other connections the Network flyout cannot edit); `nm-applet` itself is not started, see the setup list
 - Optional, per feature: `zoxide` (directory jumping), `wayvnc` (remote access, `Super+Ctrl+R`), `btop`
@@ -169,7 +169,7 @@ install time. Point it at the repo by hand, then restart Firefox:
 ```bash
 cd ~/.config/mozilla/firefox
 profile=$(awk -F= '/^\[Install/{i=1} i && /^Default=/{print $2; exit}' profiles.ini)
-ln -s ~/dotfiles/firefox/chrome "$profile/chrome"
+ln -s ~/dotfiles/share/firefox/chrome "$profile/chrome"
 ```
 
 `toolkit.legacyUserProfileCustomizations.stylesheets` must be `true`

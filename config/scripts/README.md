@@ -34,7 +34,7 @@ All notification calls go through `lib/notify.sh`. Daemons use `set -uo pipefail
 
 `dots-sessiond` ([`apps/sessiond`](../../apps/sessiond/README.md): battery warnings, power profile, Bluetooth
 audio recovery and the Hyprland / `gtk.css` reload when those files are saved, idle dimming, locking and suspend, the lock before sleep) runs as a systemd
-user unit (`systemd/user/dots-sessiond.service`, installed and enabled by `dots.sh units`); `restart.sh`
+user unit (`share/systemd/user/dots-sessiond.service`, installed and enabled by `dots.sh units`); `restart.sh`
 restarts it with `systemctl --user restart`. `dots.sh units` also installs `jellyfin-sync.service` and
 `.timer` without enabling them; the Services panel toggle (`dots-sessiond sync`) does that.
 

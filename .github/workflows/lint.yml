@@ -124,7 +124,7 @@ jobs:
 
       - name: systemd-analyze verify
         run: |
-          systemd-analyze --user --man=no verify systemd/user/*.service systemd/user/*.timer
+          systemd-analyze --user --man=no verify share/systemd/user/*.service share/systemd/user/*.timer
 
   workflows:
     name: workflow lint

@@ -8,7 +8,7 @@
 # through the polkit agent (Quickshell) both times.
 #
 # Usage: teamviewer.sh [teamviewer args...]   e.g. --url <teamviewer link>
-# The TeamViewer desktop entries in applications/ run it as dots-teamviewer
+# The TeamViewer desktop entries in share/applications/ run it as dots-teamviewer
 # (~/.local/bin, linked by dots.sh setup).
 set -euo pipefail
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/notify.sh"

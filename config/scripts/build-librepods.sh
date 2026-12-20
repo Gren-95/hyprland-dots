@@ -5,7 +5,7 @@
 # librepods-controls.json and listen on $XDG_RUNTIME_DIR/librepods.sock, which
 # quickshell/AirPodsBattery.qml, AirPodsControls.qml and scripts/airpods.sh use.
 # To bump the version: change PINNED_COMMIT, rerun, and fix the patches if they
-# no longer apply. The user unit (systemd/user/librepods.service) is
+# no longer apply. The user unit (share/systemd/user/librepods.service) is
 # installed and enabled too, so restart.sh and the session start the daemon.
 set -euo pipefail
 
@@ -19,7 +19,7 @@ PATCHES=("$PATCH_DIR/battery-export.patch" "$PATCH_DIR/control-socket.patch")
 INSTALL_PATH="$HOME/.local/bin/librepods"
 # Copied, not symlinked: `systemctl disable` deletes a symlinked unit file,
 # which would delete the repo copy (same reason as dots.sh units).
-UNIT_SRC="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../systemd/user/librepods.service"
+UNIT_SRC="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../share/systemd/user/librepods.service"
 UNIT_DIR="$HOME/.config/systemd/user"
 
 BUILD_DIR=$(mktemp -d)

@@ -42,16 +42,16 @@ CONFIG_ITEMS=(
 # copy. Enabled (not started): they start with the next graphical session, and
 # restart.sh (Super+B) restarts them.
 USER_UNITS=(
-    "systemd/user/dots-sessiond.service"
+    "share/systemd/user/dots-sessiond.service"
 )
 # Installed (and kept in sync with the repo) by `dots.sh units`, but not
 # enabled there: whether they run is the user's choice, made through
 # dots-sessiond sync (the settings app's Sync panel) or setup.
 INSTALL_ONLY_UNITS=(
-    "systemd/user/jellyfin-sync.service"
-    "systemd/user/jellyfin-sync.timer"
-    "systemd/user/onedrive-sync.service"
-    "systemd/user/onedrive-sync.timer"
+    "share/systemd/user/jellyfin-sync.service"
+    "share/systemd/user/jellyfin-sync.timer"
+    "share/systemd/user/onedrive-sync.service"
+    "share/systemd/user/onedrive-sync.timer"
 )
 # Units that no longer exist; `dots.sh units` stops, disables and removes them.
 # The last three were the session daemon scripts that dots-sessiond replaced.
@@ -1044,7 +1044,7 @@ setup_jellyfin_sync() {
     install_release_tool jellyfin-music-rs || return 1
 
     # The timer that runs the sync once a day is installed with the other user
-    # units (copies, kept in sync with systemd/user/ by `dots.sh units`).
+    # units (copies, kept in sync with share/systemd/user/ by `dots.sh units`).
     if bash "$DOTS_DIR/dots.sh" units; then
         log_success "Jellyfin sync timer installed (once daily, Persistent — catches up missed runs)"
     else
@@ -1116,13 +1116,13 @@ setup_thumbnailers() {
 
     log_info "Linking Nautilus thumbnailers..."
     mkdir -p "$dest"
-    for entry in "$DOTS_DIR"/thumbnailers/*.thumbnailer; do
+    for entry in "$DOTS_DIR"/share/thumbnailers/*.thumbnailer; do
         ln -sf "$entry" "$dest/$(basename "$entry")"
     done
     log_success "Thumbnailers linked into $dest"
 }
 
-# Desktop entries that override the system ones (applications/), linked into
+# Desktop entries that override the system ones (share/applications/), linked into
 # ~/.local/share/applications, which the launcher and gio read first. The
 # commands they run are linked into ~/.local/bin: Exec cannot expand $HOME.
 setup_desktop_entries() {
@@ -1131,7 +1131,7 @@ setup_desktop_entries() {
 
     log_info "Linking desktop entries..."
     mkdir -p "$dest" "$HOME/.local/bin"
-    for entry in "$DOTS_DIR"/applications/*.desktop; do
+    for entry in "$DOTS_DIR"/share/applications/*.desktop; do
         ln -sf "$entry" "$dest/$(basename "$entry")"
     done
     ln -sf "$DOTS_DIR/config/scripts/teamviewer.sh" "$HOME/.local/bin/dots-teamviewer"
@@ -1139,12 +1139,12 @@ setup_desktop_entries() {
 }
 
 # Dolphin: its toolbar laid out like Nautilus's header bar
-# (local/share/kxmlgui5/dolphin/dolphinui.rc, linked; Dolphin's toolbar editor
+# (share/kxmlgui5/dolphin/dolphinui.rc, linked; Dolphin's toolbar editor
 # replaces the link with its own copy) and no tabs reopened from last time.
 setup_dolphin() {
     local dest="$HOME/.local/share/kxmlgui5/dolphin"
     mkdir -p "$dest"
-    ln -sfn "$DOTS_DIR/local/share/kxmlgui5/dolphin/dolphinui.rc" "$dest/dolphinui.rc"
+    ln -sfn "$DOTS_DIR/share/kxmlgui5/dolphin/dolphinui.rc" "$dest/dolphinui.rc"
     if command -v kwriteconfig6 >/dev/null 2>&1; then
         kwriteconfig6 --file dolphinrc --group General --key RememberOpenedTabs false
     fi
@@ -1177,7 +1177,7 @@ setup_sandbox_thumbnailers() {
 
     log_info "Installing thumbnailer programs to /usr/local/bin (needs sudo)..."
     for name in "${SANDBOX_THUMBNAILERS[@]}"; do
-        if sudo install -Dm755 "$DOTS_DIR/thumbnailers/$name" "/usr/local/bin/$name"; then
+        if sudo install -Dm755 "$DOTS_DIR/share/thumbnailers/$name" "/usr/local/bin/$name"; then
             log_success "Installed /usr/local/bin/$name"
         else
             log_warning "Could not install $name"
