@@ -11,7 +11,7 @@ the modules. Split for readability — every module is small and self-contained.
 | `monitors.lua` | Per-monitor layout | `hl.monitor()` entries. Adjust here when a display is added/removed. Also the lid switch binds (`scripts/lid.sh`). The fallback `FALLBACK,1920x1080@60,auto,1` is set from `restart.sh`. |
 | `input.lua` | Keyboard, mouse, touchpad | XKB layout, key repeat, follow-mouse, natural scroll. |
 | `gestures.lua` | Touchpad gestures | 3-finger workspace swipe, 3-finger up/down fullscreen-state lambdas, 4-finger left/right move the window to the next/previous workspace, 4-finger up hyprexpo overview (down = cancel), ALT+pinch cursorZoom. |
-| `keys.lua` | Keybindings (lid switch binds are in `monitors.lua`) | See `KEYBINDS.md` at the repo root for a flat reference. |
+| `keys.lua` | Keybindings (lid switch binds are in `monitors.lua`) | See `docs/KEYBINDS.md` for a flat reference. |
 | `rules.lua` | Window rules | `hl.window_rule()` entries — float/tile overrides, opacity for specific apps. |
 | `autostart.lua` | exec-once + env vars | Cursor theme/size, Qt platform theme, QML import path. Starts `restart.sh` (which fans out to everything else). |
 
