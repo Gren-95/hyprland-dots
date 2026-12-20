@@ -3,7 +3,7 @@
 Long-running scripts that run for the whole session.
 
 `dots-sessiond` ([`apps/sessiond`](../apps/sessiond/README.md)) is a systemd user
-unit (`systemd/user/dots-sessiond.service`, installed and enabled by
+unit (`share/systemd/user/dots-sessiond.service`, installed and enabled by
 `dots.sh units`); it starts with the graphical session, and `restart.sh`
 (`Super+B`) restarts it. librepods is a user unit too, installed by
 `build-librepods.sh` when you build it. `doctor.sh` checks that

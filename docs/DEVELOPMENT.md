@@ -24,7 +24,7 @@ for f in $sh_files; do bash -n "$f"; done
 luac -p $(git ls-files '*.lua')
 Hyprland --verify-config -c "$PWD/config/hypr/hyprland.lua"
 for f in $(git ls-files 'config/fish/*.fish'); do fish --no-execute "$f"; done
-systemd-analyze --user --man=no verify systemd/user/*.service systemd/user/*.timer
+systemd-analyze --user --man=no verify share/systemd/user/*.service share/systemd/user/*.timer
 bash docs/check-keybinds.sh   # KEYBINDS.md matches keys.lua
 ./dots.sh status
 ```

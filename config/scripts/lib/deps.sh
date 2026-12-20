@@ -25,8 +25,8 @@ DEPS_OPTIONAL=(
     wayvnc               # scripts/wayvnc-toggle.sh
     tailscale            # wayvnc binding address
     hyprsunset           # dots-sessiond night
-    unzip                # scripts/extract.sh, thumbnailers/3mf.thumbnailer
-    gnome-thumbnail-font # font thumbnails, also thumbnailers/woff2.thumbnailer
+    unzip                # scripts/extract.sh, share/thumbnailers/3mf.thumbnailer
+    gnome-thumbnail-font # font thumbnails, also share/thumbnailers/woff2.thumbnailer
     expect               # scripts/ledvance.sh
     immich               # scripts/immich-sync.sh
     crontab              # dots-sessiond sync (immich schedule)
@@ -34,7 +34,7 @@ DEPS_OPTIONAL=(
     evtest               # quickshell/SuperWatch.qml (falls back to a timer without it)
     zoxide               # fish/config.fish (skipped when missing)
     disktree             # scripts/disktree.sh, fish disktree function
-    unsquashfs           # thumbnailers/appimage-thumbnailer (AppImage icons)
+    unsquashfs           # share/thumbnailers/appimage-thumbnailer (AppImage icons)
     cargo                # apps/settings, apps/lockscreen (dots.sh setup builds them)
     pw-dump              # apps/settings Sound panel
     gst-launch-1.0       # apps/settings Camera tester (with pipewire-gstreamer)

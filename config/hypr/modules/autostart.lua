@@ -34,7 +34,7 @@ end)
 -- See dots-sessiond sync (apps/sessiond).
 
 -- Auto-switch power profile on AC plug/unplug: dots-sessiond does it and runs
--- as a systemd user unit (systemd/user/dots-sessiond.service), restarted by
+-- as a systemd user unit (share/systemd/user/dots-sessiond.service), restarted by
 -- restart.sh, so it is not launched here.
 
 -- Keep Nautilus resident so file-manager windows open in ~0.2s instead of ~2s
