@@ -10,7 +10,6 @@ Item {
     id: net
     property var parentBar
     property bool popupOpen: false
-    property bool pinned: false
     // Default flyout anchor (placement-aware, bound from shell.qml) and a
     // per-open override set by toggleOpen(from). Fallback: own icon.
     property Item flyoutAnchor: null
@@ -335,7 +334,6 @@ Item {
         open: net.popupOpen
         cardWidth: settingsStore.flyoutSize("wifi", "w", 460)
         cardHeight: settingsStore.flyoutSize("wifi", "h", net.lockedHeight > 0 ? net.lockedHeight : net.fitHeight)
-        pinned: net.pinned
         onDismissed: net.popupOpen = false
         onKeyPressed: (e) => {
             const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
@@ -371,10 +369,6 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: net.pinned
-                    onToggled: net.pinned = !net.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     text: "Network"

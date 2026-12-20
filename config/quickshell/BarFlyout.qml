@@ -19,6 +19,7 @@ PopupWindow {
     property bool open: false
     property int cardWidth: 380
     property int cardHeight: 460
+    // Keeps the flyout open on outside clicks while set, e.g. while a menu it opened is showing.
     property bool pinned: false
     property color fillColor: Theme.bgAlt
     property color borderColor: Theme.popupBorder

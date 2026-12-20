@@ -13,7 +13,6 @@ Item {
     implicitHeight: 0
     property var parentBar
     property bool popupOpen: false
-    property bool pinned: false
     // The item that opened the flyout, set by toggleOpen(from); the bar
     // highlights it while the flyout is open.
     property Item _openAnchor: null
@@ -173,7 +172,6 @@ Item {
         open: ap.popupOpen
         cardWidth: settingsStore.flyoutSize("power", "w", 460)
         cardHeight: settingsStore.flyoutSize("power", "h", ap.fitHeight)
-        pinned: ap.pinned
         onDismissed: ap.popupOpen = false
         onKeyPressed: (e) => {
             const ctrl = (e.modifiers & Qt.ControlModifier) !== 0;
@@ -209,10 +207,6 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: ap.pinned
-                    onToggled: ap.pinned = !ap.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     text: "Power"
