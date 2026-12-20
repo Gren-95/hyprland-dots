@@ -124,7 +124,7 @@ awww-daemon >/dev/null 2>&1 &
 # A scheduled night light starts with the session (night resume is quiet).
 "$HOME/.local/bin/dots-sessiond" night resume >/dev/null 2>&1
 bash "$SCRIPTS_DIR/clipboard-watch.sh" restart
-# The session daemons are systemd user units (systemd/user/*.service), so a
+# The session daemons are systemd user units (share/systemd/user/*.service), so a
 # restart replaces the old instance cleanly, with the unit's own stop grace
 # period. The user manager must see the Wayland/Hyprland environment first:
 # dots-sessiond runs hyprctl and its Wayland idle timers with it.

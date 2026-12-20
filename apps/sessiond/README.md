@@ -44,7 +44,7 @@ the next change. A lost bus connection is not mended this way: its watchers fail
 `restart.sh` restarts the unit.
 
 `dots.sh setup` builds it and installs it to `~/.local/bin/dots-sessiond` (a required step: the settings app runs
-`dots-sessiond power-once` too) and installs and enables `systemd/user/dots-sessiond.service`, which starts with the
+`dots-sessiond power-once` too) and installs and enables `share/systemd/user/dots-sessiond.service`, which starts with the
 graphical session and is restarted by `restart.sh` (Super+B). `doctor.sh` checks that it runs. `dots.sh units` removes
 the `battery-notify`, `power-auto` and `bt-audio-recover` units it replaced and starts it in their place.
 
