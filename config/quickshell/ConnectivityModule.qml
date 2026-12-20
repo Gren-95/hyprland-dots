@@ -10,7 +10,6 @@ Item {
     id: bt
     property var parentBar
     property bool popupOpen: false
-    property bool pinned: false
     // Default flyout anchor (placement-aware, bound from shell.qml) and a
     // per-open override set by toggleOpen(from). Fallback: own icon.
     property Item flyoutAnchor: null
@@ -186,7 +185,6 @@ Item {
         open: bt.popupOpen
         cardWidth: settingsStore.flyoutSize("network", "w", 460)
         cardHeight: settingsStore.flyoutSize("network", "h", bt.lockedHeight > 0 ? bt.lockedHeight : bt.fitHeight)
-        pinned: bt.pinned
         onDismissed: bt.popupOpen = false
         onKeyPressed: (e) => {
             const n = bt.tabStopCount - 2;
@@ -232,10 +230,6 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.md
-                PinButton {
-                    pinned: bt.pinned
-                    onToggled: bt.pinned = !bt.pinned
-                }
                 Text {
                     Layout.fillWidth: true
                     text: "Bluetooth"

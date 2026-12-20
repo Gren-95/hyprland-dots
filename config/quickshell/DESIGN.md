@@ -17,7 +17,7 @@ add a new modal" or "where do I change X" — not a tutorial.
 | **JavaScript helpers** | `IcsParse.js`, `LauncherRank.js` | Pure logic with no QML types (ICS parsing and recurrence; how the launcher ranks apps and settings for a search); unit-tested under node in `tests/` |
 | **Panes** | `CalendarPane.qml`, `EventsPane.qml`, `NotifPane.qml`, `MediaCard.qml`, `WeatherCard.qml`, `BatteryCard.qml`, `DayCard.qml`, `DayCell.qml`, `DayScroll.qml` | Views over a service, composed into a flyout |
 | **Drawers & overlays** | `WorkspaceOverview.qml` (top drawer strip), `WallpaperDeck.qml` (card fan), `PolkitPrompt.qml` and `NetworkPrompt.qml` (top-center drawers), `ScreenshotActions.qml` (top-right sheet), `ScreenRecorder.qml`, `Osd.qml`, `RegionSelector.qml` | Everything not anchored to a specific bar icon |
-| **Reusable widgets** | `AirPodsControls` (AirPods noise control under a Bluetooth row), `VolumeLine` (icon, label and slider line of the Sound popup), `PinButton`, `VolumeSlider`, `BrightnessRow`, `ProfileSelector`, `QaTile`, `SysGauge`, `SysGraph`, `Spinner`, `ThinScrollBar`, `LazyView`, `Launcher*` (Spotlight parts), `*Row` files | Pieces composed into modules; `LazyView` builds a modal's window only while it is open |
+| **Reusable widgets** | `AirPodsControls` (AirPods noise control under a Bluetooth row), `VolumeLine` (icon, label and slider line of the Sound popup), `VolumeSlider`, `BrightnessRow`, `ProfileSelector`, `QaTile`, `SysGauge`, `SysGraph`, `Spinner`, `ThinScrollBar`, `LazyView`, `Launcher*` (Spotlight parts), `*Row` files | Pieces composed into modules; `LazyView` builds a modal's window only while it is open |
 
 **WARNING — config singletons don't reliably instantiate on cold start.**
 A `pragma Singleton` file referenced only from component files (not from
@@ -141,7 +141,6 @@ BarFlyout {
     open: mod.popupOpen
     cardWidth: 380
     cardHeight: 460
-    pinned: mod.pinned
     onDismissed: mod.popupOpen = false
     onKeyPressed: (e) => { /* handle keys */ }
 
@@ -180,7 +179,7 @@ Pattern:
 - Renders an icon row centered in its bounds (`anchors.centerIn`)
 - `MouseArea anchors.fill: parent` handles clicks
 - Owns its own popup (usually a `BarFlyout`)
-- Exposes `parentBar`, `popupOpen`, `pinned` properties
+- Exposes `parentBar` and `popupOpen` properties
 - Exposes `toggleOpen(from)` (records the opener for the bar highlight) and `openAt(idx)` for the Ctrl+Left/Right ring
 
 `QuickActions` is the catch-all overflow panel: stateful toggles (Microphone,
@@ -217,7 +216,7 @@ multiple exist; wheel-scroll cycles through controllable players; an inline
 
 `DayPanel.qml` is the one flyout behind both `Super+D` and `Super+N`: the
 calendar column (`CalendarPane`) on the left, the notification column
-(`NotifPane`) on the right, split by a hairline. It owns the open/pinned state
+(`NotifPane`) on the right, split by a hairline. It owns the open state
 and the keyboard map; the two panes are pure views over the `IcsCalendar` and
 `Notifications` services, which hold every piece of state between them.
 
@@ -352,11 +351,12 @@ If the section that follows needs to sit tight against the header, set
 hard-code `NumberAnimation { duration: 180 }` — use
 `duration: Theme.duration.normal; easing.type: Theme.easing.standard`.
 
-### Pinning
+### Staying open
 
-Modals with a `PinButton` should expose a `pinned` property and gate
-`HyprlandFocusGrab.active` on `!pinned`. While pinned, focus changes don't
-close the popup.
+There are no pin buttons: the region screenshot freezes the screen before its
+overlay takes focus, so a flyout never has to stay open to be captured.
+`BarFlyout.pinned` remains for a flyout that must survive an outside click
+while something it opened is showing (QuickActions binds it to its open menus).
 
 ## Service patterns
 

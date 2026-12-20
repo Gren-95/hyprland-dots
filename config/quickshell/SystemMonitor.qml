@@ -10,7 +10,6 @@ import Quickshell
 Scope {
     id: root
     property bool open: false
-    property bool pinned: false
     // Set from the bar so the monitor flyout hangs by the clock cluster.
     property var anchorBar: null
     property var data: ({
@@ -189,7 +188,6 @@ Scope {
         BarFlyout {
             parentBar: root.anchorBar
             open: root.open && root.anchorBar !== null
-            pinned: root.pinned
             cardWidth: settingsStore.flyoutSize("sysmon", "w", root.fitWidth)
             // Height follows the content (up to what the screen allows).
             readonly property real fitHeight: Math.min(
@@ -213,12 +211,6 @@ Scope {
                 Item {
                     Layout.fillWidth: true
                     implicitHeight: 34
-                    PinButton {
-                        anchors.left: parent.left
-                        anchors.verticalCenter: parent.verticalCenter
-                        pinned: root.pinned
-                        onToggled: root.pinned = !root.pinned
-                    }
                     Text {
                         anchors.centerIn: parent
                         text: "System monitor"
