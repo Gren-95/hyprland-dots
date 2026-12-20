@@ -126,7 +126,7 @@ fi
 
 if [[ -f "$staged/docs/gen-keybinds.sh" ]] && command -v hyprctl >/dev/null && hyprctl version >/dev/null 2>&1; then
     if gen=$(bash "$staged/docs/gen-keybinds.sh" --stdout 2>/dev/null) &&
-        diff -q <(printf '%s\n' "$gen") "$staged/KEYBINDS.md" >/dev/null; then
+        diff -q <(printf '%s\n' "$gen") "$staged/docs/KEYBINDS.md" >/dev/null; then
         ok "KEYBINDS.md up to date with live binds"
     else
         warn "KEYBINDS.md differs from the live binds - run docs/gen-keybinds.sh"

@@ -6,7 +6,7 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-exec python3 - "$root/KEYBINDS.md" "$root/config/hypr/modules/keys.lua" <<'PY'
+exec python3 - "$root/docs/KEYBINDS.md" "$root/config/hypr/modules/keys.lua" <<'PY'
 import re, sys
 
 doc, lua = (open(p).read() for p in sys.argv[1:3])

@@ -24,7 +24,7 @@ case "${1:-}" in
 esac
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-out="$root/KEYBINDS.md"
+out="$root/docs/KEYBINDS.md"
 
 command -v hyprctl >/dev/null || {
     echo "gen-keybinds: hyprctl not found (needs a running Hyprland session)" >&2
