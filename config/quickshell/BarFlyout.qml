@@ -19,6 +19,12 @@ PopupWindow {
     property bool open: false
     property int cardWidth: 380
     property int cardHeight: 460
+    // Height of the popup window itself. A flyout whose card changes height
+    // while open (the launcher) sets this to its largest height: the window
+    // then never resizes or moves, which the compositor would show as a ghost
+    // frame at the old position. The card hangs from the top of the window,
+    // so its top edge stays put and only its bottom moves.
+    property int windowHeight: cardHeight
     // Keeps the flyout open on outside clicks while set, e.g. while a menu it opened is showing.
     property bool pinned: false
     property color fillColor: Theme.bgAlt
@@ -33,7 +39,7 @@ PopupWindow {
     anchor.rect.x: card.parentBar ? (card.parentBar.width - implicitWidth) / 2 : 0
     anchor.rect.y: card.parentBar && card.parentBar.screen ? (card.parentBar.screen.height - implicitHeight) / 2 : 0
     implicitWidth: cardWidth
-    implicitHeight: cardHeight
+    implicitHeight: Math.max(windowHeight, cardHeight)
     visible: card.open
     color: "transparent"
 
@@ -46,9 +52,17 @@ PopupWindow {
     // of how the popup was opened.
     onVisibleChanged: if (visible) Qt.callLater(contentScope.forceActiveFocus)
 
+    // A click in the window's empty area around the card closes it, like a
+    // click outside the window does.
+    MouseArea {
+        anchors.fill: parent
+        visible: card.implicitHeight > card.cardHeight
+        onClicked: card.close()
+    }
+
     SproutBg {
         id: bg
-        anchors.fill: parent
+        anchors.fill: cardBox
         fillColor: card.fillColor
         borderColor: card.borderColor
         showTail: false
@@ -59,9 +73,20 @@ PopupWindow {
         Behavior on opacity { NumberAnimation { duration: Theme.duration.normal; easing.type: Theme.easing.standard } }
     }
 
+    // The card's own area, at the top of the window.
+    Item {
+        id: cardBox
+        anchors.top: parent.top
+        width: parent.width
+        height: card.cardHeight
+        // Swallows clicks on the card's own background so only the area
+        // outside it closes the flyout.
+        MouseArea { anchors.fill: parent }
+    }
+
     FocusScope {
         id: contentScope
-        anchors.fill: parent
+        anchors.fill: cardBox
         focus: card.open
         scale: card.open ? 1.0 : 0.94
         opacity: card.open ? 1.0 : 0.0

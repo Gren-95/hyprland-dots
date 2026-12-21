@@ -181,9 +181,8 @@ Scope {
 
     // Popup height follows the list (up to what the screen allows), so there
     // is no dead space under the last row; the footer stays pinned below it.
-    readonly property real fitHeight: Math.max(340, Math.min(
-        anchorBar && anchorBar.screen ? Math.min(anchorBar.screen.height - 160, 680) : 600,
-        contentCol.implicitHeight))
+    readonly property real maxHeight: anchorBar && anchorBar.screen ? Math.min(anchorBar.screen.height - 160, 680) : 600
+    readonly property real fitHeight: Math.max(340, Math.min(maxHeight, contentCol.implicitHeight))
 
     readonly property string emptyTitle: "No results"
     readonly property string emptySubtitle: root.query !== "" ? "Nothing matches \u201c" + root.query + "\u201d" : ""
@@ -193,6 +192,9 @@ Scope {
         open: root.open && root.anchorBar !== null
         cardWidth: settingsStore.flyoutSize("spotlight", "w", 560)
         cardHeight: settingsStore.flyoutSize("spotlight", "h", root.fitHeight)
+        // The list grows and shrinks with every keystroke; a fixed window
+        // keeps the launcher from moving (see BarFlyout.windowHeight).
+        windowHeight: root.maxHeight
         onDismissed: root.close()
         onKeyPressed: (e) => {
             const n = root.totalRows;
