@@ -93,8 +93,7 @@ RowLayout {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + pill.modelData.id + " })")
-                onWheel: (e) => Hyprland.dispatch(
-                    'hl.dsp.focus({ workspace = "' + (e.angleDelta.y > 0 ? "e+1" : "e-1") + '" })')
+                onWheel: (e) => Hypr.scrollWorkspace(e.angleDelta.y > 0)
             }
         }
     }
