@@ -200,7 +200,7 @@ Scope {
                         const up = e.angleDelta.y > 0;
                         switch (settingsStore.barWheelAction) {
                         case "workspace":
-                            Hypr.scrollWorkspace(up);
+                            Hypr.scrollWorkspace(!up);
                             break;
                         case "volume": {
                             const sink = Pipewire.defaultAudioSink;
