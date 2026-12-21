@@ -24,6 +24,9 @@
 // Loop safety: typed scalar properties only notify on real change, which
 // breaks the load->assign->save cycle; `json` (var) settings always notify
 // on assignment, so persist() compares against `lastText` before writing.
+// The watcher also reloads the shell's own writes: a row remembers its recent
+// writes (`ownWrites`) and ignores a reload that reads one of them back, so a
+// stale echo never overwrites a newer value; other text is an outside change.
 // Maps must be REASSIGNED (clone-and-set), never mutated in place.
 //
 // WARNING: do NOT use `required property var modelData` in the Instantiator
@@ -381,6 +384,10 @@ Scope {
     // cache wipe must not eat the bar layout). The dir is gitignored in
     // the dotfiles repo, like calendar.url.
     readonly property string _dir: Quickshell.env("HOME") + "/.config/quickshell/settings/"
+    // How many of its own recent writes a row remembers to recognise their
+    // reloads, and for how long: a reload that comes later is an outside change.
+    readonly property int _ownWritesMax: 16
+    readonly property int _ownWritesTtlMs: 2000
 
     // Returns undefined when the text is not a valid value of the type.
     function _parse(type, text) {
@@ -414,6 +421,8 @@ Scope {
             property bool ready: false
             property bool dirty: false
             property string lastText: ""
+            // { text, at } of this shell's recent writes, oldest first: their reloads may still be on the way.
+            property var ownWrites: []
 
             path: settings._dir + modelData.file
             atomicWrites: true
@@ -426,11 +435,24 @@ Scope {
                 const s = settings._serialize(modelData.type, current);
                 if (s === lastText) return;
                 lastText = s;
+                ownWrites = ownWrites.concat([{ text: s, at: Date.now() }]).slice(-settings._ownWritesMax);
                 setText(s);
             }
 
             onLoaded: {
                 const t = text();
+                // The watcher reloads our own writes too. A reload that reads an
+                // older write of ours (a slider dragged from 10 to 11) must not
+                // roll the property back or move lastText off the newest write.
+                const now = Date.now();
+                const recent = ownWrites.filter(w => now - w.at < settings._ownWritesTtlMs);
+                const own = recent.findIndex(w => w.text === t);
+                if (own >= 0) {
+                    ownWrites = recent.slice(own + 1);
+                    return;
+                }
+                // Anything else is an outside change and supersedes our writes.
+                ownWrites = [];
                 lastText = t;
                 const value = settings._parse(modelData.type, t);
                 // An invalid file keeps the current value and is left on disk

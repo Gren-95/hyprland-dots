@@ -50,7 +50,14 @@ Scope {
         id: settingsIndex
         command: [Paths.home + "/.local/bin/settings", "index"]
         stdout: StdioCollector {
-            onStreamFinished: if (text.trim() !== "") root.settingsEntries = JSON.parse(text)
+            onStreamFinished: {
+                if (text.trim() === "") return;
+                try {
+                    root.settingsEntries = JSON.parse(text);
+                } catch (e) {
+                    console.warn("Spotlight: settings index is not JSON:", e);
+                }
+            }
         }
     }
     onOpenChanged: if (open && settingsStore.spotlightSettings && !settingsIndex.running) settingsIndex.running = true

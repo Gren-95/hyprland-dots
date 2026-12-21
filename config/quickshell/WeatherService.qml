@@ -201,10 +201,12 @@ Scope {
                     svc.code = c.weather_code;
 
                     // Start at the hour we are in, so the strip always reads
-                    // left-to-right from now.
+                    // left-to-right from now. The series is in the location's
+                    // time zone (timezone=auto), like current.time, so the
+                    // current hour comes from there, not from this machine's clock.
                     const hr = j.hourly;
                     if (hr && hr.time) {
-                        const key = Qt.formatDateTime(new Date(), "yyyy-MM-ddTHH:00");
+                        const key = String(c.time).slice(0, 13) + ":00";
                         let at = hr.time.indexOf(key);
                         if (at < 0) at = 0;
                         const out = [];

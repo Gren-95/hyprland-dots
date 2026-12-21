@@ -103,7 +103,10 @@ Scope {
     function deleteEntry(i) {
         const item = filtered[i];
         if (!item) return;
-        delProc.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "_", item.raw];
+        // Image entries leave a decoded thumbnail named "<id>-<hash>.<ext>"
+        // (ClipItemRow); it goes with the entry.
+        delProc.command = ["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete; rm -f -- \"$2/$3-\"*",
+            "_", item.raw, root.thumbDir, String(item.id)];
         delProc.startDetached();
         root.items = root.items.filter(x => x.id !== item.id);
         if (root.selectedIndex >= shown.length) root.selectedIndex = Math.max(0, shown.length - 1);
