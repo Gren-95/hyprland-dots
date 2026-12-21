@@ -200,8 +200,7 @@ Scope {
                         const up = e.angleDelta.y > 0;
                         switch (settingsStore.barWheelAction) {
                         case "workspace":
-                            // Hyprland 0.55+ (Lua config) needs dispatcher exprs
-                            Hyprland.dispatch('hl.dsp.focus({ workspace = "' + (up ? "e+1" : "e-1") + '" })');
+                            Hypr.scrollWorkspace(up);
                             break;
                         case "volume": {
                             const sink = Pipewire.defaultAudioSink;
