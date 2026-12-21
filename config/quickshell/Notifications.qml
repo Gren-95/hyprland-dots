@@ -103,6 +103,18 @@ Scope {
             ref: n,
         };
     }
+    // How long a toast stays up, in milliseconds. An app may ask for less than
+    // toastTimeout, never for more (and never for "forever").
+    //
+    // Quickshell documents Notification.expireTimeout as seconds, but it hands
+    // over the raw D-Bus value, which is milliseconds: -1 when the app sent no
+    // timeout, 0 for "never expires" (notify-send -t 5000 reads back as 5000).
+    // So it compares against toastTimeout as is; do not scale it.
+    function _toastTtl(n) {
+        return n.expireTimeout > 0
+            ? Math.min(n.expireTimeout, settingsStore.toastTimeout)
+            : settingsStore.toastTimeout;
+    }
     // Toast + history. The toast expires on its own clock; the history entry
     // stays until dismissed, so a notification missed in passing is still
     // readable in the panel.
@@ -115,12 +127,8 @@ Scope {
         // leave toasts up indefinitely. The entry object outlives the delegate,
         // so the deadline on it is stable.
         //
-        // Everything expires, critical urgency included. An app may ask for
-        // less than toastTimeout, never for more (and never for "forever").
-        const ttl = n.expireTimeout > 0
-            ? Math.min(n.expireTimeout, settingsStore.toastTimeout)
-            : settingsStore.toastTimeout;
-        entry.toastUntil = Date.now() + ttl;
+        // Everything expires, critical urgency included (see _toastTtl).
+        entry.toastUntil = Date.now() + _toastTtl(n);
         activeList = [entry, ...activeList].slice(0, settingsStore.toastMax);
         _file(entry);
     }
@@ -193,12 +201,7 @@ Scope {
         const update = e => {
             if (e.id !== n.id) return e;
             const u = Object.assign({}, e, { summary: n.summary || "", body: n.body || "" });
-            if (e.toastUntil !== undefined) {
-                const ttl = n.expireTimeout > 0
-                    ? Math.min(n.expireTimeout, settingsStore.toastTimeout)
-                    : settingsStore.toastTimeout;
-                u.toastUntil = Date.now() + ttl;
-            }
+            if (e.toastUntil !== undefined) u.toastUntil = Date.now() + _toastTtl(n);
             return u;
         };
         activeList = activeList.map(update);
@@ -215,9 +218,17 @@ Scope {
     // Drop every notification matching `pred` from the toast stack *and* the
     // center history, closing the underlying server notification so it can't
     // come back on the next repaint.
+    //
+    // History-only entries (held back by DND or a quiet app, or carried over
+    // from the last generation) have no toast but are still tracked by the
+    // server, so they are closed too: left open, keepOnReload would replay
+    // them after a reload. A toast whose history entry is gone (the cap
+    // dropped it) is the only one needing its own close; closing the rest
+    // twice would just log "Cannot close destroyed notification".
     function _dismissMatching(pred) {
+        _closeEntries(pred);
         for (const e of activeList) {
-            if (!pred(e)) continue;
+            if (!pred(e) || historyList.some(h => h.id === e.id && pred(h))) continue;
             try { e.ref.dismiss(); } catch (err) { /* already gone */ }
         }
         activeList = activeList.filter(e => !pred(e));
