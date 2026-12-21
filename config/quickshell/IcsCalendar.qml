@@ -71,8 +71,12 @@ Scope {
         // each event can be attributed to the feed it came from. -g keeps
         // [] and {} in signed URLs literal, --proto allows only web feeds
         // (also after redirects), and -- stops a URL being read as an option.
+        // The output goes through ics-tz-to-utc.py, which turns TZID times
+        // into UTC: this JavaScript engine has no Intl to apply a TZID itself.
         command: root.icsUrls.length > 0
-            ? ["curl", "-fsSL", "-g", "--max-time", "10",
+            ? ["bash", "-o", "pipefail", "-c", "script=$1; shift; curl \"$@\" | python3 \"$script\"",
+               "_", Paths.scripts + "/ics-tz-to-utc.py",
+               "-fsSL", "-g", "--max-time", "10",
                "--proto", "=https,http", "--proto-redir", "=https,http",
                "-w", "\n" + root.feedBoundary + "\n", "--"].concat(root.icsUrls)
             : []
