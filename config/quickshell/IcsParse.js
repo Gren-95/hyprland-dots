@@ -4,7 +4,9 @@
 
 // Parses one feed's body into events. calIndex is the feed's line number in
 // calendar.url. Each event: {start, end, summary, location, description,
-// allDay, calIndex}.
+// allDay, calIndex}. Cancelled events are dropped, except a cancelled override
+// of a recurring event: it stays, flagged cancelled, so expandRecurrences can
+// hide the occurrence it replaced.
 function parseFeed(text, calIndex) {
     if (!text) return [];
     // Unfold continuation lines (lines starting with space or tab).
@@ -19,7 +21,7 @@ function parseFeed(text, calIndex) {
     for (const line of lines) {
         if (line === "BEGIN:VEVENT") { cur = { calIndex: calIndex }; nested = 0; continue; }
         if (line === "END:VEVENT") {
-            if (cur && cur.start) out.push(cur);
+            if (cur && cur.start && (!cur.cancelled || cur.recurrenceId !== undefined)) out.push(cur);
             cur = null;
             continue;
         }
@@ -33,20 +35,22 @@ function parseFeed(text, calIndex) {
         const value = line.slice(idx + 1);
         const key = keyPart.split(";")[0];
         const params = keyPart.split(";").slice(1).join(";");
+        const tzid = tzidParam(params);
         if (key === "UID") cur.uid = value;
         else if (key === "RRULE") cur.rrule = parseRrule(value);
         else if (key === "EXDATE") {
-            cur.exdates = (cur.exdates || []).concat(value.split(",").map(v => parseDate(v).date.getTime()));
-        } else if (key === "RECURRENCE-ID") cur.recurrenceId = parseDate(value).date.getTime();
+            cur.exdates = (cur.exdates || []).concat(value.split(",").map(v => parseDate(v, tzid).date.getTime()));
+        } else if (key === "RECURRENCE-ID") cur.recurrenceId = parseDate(value, tzid).date.getTime();
+        else if (key === "STATUS") { if (value.trim().toUpperCase() === "CANCELLED") cur.cancelled = true; }
         else if (key === "SUMMARY") cur.summary = unescapeText(value);
         else if (key === "LOCATION") cur.location = unescapeText(value);
         else if (key === "DESCRIPTION") cur.description = unescapeText(value);
         else if (key === "DTSTART") {
-            const d = parseDate(value);
+            const d = parseDate(value, tzid);
             cur.start = d.date;
             cur.allDay = d.allDay || params.indexOf("VALUE=DATE") >= 0;
         } else if (key === "DTEND") {
-            cur.end = parseDate(value).date;
+            cur.end = parseDate(value, tzid).date;
         }
     }
     return out;
@@ -56,8 +60,57 @@ function unescapeText(s) {
     return s.replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
 }
 
-// Date-only YYYYMMDD, UTC YYYYMMDDTHHMMSSZ, or floating/local YYYYMMDDTHHMMSS.
-function parseDate(v) {
+// The TZID parameter of a property ("TZID=Europe/Berlin;VALUE=DATE-TIME"), or "".
+function tzidParam(params) {
+    for (const p of params.split(";"))
+        if (p.slice(0, 5).toUpperCase() === "TZID=") return p.slice(5).replace(/^"|"$/g, "");
+    return "";
+}
+
+// One formatter per zone name; null for a name Intl does not know (or no Intl).
+const zoneFormats = Object.create(null);
+
+function zoneFormat(tzid) {
+    if (!(tzid in zoneFormats)) {
+        try {
+            zoneFormats[tzid] = new Intl.DateTimeFormat("en-US", {
+                timeZone: tzid, hourCycle: "h23", year: "numeric", month: "numeric",
+                day: "numeric", hour: "numeric", minute: "numeric", second: "numeric"
+            });
+        } catch (e) {
+            zoneFormats[tzid] = null;
+        }
+    }
+    return zoneFormats[tzid];
+}
+
+// Offset (ms) of the zone from UTC at the instant `ms`.
+function zoneOffset(format, ms) {
+    const p = {};
+    for (const part of format.formatToParts(new Date(ms))) p[part.type] = parseInt(part.value, 10);
+    const wall = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second);
+    return wall - Math.floor(ms / 1000) * 1000;
+}
+
+// The instant at which the wall clock of IANA zone `tzid` shows the given
+// time, or null when the zone is unknown.
+function zonedInstant(tzid, y, m, d, hh, mm, ss) {
+    const format = zoneFormat(tzid);
+    if (!format) return null;
+    try {
+        const wall = Date.UTC(y, m, d, hh, mm, ss);
+        // The offset at the first guess can differ from the offset at the
+        // real instant around a DST change, so settle it with a second pass.
+        const guess = wall - zoneOffset(format, wall);
+        return wall - zoneOffset(format, guess);
+    } catch (e) {
+        return null;
+    }
+}
+
+// Date-only YYYYMMDD, UTC YYYYMMDDTHHMMSSZ, or YYYYMMDDTHHMMSS in the zone
+// named by tzid (local time when tzid is empty or unknown).
+function parseDate(v, tzid) {
     const y = parseInt(v.slice(0, 4), 10);
     const m = parseInt(v.slice(4, 6), 10) - 1;
     const d = parseInt(v.slice(6, 8), 10);
@@ -67,6 +120,8 @@ function parseDate(v) {
         const mm = parseInt(v.slice(11, 13), 10);
         const ss = parseInt(v.slice(13, 15), 10);
         if (v.endsWith("Z")) return { date: new Date(Date.UTC(y, m, d, hh, mm, ss)), allDay: false };
+        const zoned = tzid ? zonedInstant(tzid, y, m, d, hh, mm, ss) : null;
+        if (zoned !== null) return { date: new Date(zoned), allDay: false };
         return { date: new Date(y, m, d, hh, mm, ss), allDay: false };
     }
     return { date: new Date(NaN), allDay: false };
@@ -76,9 +131,19 @@ function parseDate(v) {
 
 const WEEKDAYS = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
 const DAY_MS = 86400000;
-// Upper bound on generated occurrences per event, so a malformed rule can
-// never loop for long.
+// Upper bound on periods walked per event, so a malformed rule can never
+// loop for long.
 const MAX_STEPS = 5000;
+// Period length of the frequencies that repeat on a fixed clock interval.
+const SUB_DAY_MS = { HOURLY: 3600000, MINUTELY: 60000, SECONDLY: 1000 };
+const SUPPORTED_FREQS = ["DAILY", "WEEKLY", "MONTHLY", "YEARLY", "HOURLY", "MINUTELY", "SECONDLY"];
+
+// UNTIL as an instant. A date-only UNTIL includes that whole local day.
+function untilMs(parsed) {
+    const t = parsed.date;
+    if (!parsed.allDay) return t.getTime();
+    return new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1).getTime() - 1;
+}
 
 // "FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;UNTIL=20270101T000000Z" -> object.
 // BYDAY entries keep an optional ordinal: "-1SU" -> {n: -1, day: 0}.
@@ -91,7 +156,7 @@ function parseRrule(value) {
         if (k === "FREQ") r.freq = v;
         else if (k === "INTERVAL") r.interval = Math.max(1, parseInt(v, 10) || 1);
         else if (k === "COUNT") r.count = parseInt(v, 10) || 0;
-        else if (k === "UNTIL") r.until = parseDate(v).date.getTime();
+        else if (k === "UNTIL") r.until = untilMs(parseDate(v));
         else if (k === "BYDAY") r.byDay = v.split(",").map(d => {
             const m = /^([+-]?\d+)?([A-Z]{2})$/.exec(d);
             return m ? { n: m[1] ? parseInt(m[1], 10) : 0, day: WEEKDAYS[m[2]] } : null;
@@ -124,10 +189,16 @@ function monthDaysForByDay(y, m, byDay) {
     return days;
 }
 
-// Candidate start dates of one period (a day, week, month or year), in order.
+// Candidate start dates of one period (an hour, day, week, month or year), in
+// order. BY* limits are not applied to the hourly, minutely and secondly
+// frequencies.
 function periodCandidates(start, r, step) {
     const y = start.getFullYear(), m = start.getMonth(), d = start.getDate();
     switch (r.freq) {
+    case "HOURLY":
+    case "MINUTELY":
+    case "SECONDLY":
+        return [new Date(start.getTime() + step * r.interval * SUB_DAY_MS[r.freq])];
     case "DAILY":
         return [atDay(start, y, m, d + step * r.interval)];
     case "WEEKLY": {
@@ -164,17 +235,45 @@ function periodCandidates(start, r, step) {
     return [];
 }
 
-// Start times of every occurrence of a recurring event up to `to` (ms),
-// honouring COUNT, UNTIL and EXDATE.
-function occurrenceStarts(ev, to) {
+// The step to begin walking at so that no occurrence at or after `from` (ms)
+// is missed: one period before the one containing `from`, which absorbs DST
+// and month-length rounding.
+function firstStep(start, r, from) {
+    const startMs = start.getTime();
+    if (from <= startMs) return 0;
+    let periods = 0;
+    switch (r.freq) {
+    case "DAILY": periods = (from - startMs) / DAY_MS; break;
+    case "WEEKLY": periods = (from - startMs) / (7 * DAY_MS); break;
+    case "MONTHLY": {
+        const f = new Date(from);
+        periods = (f.getFullYear() - start.getFullYear()) * 12 + f.getMonth() - start.getMonth();
+        break;
+    }
+    case "YEARLY": periods = new Date(from).getFullYear() - start.getFullYear(); break;
+    case "HOURLY":
+    case "MINUTELY":
+    case "SECONDLY": periods = (from - startMs) / SUB_DAY_MS[r.freq]; break;
+    }
+    return Math.max(0, Math.floor(periods / r.interval) - 1);
+}
+
+// Start times of the occurrences of a recurring event up to `to` (ms),
+// honouring COUNT, UNTIL and EXDATE. Without COUNT the walk begins just before
+// `from` (ms); earlier occurrences are left out, later ones may start a little
+// before `from`.
+function occurrenceStarts(ev, from, to) {
     const r = ev.rrule, startMs = ev.start.getTime();
     const excluded = new Set(ev.exdates || []);
+    // An unsupported FREQ still shows the event once, at DTSTART.
+    if (SUPPORTED_FREQS.indexOf(r.freq) < 0) return startMs > to || excluded.has(startMs) ? [] : [startMs];
     const out = [];
     let produced = 0;
-    for (let step = 0; step < MAX_STEPS; step++) {
-        const candidates = periodCandidates(ev.start, r, step);
-        if (candidates.length === 0) break;
-        for (const c of candidates) {
+    // COUNT counts from DTSTART, so only a rule without it can skip ahead.
+    const first = r.count ? 0 : firstStep(ev.start, r, from);
+    for (let step = first; step < first + MAX_STEPS; step++) {
+        // An empty period (no 31st this month) does not end the rule.
+        for (const c of periodCandidates(ev.start, r, step)) {
             const t = c.getTime();
             if (t < startMs) continue;
             if (r.until !== null && t > r.until) return out;
@@ -189,16 +288,19 @@ function occurrenceStarts(ev, to) {
 
 // Replaces recurring events with their occurrences that fall inside
 // [from, to] (ms). An instance moved with RECURRENCE-ID replaces the
-// occurrence it was moved from. Events without a rule pass through unchanged.
+// occurrence it was moved from, and a cancelled one removes it. Cancelled
+// events are not returned. Events without a rule pass through unchanged.
 function expandRecurrences(events, from, to) {
     const moved = new Set();
     for (const e of events)
         if (e.recurrenceId !== undefined && e.uid) moved.add(e.uid + "@" + e.recurrenceId);
     const out = [];
     for (const e of events) {
+        if (e.cancelled) continue;
         if (!e.rrule || !e.rrule.freq) { out.push(e); continue; }
         const duration = e.end ? e.end.getTime() - e.start.getTime() : null;
-        for (const t of occurrenceStarts(e, to)) {
+        // An occurrence that started before `from` still counts while it lasts.
+        for (const t of occurrenceStarts(e, from - Math.max(0, duration || 0), to)) {
             if (moved.has(e.uid + "@" + t)) continue;
             const s = new Date(t);
             const endMs = duration === null ? null : t + duration;

@@ -68,10 +68,13 @@ Scope {
         // bodies and keeps going past a failing URL; --write-out appends the
         // boundary marker after every transfer — including failed ones, whose
         // body -f suppresses — so the chunks stay aligned with icsUrls and
-        // each event can be attributed to the feed it came from.
+        // each event can be attributed to the feed it came from. -g keeps
+        // [] and {} in signed URLs literal, --proto allows only web feeds
+        // (also after redirects), and -- stops a URL being read as an option.
         command: root.icsUrls.length > 0
-            ? ["curl", "-fsSL", "--max-time", "10",
-               "-w", "\n" + root.feedBoundary + "\n"].concat(root.icsUrls)
+            ? ["curl", "-fsSL", "-g", "--max-time", "10",
+               "--proto", "=https,http", "--proto-redir", "=https,http",
+               "-w", "\n" + root.feedBoundary + "\n", "--"].concat(root.icsUrls)
             : []
         running: false
         stdout: StdioCollector {
