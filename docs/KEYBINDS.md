@@ -113,4 +113,4 @@ flags rows that no longer match.
 | Key | Action |
 |---|---|
 | `Super+Shift+M` | Shuffle-play `~/Music` (once; a second press does nothing) |
-| `Super+Shift+K` | Stop the music player (other mpv windows keep playing) |
+| `Super+Shift+K` | Stop the music player (other players keep playing) |

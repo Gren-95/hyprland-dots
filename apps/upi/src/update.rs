@@ -72,6 +72,7 @@ pub fn run(log: &Log, check: &Check) -> Outcome {
         Step::Bun => bun(log, check),
         Step::ImmichRs => release_tool(log, check, crate::release_tools::IMMICH_RS),
         Step::JellyfinMusicRs => release_tool(log, check, crate::release_tools::JELLYFIN_MUSIC_RS),
+        Step::Unreel => release_tool(log, check, crate::release_tools::UNREEL),
         Step::Fisher => fisher_plugins(log, check),
         Step::Plugins => hypr_plugins(log, check),
         Step::VsCode => simple(log, check, "updated", &[("code", &["--update-extensions"], &[0])]),

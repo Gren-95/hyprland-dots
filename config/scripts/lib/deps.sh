@@ -38,7 +38,7 @@ DEPS_OPTIONAL=(
     cargo                # apps/settings, apps/lockscreen (dots.sh setup builds them)
     pw-dump              # apps/settings Sound panel
     gst-launch-1.0       # apps/settings Camera tester (with pipewire-gstreamer)
-    zenity               # apps/settings folder chooser (Browse buttons)
+    zenity               # apps/settings folder chooser (Browse buttons), unreel (Open files)
     fprintd-list         # fprintd: fingerprints (settings Users panel, dots-lock unlock)
     monitor-sensor       # iio-sensor-proxy: automatic screen and keyboard light
     boltctl              # bolt: Thunderbolt devices (settings Privacy)
@@ -55,6 +55,7 @@ DEPS_DNF=(
     network-manager-applet upower mpv curl
     gnome-keyring jq pulseaudio-utils bluez hyprshutdown timeshift fzf gnome-font-viewer squashfs-tools cargo pam-devel pipewire-utils zenity
     gstreamer1-plugins-good pipewire-gstreamer
+    gstreamer1-plugins-base gstreamer1-plugins-bad-free gstreamer1-plugin-libav libass # unreel
     fish ranger python3 python3-pillow python3-numpy unzip liberation-sans-fonts adwaita-sans-fonts
 )
 

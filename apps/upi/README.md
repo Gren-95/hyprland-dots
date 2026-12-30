@@ -2,8 +2,8 @@
 
 Updates everything on the machine in one go: system packages (dnf), Hyprland
 plugins built from source, firmware (fwupd), Flatpak apps, AppImages (Gear
-Lever), npm globals, uv tools, bun, immich-rs, jellyfin-music-rs, fish plugins
-(fisher), VS Code extensions and the tldr pages, and says when the dots repo is
+Lever), npm globals, uv tools, bun, immich-rs, jellyfin-music-rs, unreel,
+fish plugins (fisher), VS Code extensions and the tldr pages, and says when the dots repo is
 behind GitHub.
 
 ```bash
@@ -67,11 +67,11 @@ and a build for a newly installed Hyprland does not fit the one running.
 - **VS Code extensions:** each installed extension against the marketplace:
   the newest version that is not a pre-release, is for Linux x64, and fits
   the installed VS Code; `code --update-extensions` updates them.
-- **immich-rs, jellyfin-music-rs:** `~/.local/bin/immich-rs` and
-  `~/.local/bin/jellyfin-music-rs` (the sync tools), each against its newest
+- **immich-rs, jellyfin-music-rs, unreel:** the sync tools and the media
+  player in `~/.local/bin`, each against its newest
   GitHub release, read from where `releases/latest` redirects (no API quota). The update downloads that release's build for this machine,
   checks it against the release's `SHA256SUMS` and swaps it in by rename, so
-  a running sync keeps its copy; any failure leaves the installed one as it was.
+  what is running keeps its copy; any failure leaves the installed one as it was.
 - **tldr pages:** the page cache (`~/.cache/tldr`) is refreshed when its pages are
   missing or over a week old.
 - **dots repo:** fetched, then said when behind or not pushed; never pulled.
@@ -105,7 +105,7 @@ version is read from the npm registry, so checking it costs nothing.
 | `src/record.rs` | The run record and logs |
 | `src/plugins.rs` | Hyprland plugins built from source: find, check, rebuild |
 | `src/extras.rs` | VS Code extensions, tldr pages, the dots repo |
-| `src/release_tools.rs` | immich-rs and jellyfin-music-rs against their newest releases, and their install |
+| `src/release_tools.rs` | immich-rs, jellyfin-music-rs and unreel against their newest releases, and their install |
 | `src/sys.rs` | Running programs, the lock, disk and network checks, keep-awake, sudo |
 | `src/ui.rs` | Spinner, result lines, the question |
 

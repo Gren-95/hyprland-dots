@@ -1,7 +1,7 @@
 #!/bin/bash
 # Mirrors the Jellyfin music library into the music folder with jellyfin-music-rs
 # (https://github.com/Gren-95/jellyfin-music-rs), from jellyfin-sync.timer or by
-# hand. Every track sits straight in the folder (--flat), so `mpv ~/Music/*`
+# hand. Every track sits straight in the folder (--flat), so `unreel ~/Music`
 # plays the whole library. Jellyfin is the master: any audio file the server
 # does not have is deleted from the folder. The tool
 # does the sync; this wrapper adds the desktop side: the folder and server

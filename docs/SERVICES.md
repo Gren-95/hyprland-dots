@@ -71,7 +71,7 @@ Syncs your Jellyfin music library to `~/Music/` once a day with
 [jellyfin-music-rs](https://github.com/Gren-95/jellyfin-music-rs), installed at
 `~/.local/bin/jellyfin-music-rs`. Every track is saved straight in the music
 folder as `~/Music/<Track>.mp3`, with no folders, covers or playlists, so
-`mpv --shuffle ~/Music/*` plays the whole library. Tracks with the same name get
+`unreel --shuffle ~/Music` plays the whole library. Tracks with the same name get
 `<Track> (2).mp3`. Jellyfin is the master: any audio file in `~/Music` that the
 server doesn't have is deleted, including music you put there yourself, unless
 that would remove more than half of them (a server with a half-mounted drive).
