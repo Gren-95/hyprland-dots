@@ -152,6 +152,7 @@ fn one(step: Step) -> Check {
         Step::Bun => bun(),
         Step::ImmichRs => release_tool(step, crate::release_tools::IMMICH_RS),
         Step::JellyfinMusicRs => release_tool(step, crate::release_tools::JELLYFIN_MUSIC_RS),
+        Step::Unreel => release_tool(step, crate::release_tools::UNREEL),
         Step::Fisher => return fisher_check(),
         Step::Plugins => return plugins_check(),
         Step::VsCode => crate::extras::vscode().map(|items| Check::new(step, updates(items, Vec::new()))),

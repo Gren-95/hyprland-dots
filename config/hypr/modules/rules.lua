@@ -133,6 +133,15 @@ hl.window_rule({
     center = 1,
 })
 
+-- The media player opens at the size of the video.
+hl.window_rule({
+    match = {
+        class = "^(unreel)$",
+    },
+    float = true,
+    center = 1,
+})
+
 -- Dialogs that should never tile: audio mixer, polkit prompts, file pickers.
 hl.window_rule({
     match = {

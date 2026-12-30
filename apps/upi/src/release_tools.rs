@@ -1,7 +1,7 @@
-//! The sync tools released as static builds on GitHub: immich-rs (the Immich
-//! photo sync's CLI) and jellyfin-music-rs (the Jellyfin music sync). The
+//! The tools released as builds on GitHub: immich-rs (the Immich photo sync's
+//! CLI), jellyfin-music-rs (the Jellyfin music sync) and unreel. The
 //! installed copy is the one `dots.sh setup` puts in ~/.local/bin, where the
-//! sync scripts run it from. The newest release is read from where
+//! scripts run it from. The newest release is read from where
 //! `releases/latest` redirects, which spends no GitHub API quota. The update
 //! downloads that release's build for this machine, checks it against the
 //! release's SHA256SUMS and swaps it in by rename.
@@ -16,6 +16,7 @@ use crate::sys::{self, Log};
 /// The program names, which are also their repositories' names.
 pub const IMMICH_RS: &str = "immich-rs";
 pub const JELLYFIN_MUSIC_RS: &str = "jellyfin-music-rs";
+pub const UNREEL: &str = "unreel";
 
 fn repo(name: &str) -> String {
     format!("https://github.com/Gren-95/{name}")

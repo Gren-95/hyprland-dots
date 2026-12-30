@@ -955,16 +955,18 @@ check_optional_deps() {
     fi
 }
 
-# The sync tools, both static Rust builds released on GitHub:
+# The tools released as builds on GitHub: the media player, see setup_player, and
 # immich-rs (https://github.com/Gren-95/immich-rs) for immich-sync.sh and
 # jellyfin-music-rs (https://github.com/Gren-95/jellyfin-music-rs) for
-# jellyfin-music-sync.sh. install_release_tool <name> downloads the newest
+# jellyfin-music-sync.sh. install_release_tool <name> [<file> <folder>]...
+# installs a tool and further files of its release. It downloads the newest
 # release's build for this machine, checks it against the release's
-# SHA256SUMS and installs it to ~/.local/bin/<name>, where the sync scripts run
+# SHA256SUMS and installs it to ~/.local/bin/<name>, where the scripts run
 # it from; upi keeps it updated. A failed download or check leaves an
 # installed copy as it was.
 install_release_tool() {
     local name=$1 base asset tmp ok=false
+    shift
     base="https://github.com/Gren-95/$name/releases/latest/download"
     asset="$name-$(uname -m)-linux.tar.gz"
     tmp=$(mktemp -d)
@@ -976,6 +978,10 @@ install_release_tool() {
         install -Dm755 "$tmp/$name" "$HOME/.local/bin/$name"; then
         ok=true
     fi
+    while [[ $ok == true && $# -gt 0 ]]; do
+        tar -xzf "$tmp/$asset" -C "$tmp" "$1" && install -Dm644 "$tmp/$1" "$2/$1" || ok=false
+        shift 2
+    done
     rm -rf "$tmp"
     if [[ $ok != true ]]; then
         log_error "Could not install $name from $base/$asset"
@@ -1216,6 +1222,17 @@ setup_annotate() {
     mkdir -p "$HOME/.local/share/applications"
     ln -sfn "$app/dots-annotate.desktop" "$HOME/.local/share/applications/dots-annotate.desktop"
     log_success "Screenshot editor installed: ~/.local/bin/dots-annotate"
+}
+
+# Media player (https://github.com/Gren-95/unreel): the newest release's
+# build in ~/.local/bin/unreel, which config/scripts/music.sh runs. Its
+# desktop entry offers it for videos and music; the settings app makes it the
+# default.
+setup_player() {
+    install_release_tool unreel \
+        unreel.desktop "$HOME/.local/share/applications" \
+        unreel.svg "$HOME/.local/share/icons/hicolor/scalable/apps" \
+        unreel.fish "$HOME/.local/share/fish/vendor_completions.d"
 }
 
 # Lock screen (apps/lockscreen, Rust): built with cargo and installed to
@@ -1619,6 +1636,9 @@ cmd_setup() {
 
     # The clipboard popup types an entry with it.
     setup_step "dots-type" setup_type
+
+    # The music shortcuts play with it.
+    setup_step "Media player" setup_player
 
     echo ""
     if ask "Build and install the settings app, upi and the screenshot editor (needs cargo)? (Y/n)" Y; then

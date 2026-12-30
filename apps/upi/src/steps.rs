@@ -15,6 +15,8 @@ pub enum Step {
     ImmichRs,
     /// The Jellyfin music sync, from its GitHub releases.
     JellyfinMusicRs,
+    /// The media player, from its GitHub releases.
+    Unreel,
     Fisher,
     VsCode,
     Tldr,
@@ -25,7 +27,7 @@ pub enum Step {
 use Step::*;
 
 impl Step {
-    pub const ALL: [Step; 14] = [
+    pub const ALL: [Step; 15] = [
         Dnf,
         Plugins,
         Firmware,
@@ -36,6 +38,7 @@ impl Step {
         Bun,
         ImmichRs,
         JellyfinMusicRs,
+        Unreel,
         Fisher,
         VsCode,
         Tldr,
@@ -55,6 +58,7 @@ impl Step {
             Bun => "bun",
             ImmichRs => "immich-rs",
             JellyfinMusicRs => "jellyfin-music-rs",
+            Unreel => "unreel",
             Fisher => "fisher",
             VsCode => "vscode",
             Tldr => "tldr",
@@ -74,6 +78,7 @@ impl Step {
             Bun => "bun",
             ImmichRs => "immich-rs",
             JellyfinMusicRs => "jellyfin-music-rs",
+            Unreel => "unreel",
             Fisher => "fish plugins",
             VsCode => "VS Code extensions",
             Tldr => "tldr pages",
@@ -91,7 +96,7 @@ impl Step {
             Npm => "npm",
             Uv => "uv",
             Bun => "bun",
-            ImmichRs | JellyfinMusicRs => "curl",
+            ImmichRs | JellyfinMusicRs | Unreel => "curl",
             Fisher => "fish",
             VsCode => "code",
             Tldr => "tldr",
